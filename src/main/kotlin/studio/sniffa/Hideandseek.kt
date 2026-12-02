@@ -41,6 +41,7 @@ import studio.sniffa.net.payload.CaughtPayload
 import studio.sniffa.net.payload.ZonePayload
 import studio.sniffa.net.payload.CinemaPayload
 import studio.sniffa.net.payload.IntroPayload
+import studio.sniffa.net.payload.VideoPayload
 import studio.sniffa.net.payload.MomentPayload
 import studio.sniffa.net.payload.ZonePickPayload
 import studio.sniffa.protocol.Protocol
@@ -95,6 +96,7 @@ object Hideandseek : ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(ZonePayload.TYPE, ZonePayload.CODEC)
 		PayloadTypeRegistry.clientboundPlay().register(CinemaPayload.TYPE, CinemaPayload.CODEC)
 		PayloadTypeRegistry.clientboundPlay().register(IntroPayload.TYPE, IntroPayload.CODEC)
+		PayloadTypeRegistry.clientboundPlay().register(VideoPayload.TYPE, VideoPayload.CODEC)
 		PayloadTypeRegistry.clientboundPlay().register(MomentPayload.TYPE, MomentPayload.CODEC)
 		PayloadTypeRegistry.clientboundPlay().register(BeamPayload.TYPE, BeamPayload.CODEC)
 		PayloadTypeRegistry.clientboundPlay().register(LanternPayload.TYPE, LanternPayload.CODEC)
