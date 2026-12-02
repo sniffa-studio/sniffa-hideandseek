@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer
 import studio.sniffa.client.border.BorderRenderer
 import studio.sniffa.client.radar.Footprints
 import studio.sniffa.client.cinema.Cinema
+import studio.sniffa.client.cinema.VideoIntro
 import studio.sniffa.client.compat.ShaderGuard
 import studio.sniffa.client.input.Keybindings
 import studio.sniffa.client.map.MapOverlay
@@ -92,5 +93,6 @@ object HideandseekClient : ClientModInitializer {
 		ChristmasTitle.install()
 		ColourGrade.install()
 		Cinema.install()
+		VideoIntro.install()
 	}
 }

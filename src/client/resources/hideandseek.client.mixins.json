@@ -13,6 +13,7 @@
 		"CrewNameMixin",
 		"CinemaCameraMixin",
 		"CinemaHudMixin",
+		"VideoSoundMixin",
 		"CinemaCrowdMixin",
 		"CinemaHandMixin",
 		"StormCloudsMixin",

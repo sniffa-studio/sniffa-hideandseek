@@ -60,5 +60,9 @@
   "cue.instrument": {
     "category": "player",
     "sounds": [{ "name": "hideandseek:instrument", "stream": false }]
+  },
+  "video_intro": {
+    "category": "master",
+    "sounds": [{ "name": "hideandseek:video_intro", "stream": true }]
   }
 }
