@@ -8,12 +8,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import studio.sniffa.client.cinema.Cinema;
+import studio.sniffa.client.cinema.VideoIntro;
 
 @Mixin(Hud.class)
 public abstract class CinemaHudMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void hideandseek$letterbox(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo info) {
+        if (VideoIntro.covers()) {
+            VideoIntro.draw(graphics);
+            info.cancel();
+            return;
+        }
         if (!Cinema.takesOver()) {
             return;
         }
