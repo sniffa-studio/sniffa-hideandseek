@@ -20,7 +20,7 @@ object AbilityCatalog {
     val FOOTPRINTS = Ability(
         id = "footprints",
         displayName = "Spurenleser",
-        description = "20 Sekunden lang leuchten die Spuren aller Verstecker, die sich bewegen. Filzpantoffeln schützen.",
+        description = "Zeigt die Spuren aller Verstecker aus den letzten 30 Sekunden und 20 Sekunden lang alle neuen. Filzpantoffeln schützen.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 60,
