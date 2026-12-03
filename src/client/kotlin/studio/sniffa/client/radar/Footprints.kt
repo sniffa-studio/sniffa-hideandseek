@@ -33,7 +33,7 @@ object Footprints {
     private const val WIDTH = 0.26f
     private const val SIDE_OFFSET = 0.13f
     private const val LIFT = 0.025f
-    private const val MAX_PRINTS = 900
+    private const val MAX_PRINTS = 4000
 
     private class Print(val x: Double, val y: Double, val z: Double, val yaw: Float, val left: Boolean, val at: Long)
 
