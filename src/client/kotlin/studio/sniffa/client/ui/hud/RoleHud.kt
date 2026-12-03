@@ -31,6 +31,7 @@ object RoleHud {
     private const val SLIDE_OFFSET = 24
     private const val ICON_GAP = 3
     private const val BOSS_GAP = 4
+    private const val QUEST_GAP = 5
     private const val HOTBAR_HALF = 91
     private const val ABOVE_HOTBAR = 62
 
@@ -70,8 +71,9 @@ object RoleHud {
                 lastRemaining = -1
                 runningSince = 0L
                 wasReady = false
-                bossBelow = 0
                 lastPoints = null
+                val quest = QuestLine.draw(graphics, minecraft.font, graphics.guiWidth() / 2, MARGIN)
+                bossBelow = if (quest > 0) MARGIN + quest + BOSS_GAP else 0
                 return@addLast
             }
 
@@ -172,6 +174,9 @@ object RoleHud {
 
         line(graphics, centre - LINE_WIDTH / 2, row, centre + LINE_WIDTH / 2, smoothed(now))
         row += LINE_HEIGHT
+
+        val quest = QuestLine.draw(graphics, font, centre, row + QUEST_GAP)
+        if (quest > 0) row += QUEST_GAP + quest
 
         bossBelow = (row + BOSS_GAP).coerceAtLeast(0)
 
