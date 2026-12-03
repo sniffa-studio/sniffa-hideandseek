@@ -21,16 +21,18 @@ object RoleHud {
 
     private const val ICON = 9
 
-    private const val MARGIN = 8
+    private const val MARGIN = 6
     private const val LETTER_GAP = 1
     private const val CLOCK_SCALE = 2f
     private const val CLOCK_HEIGHT = 16
     private const val LINE_WIDTH = 72
     private const val LINE_HEIGHT = 1
-    private const val SLIDE_OFFSET = 40
-    private const val STAT_GAP = 12
+    private const val SIDE_GAP = 14
+    private const val SLIDE_OFFSET = 24
     private const val ICON_GAP = 3
-    private const val EFFECTS_GAP = 4
+    private const val BOSS_GAP = 4
+    private const val HOTBAR_HALF = 91
+    private const val ABOVE_HOTBAR = 62
 
     private const val SLIDE_MILLIS = 380f
     private const val POP_MILLIS = 450f
@@ -55,7 +57,9 @@ object RoleHud {
     private var secondChangedAt = 0L
     private var wasReady = false
     private var readySince = 0L
-    private var effectsBelow = 0
+    private var bossBelow = 0
+    private var lastPoints: Int? = null
+    private var pointsChangedAt = 0L
 
     fun install() {
         HudElementRegistry.addLast(Hideandseek.id("role_hud")) { graphics, _ ->
@@ -66,7 +70,8 @@ object RoleHud {
                 lastRemaining = -1
                 runningSince = 0L
                 wasReady = false
-                effectsBelow = 0
+                bossBelow = 0
+                lastPoints = null
                 return@addLast
             }
 
@@ -74,7 +79,7 @@ object RoleHud {
         }
     }
 
-    fun effectsOffset(): Int = effectsBelow
+    fun bossOffset(): Int = bossBelow
 
     private fun look(): Look {
         val hiding = RoundState.phase == RoundState.Phase.HIDING
@@ -100,12 +105,6 @@ object RoleHud {
         RoundState.Clock.PAUSED -> "ᴘᴀᴜꜱᴇ" to Palette.WARNING
     }
 
-    private fun clockLabel(): String = when (RoundState.clock) {
-        RoundState.Clock.HUNT -> "seit"
-        RoundState.Clock.PAUSED -> "Sucher weg"
-        RoundState.Clock.HIDING -> "noch"
-    }
-
     private fun finalCountdown(): Boolean =
         RoundState.clock == RoundState.Clock.HIDING && RoundState.clockSeconds <= FINAL_SECONDS
 
@@ -125,6 +124,12 @@ object RoleHud {
         }
         lastRemaining = remaining
 
+        val points = RoundState.points
+        if (lastPoints != null && points != lastPoints) {
+            pointsChangedAt = now
+        }
+        lastPoints = points
+
         if (RoundState.clockSeconds != lastSecond) {
             lastSecond = RoundState.clockSeconds
             secondChangedAt = now
@@ -133,53 +138,79 @@ object RoleHud {
         if (look.ready && !wasReady) readySince = now
         wasReady = look.ready
 
-        val (phase, phaseColour) = phaseLabel()
         val fade = ease(((now - runningSince) / SLIDE_MILLIS).coerceIn(0f, 1f))
-        val right = graphics.guiWidth() - MARGIN + ((1f - fade) * SLIDE_OFFSET).toInt()
-        var row = MARGIN
-
-        val separator = "  ·  "
-        val headWidth = spacedWidth(font, look.title) + font.width(separator) + spacedWidth(font, phase)
-        var x = right - headWidth
-        x = spaced(graphics, font, look.title, x, row, look.colour)
-        graphics.text(font, separator, x, row, Palette.MUTED, true)
-        x += font.width(separator)
-        spaced(graphics, font, phase, x, row, phaseColour)
-        row += font.lineHeight + 3
+        val slide = ((1f - fade) * SLIDE_OFFSET).toInt()
+        val centre = graphics.guiWidth() / 2
+        var row = MARGIN - slide
 
         val tick = if (finalCountdown()) 1f - ((now - secondChangedAt) / TICK_MILLIS).coerceIn(0f, 1f) else 0f
         val clock = clock(RoundState.clockSeconds)
+        val baseWidth = font.width(clock) * CLOCK_SCALE
         val clockScale = CLOCK_SCALE * (1f + 0.12f * ease(tick))
         val clockWidth = font.width(clock) * clockScale
         graphics.pose().pushMatrix()
-        graphics.pose().translate(right - clockWidth, row.toFloat() - CLOCK_HEIGHT * (clockScale / CLOCK_SCALE - 1f) / 2f)
+        graphics.pose().translate(centre - clockWidth / 2f, row.toFloat() - CLOCK_HEIGHT * (clockScale / CLOCK_SCALE - 1f) / 2f)
         graphics.pose().scale(clockScale, clockScale)
         graphics.text(font, clock, 0, 0, clockColour(), true)
         graphics.pose().popMatrix()
 
-        val label = clockLabel()
-        graphics.text(font, label, right - clockWidth.toInt() - 4 - font.width(label), row + CLOCK_HEIGHT - font.lineHeight - 1, Palette.MUTED, true)
-        row += CLOCK_HEIGHT + 4
+        val statRow = row + (CLOCK_HEIGHT - ICON) / 2
+        val hiders = remaining.toString()
+        stat(graphics, font, (centre - baseWidth / 2f).toInt() - SIDE_GAP - statWidth(font, hiders), statRow, GIFT, hiders, now)
+        stat(graphics, font, (centre + baseWidth / 2f).toInt() + SIDE_GAP, statRow, HAT, RoundState.seekers.toString(), null)
+        row += CLOCK_HEIGHT + 2
 
-        line(graphics, right - LINE_WIDTH, row, right, smoothed(now))
-        row += LINE_HEIGHT + 5
+        val (phase, phaseColour) = phaseLabel()
+        val separator = " · "
+        val headWidth = spacedWidth(font, look.title) + font.width(separator) + spacedWidth(font, phase)
+        var x = centre - headWidth / 2
+        x = spaced(graphics, font, look.title, x, row, look.colour)
+        graphics.text(font, separator, x, row, Palette.MUTED, true)
+        x += font.width(separator)
+        spaced(graphics, font, phase, x, row, phaseColour)
+        row += font.lineHeight + 2
 
-        val points = RoundState.points?.toString()
-        val statsWidth = statWidth(font, remaining.toString()) + STAT_GAP + statWidth(font, RoundState.seekers.toString()) +
-            (points?.let { STAT_GAP + statWidth(font, it) } ?: 0)
-        x = right - statsWidth
-        x = stat(graphics, font, x, row, GIFT, remaining.toString(), now)
-        x += STAT_GAP
-        x = stat(graphics, font, x, row, HAT, RoundState.seekers.toString(), null)
-        if (points != null) {
-            x += STAT_GAP
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, STAR, x, row, ICON, ICON)
-            graphics.text(font, points, x + ICON + ICON_GAP, row + 1, GOLD, true)
+        line(graphics, centre - LINE_WIDTH / 2, row, centre + LINE_WIDTH / 2, smoothed(now))
+        row += LINE_HEIGHT
+
+        bossBelow = (row + BOSS_GAP).coerceAtLeast(0)
+
+        corner(graphics, font, look, points, now)
+    }
+
+    private fun corner(graphics: GuiGraphicsExtractor, font: Font, look: Look, points: Int?, now: Long) {
+        val key = look.key
+        val pointsText = points?.toString()
+        if (key == null && pointsText == null) return
+
+        val keyText = key?.let { "[" + it.string + "]" }
+        val hintWidth = keyText?.let { font.width(look.action) + 4 + font.width(it) } ?: 0
+        val pointsWidth = pointsText?.let { ICON + ICON_GAP + font.width(it) } ?: 0
+        val width = maxOf(hintWidth, pointsWidth)
+        val lines = (if (keyText != null) 1 else 0) + (if (pointsText != null) 1 else 0)
+        val height = lines * (font.lineHeight + 3) - 3
+
+        val right = graphics.guiWidth() - MARGIN
+        val overHotbar = right - width < graphics.guiWidth() / 2 + HOTBAR_HALF + 4
+        var row = graphics.guiHeight() - (if (overHotbar) ABOVE_HOTBAR else MARGIN) - height
+
+        if (keyText != null) {
+            hint(graphics, font, keyText, look, right, row, now)
+            row += font.lineHeight + 3
         }
-        row += ICON + 6
-
-        effectsBelow = row + (if (look.key != null) font.lineHeight + 4 else 0) + EFFECTS_GAP
-        look.key?.let { key -> hint(graphics, font, key, look, right, row, now) }
+        if (pointsText != null) {
+            val since = (now - pointsChangedAt).toFloat()
+            val pop = 1f - (since / POP_MILLIS).coerceIn(0f, 1f)
+            val scale = 1f + POP_SCALE * ease(pop)
+            val textWidth = font.width(pointsText)
+            val textX = right - textWidth
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, STAR, textX - ICON_GAP - ICON, row - 1, ICON, ICON)
+            graphics.pose().pushMatrix()
+            graphics.pose().translate(textX + textWidth / 2f, row + font.lineHeight / 2f)
+            graphics.pose().scale(scale, scale)
+            graphics.text(font, pointsText, -textWidth / 2, -font.lineHeight / 2, GOLD, true)
+            graphics.pose().popMatrix()
+        }
     }
 
     private fun stat(graphics: GuiGraphicsExtractor, font: Font, atX: Int, row: Int, icon: Identifier, count: String, now: Long?): Int {
@@ -208,14 +239,13 @@ object RoleHud {
         if (filled < to) graphics.fill(filled, row, to, row + LINE_HEIGHT, TITLE)
     }
 
-    private fun hint(graphics: GuiGraphicsExtractor, font: Font, key: Component, look: Look, right: Int, top: Int, now: Long) {
+    private fun hint(graphics: GuiGraphicsExtractor, font: Font, keyText: String, look: Look, right: Int, top: Int, now: Long) {
         val fresh = 1f - ((now - readySince) / READY_MILLIS).coerceIn(0f, 1f)
         val keyColour = when {
             look.ready && fresh > 0f -> blend(TITLE, GOLD, (0.5f + 0.5f * sin(now / 120.0).toFloat()) * fresh)
             look.ready -> TITLE
             else -> Palette.MUTED
         }
-        val keyText = "[" + key.string + "]"
         val keyWidth = font.width(keyText)
         graphics.text(font, keyText, right - keyWidth, top, keyColour, true)
         graphics.text(font, look.action, right - keyWidth - 4 - font.width(look.action), top, Palette.MUTED, true)

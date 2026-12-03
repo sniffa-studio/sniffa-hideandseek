@@ -10,15 +10,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import studio.sniffa.client.ui.hud.RoleHud;
 
 @Mixin(Hud.class)
-public abstract class EffectsBelowHudMixin {
+public abstract class BossBelowHudMixin {
 
-    @Inject(method = "extractEffects", at = @At("HEAD"))
+    @Inject(method = "extractBossOverlay", at = @At("HEAD"))
     private void hideandseek$moveDown(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo info) {
         graphics.pose().pushMatrix();
-        graphics.pose().translate(0f, (float) RoleHud.INSTANCE.effectsOffset());
+        graphics.pose().translate(0f, (float) RoleHud.INSTANCE.bossOffset());
     }
 
-    @Inject(method = "extractEffects", at = @At("RETURN"))
+    @Inject(method = "extractBossOverlay", at = @At("RETURN"))
     private void hideandseek$moveBack(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo info) {
         graphics.pose().popMatrix();
     }
