@@ -6,7 +6,7 @@
 		"EntityGlowMixin",
 		"TitleWinterMixin",
 		"EventSnowMixin",
-		"EffectsBelowHudMixin",
+		"BossBelowHudMixin",
 		"WorldBorderRendererMixin",
 		"FlatHeadMixin",
 		"CrewColourMixin",
