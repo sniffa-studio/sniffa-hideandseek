@@ -36,6 +36,7 @@ import studio.sniffa.client.radar.HeatMap
 import studio.sniffa.client.radar.HotCold
 import studio.sniffa.client.radar.ScanPulse
 import studio.sniffa.client.ui.hud.CaughtScreen
+import studio.sniffa.client.ui.hud.QuestLine
 import studio.sniffa.client.ui.hud.RoleHud
 import studio.sniffa.client.ui.hud.ScanReadout
 import studio.sniffa.client.ui.hud.SpottedWarning
@@ -52,6 +53,7 @@ object HideandseekClient : ClientModInitializer {
 		Handshake.install()
 		ShaderGuard.install()
 		RoleHud.install()
+		QuestLine.install()
 		ScanPulse.install()
 		HeatMap.install()
 		HotCold.install()
