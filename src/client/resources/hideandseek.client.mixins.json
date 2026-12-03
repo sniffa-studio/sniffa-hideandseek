@@ -7,6 +7,7 @@
 		"TitleWinterMixin",
 		"EventSnowMixin",
 		"BossBelowHudMixin",
+		"CaughtExitMixin",
 		"WorldBorderRendererMixin",
 		"FlatHeadMixin",
 		"CrewColourMixin",

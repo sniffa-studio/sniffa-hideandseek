@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
+import studio.sniffa.client.ui.exit.CaughtExit
 import studio.sniffa.client.ui.theme.Palette
 import studio.sniffa.client.ui.text.ShineText
 import studio.sniffa.net.payload.CaughtPayload
@@ -50,6 +51,7 @@ object CaughtScreen {
     fun install() {
         ClientPlayNetworking.registerGlobalReceiver(CaughtPayload.TYPE) { payload, _ ->
             caught = payload
+            CaughtExit.remember(payload)
             startedAt = System.currentTimeMillis()
             val random = Random(startedAt)
             flakes = List(FLAKES) {
