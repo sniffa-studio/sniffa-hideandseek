@@ -10,7 +10,6 @@ import studio.sniffa.net.payload.QuestPayload
 import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 
 object QuestLine {
 
@@ -21,7 +20,12 @@ object QuestLine {
     private const val GOLD = 0xFFF2C65A.toInt()
     private const val WHITE = 0xFFEAF4FF.toInt()
 
-    private val ARROWS = arrayOf("↑", "↗", "→", "↘", "↓", "↙", "←", "↖")
+    private const val ARROW = "\u0000"
+    private const val ARROW_WIDTH = 9
+    private val ARROW_PIXELS = listOf(
+        0 to -3, -1 to -2, 0 to -2, 1 to -2, -2 to -1, -1 to -1, 0 to -1, 1 to -1, 2 to -1,
+        0 to 0, 0 to 1, 0 to 2, 0 to 3,
+    )
 
     @Volatile
     private var quest: QuestPayload? = null
@@ -63,29 +67,53 @@ object QuestLine {
         }
         parts += current.header.uppercase() to GOLD
         parts += " " + current.title to WHITE
-        way(current)?.let { add(it, WHITE) }
+        val turn = turn(current)
+        if (turn != null) {
+            add(ARROW, WHITE)
+            parts += distance(current) to WHITE
+        }
         add(current.detail, Palette.BRAND)
         if (current.points > 0) add("+" + current.points, GOLD)
         add("%d:%02d".format(current.seconds / 60, current.seconds % 60), WHITE)
 
-        var x = centre - parts.sumOf { font.width(it.first) } / 2
+        fun width(text: String) = if (text == ARROW) ARROW_WIDTH else font.width(text)
+        var x = centre - parts.sumOf { width(it.first) } / 2
         for ((text, colour) in parts) {
-            graphics.text(font, text, x, top, Vignette.alpha(colour, fade), true)
-            x += font.width(text)
+            if (text == ARROW && turn != null) {
+                arrow(graphics, x + ARROW_WIDTH / 2f, top + font.lineHeight / 2f - 1f, turn, Vignette.alpha(colour, fade), fade)
+            } else {
+                graphics.text(font, text, x, top, Vignette.alpha(colour, fade), true)
+            }
+            x += width(text)
         }
         return font.lineHeight
     }
 
-    private fun way(current: QuestPayload): String? {
+    private fun arrow(graphics: GuiGraphicsExtractor, x: Float, y: Float, turn: Double, colour: Int, fade: Float) {
+        for (shadow in listOf(true, false)) {
+            graphics.pose().pushMatrix()
+            graphics.pose().translate(if (shadow) x + 1f else x, if (shadow) y + 1f else y)
+            graphics.pose().rotate(Math.toRadians(turn).toFloat())
+            graphics.pose().translate(-0.5f, -0.5f)
+            val paint = if (shadow) Vignette.alpha(0xFF000000.toInt(), fade * 0.35f) else colour
+            for ((px, py) in ARROW_PIXELS) {
+                graphics.fill(px, py, px + 1, py + 1, paint)
+            }
+            graphics.pose().popMatrix()
+        }
+    }
+
+    private fun turn(current: QuestPayload): Double? {
         if (!current.hasTarget) return null
         val player = Minecraft.getInstance().player ?: return null
-        val dx = current.x - player.x
-        val dz = current.z - player.z
-        val towards = Math.toDegrees(atan2(-dx, dz))
-        val turn = ((towards - player.yRot) % 360 + 540) % 360 - 180
-        val slot = Math.floorMod((turn / 45.0).roundToInt(), 8)
-        val metres = floor(hypot(dx, dz)).toInt()
+        val towards = Math.toDegrees(atan2(-(current.x - player.x), current.z - player.z))
+        return ((towards - player.yRot) % 360 + 540) % 360 - 180
+    }
+
+    private fun distance(current: QuestPayload): String {
+        val player = Minecraft.getInstance().player ?: return ""
+        val metres = floor(hypot(current.x - player.x, current.z - player.z)).toInt()
         val label = if (current.label.isEmpty()) "" else " " + current.label
-        return ARROWS[slot] + " " + metres + " m" + label
+        return " " + metres + " m" + label
     }
 }
