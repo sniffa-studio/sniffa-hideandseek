@@ -15,7 +15,6 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.random.Random
 
 object Cinema {
 
@@ -37,7 +36,7 @@ object Cinema {
     private const val MOMENT_BAR_SHARE = 0.08f
     private const val CAPTION_SCALE = 2f
     private const val CAPTION_FADE_MILLIS = 300f
-    private const val CEREMONY = "❄ ꜱɪᴇɢᴇʀᴇʜʀᴜɴɢ ❄"
+    private const val CEREMONY_BAR_SHARE = 0.13f
     private const val ROUND_OPENS = "ʀᴜɴᴅᴇ ʙᴇɢɪɴɴᴛ"
     private const val SEEKS = "ꜱᴜᴄʜᴛ ᴇᴜᴄʜ"
 
@@ -64,25 +63,23 @@ object Cinema {
     private const val INTRO_RETURN_MILLIS = 1300L
     private const val INTRO_END_EARLY_MILLIS = 200L
 
-    private const val BLACK = 0xFF000000.toInt()
-    private const val NIGHT = 0xFF0B1530.toInt()
-    private const val TRIM = 0xFFF2C65A.toInt()
-    private const val SNOW = 0xFFF4F8FF.toInt()
-    private val BULBS = intArrayOf(0xFFE8394A.toInt(), 0xFFF2C65A.toInt(), 0xFF3FBF6E.toInt(), 0xFF9FD4FF.toInt())
-    private const val BULB_GAP = 16
-    private const val BULB_SIZE = 3
-    private const val TWINKLE_MILLIS = 450L
-    private const val FLAKES = 70
-    private const val FALL_PER_SECOND = 0.09f
-    private const val SNOW_ALPHA = 0.7f
-
-    private class Flake(val x: Float, val y: Float, val size: Int, val speed: Float, val sway: Float, val alpha: Float)
+    private const val BLACK = 0xFF050608.toInt()
+    private const val PLACE_GREY = 0xFF9AA4AE.toInt()
+    private const val WHITE = 0xFFFFFFFF.toInt()
 
     private class Shot(val eye: Vec3, val look: Vec3)
 
     private class Key(val at: Long, val shot: Shot?, val linear: Boolean = false)
 
-    private class Caption(val at: Long, val name: String, val detail: String, val colour: Int, val shine: ShineText.Style? = null)
+    private class Caption(
+        val at: Long,
+        val name: String,
+        val detail: String,
+        val colour: Int,
+        val shine: ShineText.Style? = null,
+        val above: String = "",
+        val detailColour: Int = Palette.TEXT,
+    )
 
     private class Film(
         val startedAt: Long,
@@ -92,7 +89,6 @@ object Cinema {
         val length: Long,
         val moves: Boolean,
         val barShare: Float,
-        val flakes: List<Flake> = emptyList(),
     )
 
     @Volatile
@@ -144,21 +140,15 @@ object Cinema {
             keys += Key(leave, shot)
             shot = close(place)
             keys += Key(maxOf(leave + 1, reveal + ARRIVE_AFTER_REVEAL_MILLIS), shot)
-            captions += Caption(reveal, payload.names[place], payload.details.getOrElse(place) { "" }, PLACE_COLOURS[place],
-                if (place == 0) ShineText.Style.WINNER else null)
+            captions += Caption(reveal, payload.names[place], payload.details.getOrElse(place) { "" }, WHITE,
+                above = "ᴘʟᴀᴛᴢ ${place + 1}", detailColour = PLACE_COLOURS[0])
         }
         val held = keys.last().at + HOLD_WINNER_MILLIS
         keys += Key(held, shot)
         keys += Key(held + PULL_BACK_MILLIS, wide)
         keys += Key(held + PULL_BACK_MILLIS + RETURN_MILLIS, null)
 
-        val startedAt = System.currentTimeMillis()
-        val random = Random(startedAt)
-        val flakes = List(FLAKES) {
-            Flake(random.nextFloat(), random.nextFloat(), 1 + random.nextInt(2), 0.6f + random.nextFloat() * 0.8f,
-                random.nextFloat() * 6.28f, 0.35f + random.nextFloat() * 0.65f)
-        }
-        film = Film(startedAt, keys, captions, CEREMONY, keys.last().at, true, BAR_SHARE, flakes)
+        film = Film(System.currentTimeMillis(), keys, captions, "", keys.last().at, true, CEREMONY_BAR_SHARE)
     }
 
     private fun intro(payload: IntroPayload) {
@@ -273,26 +263,17 @@ object Cinema {
             return
         }
 
-        val festive = playing.flakes.isNotEmpty()
-        if (festive) {
-            snow(graphics, playing.flakes, now, amount)
-        }
-        val shade = if (festive) NIGHT else BLACK
-        graphics.fill(0, 0, width, bar, shade)
-        graphics.fill(0, height - bar, width, height, shade)
-        if (festive) {
-            garland(graphics, bar, now, amount)
-        }
+        graphics.fill(0, 0, width, bar, BLACK)
+        graphics.fill(0, height - bar, width, height, BLACK)
 
         val font = Minecraft.getInstance().font
         if (playing.title.isNotEmpty()) {
-            if (playing.title == CEREMONY || playing.title == ROUND_OPENS) {
+            if (playing.title == ROUND_OPENS) {
                 ShineText.drawCentred(graphics, font, playing.title, width / 2f, (bar - font.lineHeight) / 2f,
-                    if (playing.title == CEREMONY) ShineText.Style.WINNER else ShineText.Style.XMAS, amount, now,
-                    stagger = true, bounce = playing.title == ROUND_OPENS)
+                    ShineText.Style.XMAS, amount, now, stagger = true, bounce = true)
             } else {
                 graphics.text(font, playing.title, (width - font.width(playing.title)) / 2, (bar - font.lineHeight) / 2,
-                    Vignette.alpha(if (festive) TRIM else Palette.GOLD, amount), false)
+                    Vignette.alpha(Palette.GOLD, amount), false)
             }
         }
 
@@ -302,6 +283,20 @@ object Cinema {
         val centreY = height - bar / 2f
 
         val since = now - caption.at
+        if (caption.above.isNotEmpty()) {
+            val line = font.lineHeight.toFloat()
+            val nameHeight = line * scale
+            val total = line + 2f + nameHeight + 2f + (if (caption.detail.isEmpty()) 0f else line)
+            var y = centreY - total / 2f
+            drawScaled(graphics, caption.above, y + line / 2f, 1f, Vignette.alpha(PLACE_GREY, shown))
+            y += line + 2f
+            drawScaled(graphics, caption.name, y + nameHeight / 2f, scale, Vignette.alpha(caption.colour, shown))
+            y += nameHeight + 2f
+            if (caption.detail.isNotEmpty()) {
+                drawScaled(graphics, caption.detail, y + line / 2f, 1f, Vignette.alpha(caption.detailColour, shown))
+            }
+            return
+        }
         if (caption.detail.isEmpty()) {
             drawScaled(graphics, caption.name, centreY, scale, Vignette.alpha(caption.colour, shown), caption.shine, shown, since)
             return
@@ -311,37 +306,7 @@ object Cinema {
         drawScaled(graphics, caption.detail, centreY + font.lineHeight * 0.55f * scale, 1f, Vignette.alpha(Palette.TEXT, shown))
     }
 
-    private fun snow(graphics: GuiGraphicsExtractor, flakes: List<Flake>, now: Long, amount: Float) {
-        val width = graphics.guiWidth()
-        val height = graphics.guiHeight()
-        val seconds = now / 1000f
-        for (flake in flakes) {
-            val y = ((flake.y + seconds * FALL_PER_SECOND * flake.speed) % 1f) * height
-            val x = flake.x * width + sin(seconds * 1.4f + flake.sway) * 6f
-            graphics.fill(x.toInt(), y.toInt(), x.toInt() + flake.size, y.toInt() + flake.size,
-                Vignette.alpha(SNOW, amount * flake.alpha * SNOW_ALPHA))
-        }
-    }
 
-    private fun garland(graphics: GuiGraphicsExtractor, bar: Int, now: Long, amount: Float) {
-        val width = graphics.guiWidth()
-        val height = graphics.guiHeight()
-        val trim = Vignette.alpha(TRIM, amount)
-        graphics.fill(0, bar - 1, width, bar, trim)
-        graphics.fill(0, height - bar, width, height - bar + 1, trim)
-        val step = (now / TWINKLE_MILLIS).toInt()
-        var index = 0
-        var x = BULB_GAP / 2
-        while (x < width) {
-            val lit = (index + step) % 3 != 0
-            val colour = Vignette.alpha(BULBS[(index + step / 2) % BULBS.size], amount * if (lit) 1f else 0.35f)
-            val sag = if (index % 2 == 0) 1 else 2
-            graphics.fill(x, bar + sag, x + BULB_SIZE, bar + sag + BULB_SIZE, colour)
-            graphics.fill(x, height - bar - sag - BULB_SIZE, x + BULB_SIZE, height - bar - sag, colour)
-            index++
-            x += BULB_GAP
-        }
-    }
 
     private fun drawScaled(
         graphics: GuiGraphicsExtractor,
