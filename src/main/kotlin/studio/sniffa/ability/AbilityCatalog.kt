@@ -48,7 +48,7 @@ object AbilityCatalog {
         description = "Nur für den Hauptsucher: Tauscht deine Position mit einem zufälligen Verstecker. Geschenkpapier schützt.",
         side = Side.SEEKER,
         cost = 15,
-        cooldownSeconds = 180,
+        cooldownSeconds = 120,
         icon = Items.ENDER_EYE,
         plannedModel = "Kugel oder Orb mit Glitch-Effekt",
         sprite = Hideandseek.id("ability/swap"),
@@ -118,7 +118,7 @@ object AbilityCatalog {
     val SLED_DOG = Ability(
         id = "sled_dog",
         displayName = "Schlittenhund",
-        description = "Ein Husky nimmt die Spur des nächsten Versteckers auf, läuft hin und bellt ihn an. Geschenkpapier schützt.",
+        description = "Ein Husky nimmt die Spur des nächsten Versteckers in 80 Blöcken auf, läuft hin und bellt ihn 8 Sekunden lang an. Solange leuchtet er für dich. Geschenkpapier schützt.",
         side = Side.SEEKER,
         cost = 8,
         cooldownSeconds = 90,
@@ -130,7 +130,7 @@ object AbilityCatalog {
     val MISTLETOE = Ability(
         id = "mistletoe",
         displayName = "Mistelzweig-Falle",
-        description = "Eine Falle, die nur Sucher sehen, 4 Minuten lang. Läuft ein Verstecker drüber, bimmelt sie laut. Filzpantoffeln schützen.",
+        description = "Bis zu 2 Fallen, die nur Sucher sehen, je 4 Minuten. Wer reintritt, wird 3 Sekunden langsam und leuchtet für dich. Filzpantoffeln schützen.",
         side = Side.SEEKER,
         cost = 3,
         cooldownSeconds = 30,
@@ -214,7 +214,7 @@ object AbilityCatalog {
     val HO_HO_HO = Ability(
         id = "ho_ho_ho",
         displayName = "Ho Ho Ho!",
-        description = "Dein Lachen schallt über den Schnee. Die bis zu 5 nächsten Verstecker in 25 Blöcken müssen kichern. Filzpantoffeln schützen.",
+        description = "Dein Lachen schallt über den Schnee. Alle Verstecker in 40 Blöcken müssen kichern und leuchten kurz für dich. Filzpantoffeln schützen.",
         side = Side.SEEKER,
         cost = 3,
         cooldownSeconds = 45,
@@ -226,7 +226,7 @@ object AbilityCatalog {
     val GRINCH = Ability(
         id = "grinch",
         displayName = "Grinch",
-        description = "Klaut den Verstecker in 16 Blöcken ihre Fähigkeiten. 20 Sekunden lang geht bei ihnen nichts. Geschenkpapier schützt.",
+        description = "Klaut den Verstecker in 30 Blöcken ihre Fähigkeiten. 30 Sekunden lang geht bei ihnen nichts. Geschenkpapier schützt.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 90,

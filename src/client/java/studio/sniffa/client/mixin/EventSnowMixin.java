@@ -14,7 +14,7 @@ import studio.sniffa.client.border.BorderZone;
 public abstract class EventSnowMixin {
 
     @Unique
-    private static final float SNOWFALL = 0.7F;
+    private static final float SNOWFALL = 0.3F;
 
     @Redirect(
             method = "extractRenderState",
@@ -22,7 +22,7 @@ public abstract class EventSnowMixin {
     )
     private float hideandseek$alwaysSnowing(ClientLevel level, float partialTicks) {
         float real = level.getRainLevel(partialTicks);
-        return BorderZone.INSTANCE.current() != null ? Math.max(real, SNOWFALL) : real;
+        return BorderZone.INSTANCE.current() != null ? SNOWFALL : real;
     }
 
     @Redirect(
