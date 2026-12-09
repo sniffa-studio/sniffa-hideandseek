@@ -113,6 +113,7 @@ const float GLEAM_SOFT_POWER = 5.0;
 const float GLEAM_SOFT_STRENGTH = 0.12;
 
 const vec3 LIGHT = vec3(-0.55, 0.75, 0.35);
+const float GLEAM_CYCLES = 3.0;
 const vec3 SHIMMER_DIRECTION = vec3(0.85, 0.3, 0.45);
 const vec3 STREAK_DIRECTION = vec3(0.8, 1.0, 0.3);
 
@@ -328,7 +329,9 @@ void main() {
     float facing = abs(dot(normalize(viewPos), sphereNormal));
     float rim = pow(1.0 - facing, RIM_POWER) * RIM_STRENGTH;
     vec3 mirrored = reflect(normalize(viewPos), normalize(sphereNormal));
-    float toLight = max(dot(mirrored, normalize(LIGHT)), 0.0);
+    float turn = TAU * time * GLEAM_CYCLES;
+    vec3 wander = vec3(LIGHT.x * cos(turn) - LIGHT.z * sin(turn), LIGHT.y, LIGHT.x * sin(turn) + LIGHT.z * cos(turn));
+    float toLight = max(dot(mirrored, normalize(wander)), 0.0);
     float gleam = (pow(toLight, GLEAM_POWER) * GLEAM_STRENGTH + pow(toLight, GLEAM_SOFT_POWER) * GLEAM_SOFT_STRENGTH) * (0.4 + 0.6 * legible);
 
     float near = 1.0 + NEAR_BOOST * (1.0 - smoothstep(NEAR_BLOCKS, NEAR_FADE, distanceFromViewer));
@@ -341,10 +344,11 @@ void main() {
     float glass = mix(FILL_FAR, FILL, legible) * shade * (1.0 + FACET_STRENGTH * (facet - 0.5)) * (1.0 + lift) * strength;
     float clearing = 1.0 - smoothstep(CLEAR_FROM, CLEAR_TO, distanceToEye);
     float rime = ((frost + milky) * clearing + flash * 0.6) * strength;
-    float glint = (edgeGlow * legible * drawn + shimmer + streak + rim + gleam) * (1.0 + lift) * strength;
+    float glint = (edgeGlow * legible * drawn + shimmer + streak) * (1.0 + lift) * strength;
+    float film = (rim + gleam) * (1.0 + lift) * strength;
     float bright = (edge * legible * drawn * (1.0 + lift) + sparkle + flake + crack) * strength;
 
-    float total = glass + rime + glint + bright;
+    float total = glass + rime + glint + film + bright;
     if (total * ColorModulator.a < 0.004) {
         discard;
     }
@@ -354,7 +358,7 @@ void main() {
     vec3 deep = mix(ICE_DEEP, tint, TINT_SHARE * 1.5);
     vec3 glassColour = mix(ice, mix(deep, ice, facet), thickness);
 
-    vec3 colour = (glassColour * glass + FROST * rime + ice * glint + vec3(1.0) * bright) / total;
+    vec3 colour = (glassColour * glass + FROST * rime + ice * glint + mix(ice, vec3(1.0), 0.5) * film + vec3(1.0) * bright) / total;
     float alpha = clamp(total, 0.0, 1.0) * ColorModulator.a;
 
     fragColor = vec4(colour, alpha);
