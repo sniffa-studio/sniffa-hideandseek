@@ -106,7 +106,7 @@ const float STREAK_CYCLES = 8.0;
 const float STREAK_STRENGTH = 0.06;
 
 const float RIM_POWER = 2.6;
-const float RIM_STRENGTH = 0.5;
+const float RIM_STRENGTH = 0.42;
 const float GLEAM_POWER = 28.0;
 const float GLEAM_STRENGTH = 0.55;
 const float GLEAM_SOFT_POWER = 5.0;
@@ -114,9 +114,6 @@ const float GLEAM_SOFT_STRENGTH = 0.12;
 
 const vec3 LIGHT = vec3(-0.55, 0.75, 0.35);
 const float GLEAM_CYCLES = 3.0;
-const float FILM_STRENGTH = 0.4;
-const float FILM_BANDS = 2.4;
-const float FILM_DRIFT = 6.0;
 const vec3 SHIMMER_DIRECTION = vec3(0.85, 0.3, 0.45);
 const vec3 STREAK_DIRECTION = vec3(0.8, 1.0, 0.3);
 
@@ -349,9 +346,6 @@ void main() {
     float rime = ((frost + milky) * clearing + flash * 0.6) * strength;
     float glint = (edgeGlow * legible * drawn + shimmer + streak) * (1.0 + lift) * strength;
     float film = (rim + gleam) * (1.0 + lift) * strength;
-    float bands = facing * FILM_BANDS + noise3(shardPos * 0.06) * 0.9 + time * FILM_DRIFT;
-    vec3 sheen = 0.5 + 0.5 * cos(TAU * (bands + vec3(0.0, 0.33, 0.67)));
-    vec3 filmColour = mix(vec3(1.0), sheen, FILM_STRENGTH);
     float bright = (edge * legible * drawn * (1.0 + lift) + sparkle + flake + crack) * strength;
 
     float total = glass + rime + glint + film + bright;
@@ -364,7 +358,7 @@ void main() {
     vec3 deep = mix(ICE_DEEP, tint, TINT_SHARE * 1.5);
     vec3 glassColour = mix(ice, mix(deep, ice, facet), thickness);
 
-    vec3 colour = (glassColour * glass + FROST * rime + ice * glint + mix(ice, vec3(1.0), 0.5) * filmColour * film + vec3(1.0) * bright) / total;
+    vec3 colour = (glassColour * glass + FROST * rime + ice * glint + mix(ice, vec3(1.0), 0.5) * film + vec3(1.0) * bright) / total;
     float alpha = clamp(total, 0.0, 1.0) * ColorModulator.a;
 
     fragColor = vec4(colour, alpha);
