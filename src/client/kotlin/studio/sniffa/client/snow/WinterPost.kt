@@ -63,7 +63,7 @@ object WinterPost {
     private val BLUR = pipeline("winter_blur", "winterblur", listOf("SourceSampler"))
     private val COMPOSITE = pipeline(
         "winter_composite", "wintercomposite",
-        listOf("SceneSampler", "DepthSampler", "NearGlowSampler", "WideGlowSampler"),
+        listOf("SceneSampler", "DepthSampler", "NearGlowSampler", "WideGlowSampler", "FocusSampler"),
     )
 
     private class Target(val label: String) {
@@ -88,6 +88,19 @@ object WinterPost {
     private val nearB = Target("sniffa winter near b")
     private val wideA = Target("sniffa winter wide a")
     private val wideB = Target("sniffa winter wide b")
+    private val focusA = Target("sniffa winter focus a")
+    private val focusB = Target("sniffa winter focus b")
+
+    private const val SLOW_FPS = 40.0
+    private const val VERY_SLOW_FPS = 26.0
+    private const val SLOW_SECONDS = 6.0
+    private const val FOCUS_FADE_MILLIS = 700f
+
+    private var lastFrame = 0L
+    private var averageFrame = 1.0 / 60.0
+    private var slowFor = 0.0
+    private var focus = 0f
+    private var focusAt = 0L
 
     private var linear: GpuSampler? = null
     private var nearest: GpuSampler? = null
@@ -126,10 +139,40 @@ object WinterPost {
         AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, 1, OptionalDouble.empty(),
     ).also { nearest = it }
 
+    private fun watchSpeed() {
+        val now = System.nanoTime()
+        val last = lastFrame
+        lastFrame = now
+        if (last == 0L) return
+        val seconds = ((now - last) / 1.0e9).coerceIn(0.0, 0.5)
+        averageFrame += (seconds - averageFrame) * 0.05
+        val fps = 1.0 / averageFrame
+        val limit = if (quality == Quality.HIGH) SLOW_FPS else VERY_SLOW_FPS
+        slowFor = if (fps < limit) slowFor + seconds else 0.0
+        if (slowFor < SLOW_SECONDS) return
+        slowFor = 0.0
+        quality = if (quality == Quality.HIGH) Quality.LOW else Quality.OFF
+        Minecraft.getInstance().player?.sendOverlayMessage(
+            net.minecraft.network.chat.Component.literal("Wenig FPS: Nebel und Leuchten jetzt " + quality.label + " (Taste M)"),
+        )
+    }
+
+    private fun focusAmount(): Float {
+        val now = System.currentTimeMillis()
+        val elapsed = (now - focusAt).coerceAtLeast(0L).toFloat()
+        focusAt = now
+        val target = if (studio.sniffa.client.cinema.Cinema.takesOver()) 1f else 0f
+        val step = elapsed / FOCUS_FADE_MILLIS
+        focus = if (target > focus) minOf(target, focus + step) else maxOf(target, focus - step)
+        return focus
+    }
+
     private fun draw(fog: Boolean) {
         if (quality == Quality.OFF) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
+        if (!fog) watchSpeed()
+        if (quality == Quality.OFF) return
         val target = client.gameRenderer.mainRenderTarget()
         val source = target.colorTexture ?: return
         val colour = target.colorTextureView ?: return
@@ -156,6 +199,9 @@ object WinterPost {
         val nearBView = nearB.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
         val wideAView = wideA.sized(eighthW, eighthH, GpuFormat.RGBA8_UNORM, usage)
         val wideBView = wideB.sized(eighthW, eighthH, GpuFormat.RGBA8_UNORM, usage)
+        val focusAView = focusA.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
+        val focusBView = focusB.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
+        val blurred = if (fog) 0f else focusAmount()
 
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         encoder.copyTextureToTexture(source, scene.texture!!, 0, 0, 0, 0, 0, width, height)
@@ -170,13 +216,19 @@ object WinterPost {
                 pass(BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
                 pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
             }
+            if (blurred > 0f) {
+                pass(BLUR, focusAView, mapOf("SourceSampler" to sceneView), Vector4f(2f / width, 0f, 0f, 0f))
+                pass(BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
+                pass(BLUR, focusAView, mapOf("SourceSampler" to focusBView), Vector4f(1.5f / quarterW, 0f, 0f, 0f))
+                pass(BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1.5f / quarterH, 0f, 0f))
+            }
         }
 
         val fogStrength = if (fog) DAY_FOG + (NIGHT_FOG - DAY_FOG) * night else 0f
         val glowStrength = if (fog) 0f else DAY_GLOW + (NIGHT_GLOW - DAY_GLOW) * night
         val values = Matrix4f().zero()
             .m00(night).m01(fogStrength).m02(glowStrength).m03(FOG_BASE)
-            .m10(FOG_DENSITY).m11(FOG_FALLOFF).m12(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f)
+            .m10(FOG_DENSITY).m11(FOG_FALLOFF).m12(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f).m13(blurred)
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             RenderSystem.getModelViewMatrixCopy(), Vector4f(1f, 1f, 1f, 1f), Vector3f(0f, cameraY, 0f), values,
         )
@@ -189,6 +241,7 @@ object WinterPost {
             pass.bindTexture("DepthSampler", depth, nearest())
             pass.bindTexture("NearGlowSampler", nearBView, linear())
             pass.bindTexture("WideGlowSampler", wideBView, linear())
+            pass.bindTexture("FocusSampler", focusBView, linear())
             pass.setIndexBuffer(indices.getBuffer(6), indices.type())
             pass.setVertexBuffer(0, quad().slice())
             pass.drawIndexed(6, 1, 0, 0, 0)

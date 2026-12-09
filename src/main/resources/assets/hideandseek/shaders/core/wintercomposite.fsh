@@ -7,6 +7,7 @@ uniform sampler2D SceneSampler;
 uniform sampler2D DepthSampler;
 uniform sampler2D NearGlowSampler;
 uniform sampler2D WideGlowSampler;
+uniform sampler2D FocusSampler;
 
 in vec2 uv;
 
@@ -38,6 +39,17 @@ void main() {
     vec3 coldNight = vec3(0.12, 0.16, 0.27);
     vec3 fogColour = mix(coldDay, coldNight, night);
     fogColour += wide * 2.2 * night;
+
+    float blurred = TextureMat[1][3];
+    if (blurred > 0.0) {
+        float centreDepth = texture(DepthSampler, vec2(0.5)).r;
+        float centreNdc = TextureMat[1][2] > 0.5 ? centreDepth : centreDepth * 2.0 - 1.0;
+        vec4 centreView = inverse(ProjMat) * vec4(0.0, 0.0, centreNdc, 1.0);
+        float focusDistance = centreDepth <= 0.0 ? 40.0 : clamp(length(centreView.xyz / centreView.w), 2.0, 60.0);
+        float far = sky ? 1.0 : smoothstep(focusDistance * 1.25, focusDistance * 2.6, distance);
+        float close = sky ? 0.0 : 0.6 * (1.0 - smoothstep(focusDistance * 0.2, focusDistance * 0.45, distance));
+        scene = mix(scene, texture(FocusSampler, uv).rgb, clamp(max(far, close) * blurred, 0.0, 1.0));
+    }
 
     vec3 result = scene;
     if (!sky) {
