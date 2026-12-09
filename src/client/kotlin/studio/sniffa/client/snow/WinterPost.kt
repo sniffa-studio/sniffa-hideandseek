@@ -93,11 +93,15 @@ object WinterPost {
     private var nearest: GpuSampler? = null
     private var quad: GpuBuffer? = null
 
-    fun install() {
+    fun installFog() {
         RenderPipelines.register(BRIGHT)
         RenderPipelines.register(BLUR)
         RenderPipelines.register(COMPOSITE)
-        LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
+        LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw(fog = true) })
+    }
+
+    fun installGlow() {
+        LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw(fog = false) })
     }
 
     fun cycle(): Quality {
@@ -122,7 +126,7 @@ object WinterPost {
         AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, 1, OptionalDouble.empty(),
     ).also { nearest = it }
 
-    private fun draw() {
+    private fun draw(fog: Boolean) {
         if (quality == Quality.OFF) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
@@ -156,20 +160,22 @@ object WinterPost {
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         encoder.copyTextureToTexture(source, scene.texture!!, 0, 0, 0, 0, 0, width, height)
 
-        pass(BRIGHT, brightView, mapOf("SourceSampler" to sceneView), Vector4f(1f / width, 1f / height, THRESHOLD, KNEE))
-        pass(BLUR, nearAView, mapOf("SourceSampler" to brightView), Vector4f(1f / halfW, 0f, 0f, 0f))
-        pass(BLUR, nearBView, mapOf("SourceSampler" to nearAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
-        pass(BLUR, wideAView, mapOf("SourceSampler" to nearBView), Vector4f(1f / quarterW, 0f, 0f, 0f))
-        pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 1f / eighthH, 0f, 0f))
-        if (quality == Quality.HIGH) {
-            pass(BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
-            pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
+        if (!fog) {
+            pass(BRIGHT, brightView, mapOf("SourceSampler" to sceneView), Vector4f(1f / width, 1f / height, THRESHOLD, KNEE))
+            pass(BLUR, nearAView, mapOf("SourceSampler" to brightView), Vector4f(1f / halfW, 0f, 0f, 0f))
+            pass(BLUR, nearBView, mapOf("SourceSampler" to nearAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
+            pass(BLUR, wideAView, mapOf("SourceSampler" to nearBView), Vector4f(1f / quarterW, 0f, 0f, 0f))
+            pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 1f / eighthH, 0f, 0f))
+            if (quality == Quality.HIGH) {
+                pass(BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
+                pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
+            }
         }
 
-        val fog = DAY_FOG + (NIGHT_FOG - DAY_FOG) * night
-        val glow = DAY_GLOW + (NIGHT_GLOW - DAY_GLOW) * night
+        val fogStrength = if (fog) DAY_FOG + (NIGHT_FOG - DAY_FOG) * night else 0f
+        val glowStrength = if (fog) 0f else DAY_GLOW + (NIGHT_GLOW - DAY_GLOW) * night
         val values = Matrix4f().zero()
-            .m00(night).m01(fog).m02(glow).m03(FOG_BASE)
+            .m00(night).m01(fogStrength).m02(glowStrength).m03(FOG_BASE)
             .m10(FOG_DENSITY).m11(FOG_FALLOFF)
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             RenderSystem.getModelViewMatrixCopy(), Vector4f(1f, 1f, 1f, 1f), Vector3f(0f, cameraY, 0f), values,
