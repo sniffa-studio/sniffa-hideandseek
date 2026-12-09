@@ -38,7 +38,7 @@ void main() {
     vec3 coldDay = vec3(0.72, 0.8, 0.92);
     vec3 coldNight = vec3(0.12, 0.16, 0.27);
     vec3 fogColour = mix(coldDay, coldNight, night);
-    fogColour += wide * 2.2 * night;
+    fogColour += wide * 1.0 * night;
 
     float blurred = TextureMat[1][3];
     if (blurred > 0.0) {
@@ -60,7 +60,7 @@ void main() {
         result = mix(scene, fogColour, clamp(amount * fogStrength, 0.0, 0.72));
     }
 
-    vec3 glow = (near * 1.6 + wide * 1.3) * glowStrength;
+    vec3 glow = (near * 0.8 + wide * 0.6) * glowStrength;
     result = result + glow - result * glow;
     fragColor = vec4(clamp(result, 0.0, 1.0), 1.0);
 }
