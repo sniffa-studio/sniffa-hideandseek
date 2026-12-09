@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.client.gui.screens.Screen
 import studio.sniffa.ability.AbilityCatalog
 import studio.sniffa.client.snow.ColourGrade
+import studio.sniffa.client.snow.WinterPost
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.shop.AbilityShopScreen
 
@@ -20,6 +21,7 @@ object Keybindings {
     private lateinit var openShop: KeyMapping
     private lateinit var openWatch: KeyMapping
     private lateinit var toggleGrade: KeyMapping
+    private lateinit var cycleWinter: KeyMapping
 
     fun install() {
         openShop = KeyMappingHelper.registerKeyMapping(
@@ -34,10 +36,17 @@ object Keybindings {
             KeyMapping("key.hideandseek.colour_grade", GLFW.GLFW_KEY_K, CATEGORY)
         )
 
+        cycleWinter = KeyMappingHelper.registerKeyMapping(
+            KeyMapping("key.hideandseek.winter_fx", GLFW.GLFW_KEY_M, CATEGORY)
+        )
+
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             while (toggleGrade.consumeClick()) {
                 ColourGrade.enabled = !ColourGrade.enabled
                 client.player?.sendOverlayMessage(Component.literal(if (ColourGrade.enabled) "Farbstimmung an" else "Farbstimmung aus"))
+            }
+            while (cycleWinter.consumeClick()) {
+                client.player?.sendOverlayMessage(Component.literal("Nebel und Leuchten: " + WinterPost.cycle().label))
             }
             while (openWatch.consumeClick()) {
                 watch(client)
