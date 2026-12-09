@@ -26,12 +26,13 @@ void main() {
     float cameraY = ModelOffset.y;
 
     float depth = texture(DepthSampler, uv).r;
-    vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    bool sky = depth <= 0.0;
+    float ndcDepth = TextureMat[1][2] > 0.5 ? depth : depth * 2.0 - 1.0;
+    vec4 clip = vec4(uv * 2.0 - 1.0, ndcDepth, 1.0);
     vec4 view = inverse(ProjMat) * clip;
-    view /= view.w;
+    view /= max(abs(view.w), 1.0e-6) * sign(view.w + 1.0e-9);
     vec3 relative = (inverse(ModelViewMat) * vec4(view.xyz, 0.0)).xyz;
     float distance = length(relative);
-    bool sky = depth >= 0.99999;
 
     vec3 coldDay = vec3(0.72, 0.8, 0.92);
     vec3 coldNight = vec3(0.12, 0.16, 0.27);

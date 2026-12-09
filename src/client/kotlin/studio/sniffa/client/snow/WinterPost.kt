@@ -176,7 +176,7 @@ object WinterPost {
         val glowStrength = if (fog) 0f else DAY_GLOW + (NIGHT_GLOW - DAY_GLOW) * night
         val values = Matrix4f().zero()
             .m00(night).m01(fogStrength).m02(glowStrength).m03(FOG_BASE)
-            .m10(FOG_DENSITY).m11(FOG_FALLOFF)
+            .m10(FOG_DENSITY).m11(FOG_FALLOFF).m12(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f)
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             RenderSystem.getModelViewMatrixCopy(), Vector4f(1f, 1f, 1f, 1f), Vector3f(0f, cameraY, 0f), values,
         )
