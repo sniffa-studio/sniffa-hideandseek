@@ -21,9 +21,9 @@ const float SHARD_JITTER = 0.85;
 
 const float EDGE_PIXELS = 1.3;
 const float EDGE_CELLS = 0.035;
-const float EDGE_STRENGTH = 0.75;
+const float EDGE_STRENGTH = 0.38;
 const float EDGE_GLOW_CELLS = 0.03;
-const float EDGE_GLOW_STRENGTH = 0.32;
+const float EDGE_GLOW_STRENGTH = 0.16;
 
 const float FILL = 0.07;
 const float FILL_FAR = 0.035;
@@ -31,7 +31,7 @@ const float FACET_STRENGTH = 0.55;
 const float FACET_SPREAD = 0.35;
 
 const float FROST_CELLS = 0.16;
-const float FROST_EDGE = 0.03;
+const float FROST_EDGE = 0.014;
 const float FROST_BELOW_FROM = 0.5;
 const float FROST_BELOW_TO = 6.0;
 const float FROST_BELOW = 0.35;
@@ -106,7 +106,11 @@ const float STREAK_CYCLES = 8.0;
 const float STREAK_STRENGTH = 0.06;
 
 const float RIM_POWER = 2.6;
-const float RIM_STRENGTH = 0.32;
+const float RIM_STRENGTH = 0.42;
+const float GLEAM_POWER = 28.0;
+const float GLEAM_STRENGTH = 0.55;
+const float GLEAM_SOFT_POWER = 5.0;
+const float GLEAM_SOFT_STRENGTH = 0.12;
 
 const vec3 LIGHT = vec3(-0.55, 0.75, 0.35);
 const vec3 SHIMMER_DIRECTION = vec3(0.85, 0.3, 0.45);
@@ -284,7 +288,7 @@ void main() {
     float below = smoothstep(FROST_BELOW_FROM, FROST_BELOW_TO, -heightFromViewer) * FROST_BELOW;
     float frostField = frostNoise(shardPos / FROST_CELLS);
     float nearEdge = 1.0 - smoothstep(0.0, FROST_EDGE, toEdge);
-    float frostAmount = clamp(nearEdge * 0.75 + below + HOT_FROST * hot, 0.0, 1.0) * mix(0.55, 1.0, nearEdge);
+    float frostAmount = clamp(nearEdge * 0.5 * drawn + below + HOT_FROST * hot, 0.0, 1.0) * mix(0.55, 1.0, nearEdge * drawn);
     float frost = smoothstep(1.0 - frostAmount, 1.0 - frostAmount * 0.4, frostField) * FROST_STRENGTH * legible;
 
     float seedMilky = hash(vec2(seed * 57.3, 3.7));
@@ -323,6 +327,9 @@ void main() {
 
     float facing = abs(dot(normalize(viewPos), sphereNormal));
     float rim = pow(1.0 - facing, RIM_POWER) * RIM_STRENGTH;
+    vec3 mirrored = reflect(normalize(viewPos), normalize(sphereNormal));
+    float toLight = max(dot(mirrored, normalize(LIGHT)), 0.0);
+    float gleam = (pow(toLight, GLEAM_POWER) * GLEAM_STRENGTH + pow(toLight, GLEAM_SOFT_POWER) * GLEAM_SOFT_STRENGTH) * (0.4 + 0.6 * legible);
 
     float near = 1.0 + NEAR_BOOST * (1.0 - smoothstep(NEAR_BLOCKS, NEAR_FADE, distanceFromViewer));
     float breath = (0.5 + 0.5 * sin(TAU * time * BREATH_CYCLES)) * BREATH_STRENGTH * shrinking;
@@ -334,7 +341,7 @@ void main() {
     float glass = mix(FILL_FAR, FILL, legible) * shade * (1.0 + FACET_STRENGTH * (facet - 0.5)) * (1.0 + lift) * strength;
     float clearing = 1.0 - smoothstep(CLEAR_FROM, CLEAR_TO, distanceToEye);
     float rime = ((frost + milky) * clearing + flash * 0.6) * strength;
-    float glint = (edgeGlow * legible * drawn + shimmer + streak + rim) * (1.0 + lift) * strength;
+    float glint = (edgeGlow * legible * drawn + shimmer + streak + rim + gleam) * (1.0 + lift) * strength;
     float bright = (edge * legible * drawn * (1.0 + lift) + sparkle + flake + crack) * strength;
 
     float total = glass + rime + glint + bright;

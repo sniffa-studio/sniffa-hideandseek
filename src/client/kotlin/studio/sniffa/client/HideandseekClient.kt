@@ -17,6 +17,8 @@ import studio.sniffa.client.light.FirRope
 import studio.sniffa.client.light.Embers
 import studio.sniffa.client.snow.Breath
 import studio.sniffa.client.snow.ColourGrade
+import studio.sniffa.client.snow.WinterPost
+import studio.sniffa.client.snow.IceMirror
 import studio.sniffa.client.snow.ShootingStars
 import studio.sniffa.client.snow.WinterSky
 import studio.sniffa.client.light.FairyLights
@@ -71,6 +73,8 @@ object HideandseekClient : ClientModInitializer {
 		Keybindings.install()
 		BorderSync.install()
 		RoundSync.install()
+		IceMirror.install()
+		WinterPost.installFog()
 		BorderRenderer.install()
 		Footprints.install()
 		MapOverlay.install()
@@ -93,6 +97,7 @@ object HideandseekClient : ClientModInitializer {
 		Lanterns.install()
 		HeldLantern.install()
 		ChristmasTitle.install()
+		WinterPost.installGlow()
 		ColourGrade.install()
 		Cinema.install()
 		VideoIntro.install()
