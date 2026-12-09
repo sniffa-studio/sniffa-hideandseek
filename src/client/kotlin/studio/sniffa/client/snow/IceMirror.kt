@@ -36,7 +36,7 @@ import java.util.OptionalDouble
 
 object IceMirror {
 
-    private const val REACH = 56
+    private const val REACH = 96
     private const val SCAN_EVERY_TICKS = 20
     private const val RESCAN_MOVE = 6.0
     private const val LIFT = 0.002f
