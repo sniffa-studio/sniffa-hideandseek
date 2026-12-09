@@ -38,9 +38,9 @@ object WinterPost {
     private const val FOG_FALLOFF = 0.045f
     private const val DAY_FOG = 0.45f
     private const val NIGHT_FOG = 1.0f
-    private const val DAY_GLOW = 0.25f
-    private const val NIGHT_GLOW = 1.0f
-    private const val THRESHOLD = 0.45f
+    private const val DAY_GLOW = 0.15f
+    private const val NIGHT_GLOW = 0.55f
+    private const val THRESHOLD = 0.62f
     private const val KNEE = 0.25f
 
     private fun pipeline(name: String, fragment: String, samplers: List<String>): RenderPipeline {
