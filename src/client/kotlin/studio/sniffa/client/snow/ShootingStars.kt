@@ -21,8 +21,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.QuadPass
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -135,14 +134,14 @@ object ShootingStars {
             Vector3f(),
             Matrix4f().zero().m00(WIDTH),
         )
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "sniffa shooting star" }, colour, Optional.empty(), depth, OptionalDouble.empty()).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa shooting star",
+            PIPELINE,
+            colour,
+            depth,
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

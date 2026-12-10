@@ -19,9 +19,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
+import studio.sniffa.client.render.QuadPass
 import studio.sniffa.net.payload.TracksPayload
-import java.util.Optional
-import java.util.OptionalDouble
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -129,21 +128,15 @@ object Footprints {
             Vector3f(),
             Matrix4f(),
         )
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa footprints" },
+        QuadPass.draw(
+            "sniffa footprints",
+            PIPELINE,
             colour,
-            Optional.empty(),
             depth,
-            OptionalDouble.empty(),
-        ).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

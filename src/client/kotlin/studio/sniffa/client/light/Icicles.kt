@@ -26,9 +26,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
-import kotlin.math.floor
+import studio.sniffa.client.render.QuadPass
 
 object Icicles {
 
@@ -224,14 +222,14 @@ object Icicles {
             offset,
             Matrix4f().zero(),
         )
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "sniffa icicles" }, colour, Optional.empty(), depth, OptionalDouble.empty()).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(mesh.indexCount), indices.type())
-            pass.setVertexBuffer(0, mesh.vertices.slice())
-            pass.drawIndexed(mesh.indexCount, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa icicles",
+            PIPELINE,
+            colour,
+            depth,
+            transform,
+            mesh.vertices.slice(),
+            mesh.indexCount,
+        )
     }
 }

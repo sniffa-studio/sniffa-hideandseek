@@ -7,11 +7,6 @@ import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.AddressMode
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.textures.GpuSampler
-import com.mojang.blaze3d.textures.GpuTexture
-import com.mojang.blaze3d.textures.GpuTextureView
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
@@ -28,11 +23,12 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.levelgen.Heightmap
 import org.joml.Matrix4f
-import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.CameraSpace
+import studio.sniffa.client.render.QuadPass
+import studio.sniffa.client.render.Samplers
+import studio.sniffa.client.render.SceneCopy
 
 object IceMirror {
 
@@ -62,10 +58,7 @@ object IceMirror {
     private var ticks = 0
     private var scannedAt: net.minecraft.world.phys.Vec3? = null
 
-    private var copy: GpuTexture? = null
-    private var copyView: GpuTextureView? = null
-    private var sampler: GpuSampler? = null
-    private var nearest: GpuSampler? = null
+    private val scene = SceneCopy("sniffa ice scene")
 
     fun install() {
         RenderPipelines.register(PIPELINE)
@@ -131,27 +124,6 @@ object IceMirror {
         }
     }
 
-    private fun sampler(): GpuSampler = sampler ?: RenderSystem.getDevice().createSampler(
-        AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, 1, OptionalDouble.empty(),
-    ).also { sampler = it }
-
-    private fun nearest(): GpuSampler = nearest ?: RenderSystem.getDevice().createSampler(
-        AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, 1, OptionalDouble.empty(),
-    ).also { nearest = it }
-
-    private fun copyOf(source: GpuTexture): GpuTextureView {
-        val current = copy
-        if (current != null && current.getWidth(0) == source.getWidth(0) && current.getHeight(0) == source.getHeight(0) && current.format == source.format) {
-            return copyView!!
-        }
-        copyView?.close()
-        current?.close()
-        val device = RenderSystem.getDevice()
-        val fresh = device.createTexture({ "sniffa ice scene" }, GpuTexture.USAGE_COPY_DST or GpuTexture.USAGE_TEXTURE_BINDING, source.format, source.getWidth(0), source.getHeight(0), 1, 1)
-        copy = fresh
-        return device.createTextureView(fresh).also { copyView = it }
-    }
-
     private fun draw() {
         val current = batch ?: return
         if (WinterPost.quality == WinterPost.Quality.OFF) return
@@ -167,26 +139,28 @@ object IceMirror {
         val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
         val night = (stars * 2.2f).coerceIn(0f, 1f)
 
-        val view = copyOf(source)
         val encoder = RenderSystem.getDevice().createCommandEncoder()
-        encoder.copyTextureToTexture(source, copy!!, 0, 0, 0, 0, 0, source.getWidth(0), source.getHeight(0))
+        val view = scene.of(source, encoder)
 
-        val offset = Vector3f((current.originX - camera.x).toFloat(), (current.originY - camera.y).toFloat(), (current.originZ - camera.z).toFloat())
+        val offset = CameraSpace.offset(current.originX.toDouble(), current.originY.toDouble(), current.originZ.toDouble(), camera)
         val values = Matrix4f().zero()
             .m00(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f)
             .m01(night)
             .m20(camera.x.toFloat()).m22(camera.z.toFloat())
         val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), Vector4f(1f, 1f, 1f, 1f), offset, values)
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        encoder.createRenderPass({ "sniffa ice mirror" }, colour, Optional.empty()).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.bindTexture("SceneSampler", view, sampler())
-            pass.bindTexture("DepthSampler", depth, nearest())
-            pass.setIndexBuffer(indices.getBuffer(current.quads * 6), indices.type())
-            pass.setVertexBuffer(0, current.vertices.slice())
-            pass.drawIndexed(current.quads * 6, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa ice mirror",
+            PIPELINE,
+            colour,
+            null,
+            transform,
+            current.vertices.slice(),
+            current.quads * 6,
+            encoder = encoder,
+            bind = { pass ->
+                pass.bindTexture("SceneSampler", view, Samplers.linear)
+                pass.bindTexture("DepthSampler", depth, Samplers.nearest)
+            },
+        )
     }
 }

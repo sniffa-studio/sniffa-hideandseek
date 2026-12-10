@@ -9,7 +9,6 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import java.util.Optional
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BindGroupLayouts
@@ -19,6 +18,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
+import studio.sniffa.client.render.QuadPass
 import studio.sniffa.client.ui.theme.Palette
 import kotlin.math.PI
 import kotlin.math.exp
@@ -147,20 +147,16 @@ object CompassRose {
             parameters,
         )
 
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa compass" },
+        QuadPass.draw(
+            "sniffa compass",
+            PIPELINE,
             colour,
-            Optional.empty(),
-        ).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(INDEX_COUNT), indices.type())
-            pass.setVertexBuffer(0, current.slice())
-            pass.drawIndexed(INDEX_COUNT, 1, 0, 0, 0)
-        }
+            null,
+            transform,
+            current.slice(),
+            INDEX_COUNT,
+        )
     }
 
     private fun advanceNeedle() {

@@ -22,8 +22,7 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
 import studio.sniffa.client.border.BorderZone
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.QuadPass
 import java.util.Random
 import kotlin.math.PI
 import kotlin.math.abs
@@ -155,15 +154,15 @@ object WinterSky {
         val colour = target.colorTextureView ?: return
         val depth = target.depthTextureView ?: return
         val transform = RenderSystem.getDynamicUniforms().writeTransform(modelView, modulator, Vector3f(), extras)
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ label }, colour, Optional.empty(), depth, OptionalDouble.empty()).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            label,
+            pipeline,
+            colour,
+            depth,
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 
     private fun buildStars(): GpuBuffer {
