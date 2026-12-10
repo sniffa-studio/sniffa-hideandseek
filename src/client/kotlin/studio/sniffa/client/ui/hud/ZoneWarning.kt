@@ -30,14 +30,14 @@ object ZoneWarning {
     private const val FROST_STEPS = 18
     private const val FROST_REACH = 0.32f
 
-    private const val STREAKS = 70
-    private const val WIND_ANGLE = 0.3f
-    private const val SLOWEST = 260f
-    private const val FASTEST = 560f
-    private const val SHORTEST = 10f
-    private const val LONGEST = 34f
-    private const val FAINTEST = 0.12f
-    private const val BRIGHTEST = 0.5f
+    private const val STREAKS = 110
+    private const val WIND_ANGLE = 0.55f
+    private const val SLOWEST = 60f
+    private const val FASTEST = 190f
+    private const val SHORTEST = 1f
+    private const val LONGEST = 3f
+    private const val FAINTEST = 0.18f
+    private const val BRIGHTEST = 0.6f
     private const val URGENT_RUSH = 1.5f
 
     private class Streak(var x: Float, var y: Float, var length: Float, var speed: Float, var alpha: Float)
@@ -99,9 +99,10 @@ object ZoneWarning {
             val alpha = (streak.alpha * presence * 255f).toInt().coerceIn(0, 255)
             if (alpha == 0) continue
             graphics.pose().pushMatrix()
-            graphics.pose().translate(streak.x, streak.y)
-            graphics.pose().rotate(WIND_ANGLE)
-            graphics.fill(0, 0, streak.length.toInt(), 1, (alpha shl 24) or (WHITE and 0xFFFFFF))
+            val sway = kotlin.math.sin(now / 420.0 + streak.speed).toFloat() * streak.length * 1.5f
+            graphics.pose().translate(streak.x + sway, streak.y)
+            val size = streak.length.toInt().coerceAtLeast(1)
+            graphics.fill(0, 0, size, size, (alpha shl 24) or (WHITE and 0xFFFFFF))
             graphics.pose().popMatrix()
         }
     }
@@ -132,7 +133,7 @@ object ZoneWarning {
         val x = if (scattered) random.nextFloat() * width else -length - random.nextFloat() * width * 0.4f
         val y = random.nextFloat() * (height + 40f) - 60f
         return Streak(
-            x, y, length * (0.6f + 0.6f * near),
+            x, y, length * (0.7f + 0.6f * near),
             SLOWEST + (FASTEST - SLOWEST) * near,
             FAINTEST + (BRIGHTEST - FAINTEST) * near,
         )

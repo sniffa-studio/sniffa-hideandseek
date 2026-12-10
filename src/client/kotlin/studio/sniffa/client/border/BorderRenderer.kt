@@ -28,6 +28,10 @@ object BorderRenderer {
 
     private const val ZONE_TINT = 0xFF9FD4FF.toInt()
 
+    private class Shell(val scale: Double, val alpha: Float)
+
+    private val ZONE_SHELLS = listOf(Shell(1.08, 0.35f), Shell(1.0, 0.55f), Shell(0.93, 0.35f))
+
     private const val FROST_RISE = 4f
 
     private const val AURORA_DAY = 0.2f
@@ -76,8 +80,12 @@ object BorderRenderer {
                 zoneSeam.drop()
             } else {
                 val zoneRing = BorderZone.Ring(zone.centerX, zone.centerZ, zone.radius)
-                draw(dangerZone, BorderPipeline.ZONE, zoneRing, ZONE_TINT, camera) {
-                    zoneUniforms(it.columns)
+                val zoneMesh = dangerZone.meshFor(zoneRing)
+                val zoneScale = zoneMesh.scaleFor(zoneRing) ?: 1.0
+                for (shell in ZONE_SHELLS) {
+                    val values = zoneUniforms(zoneMesh.columns)
+                    values.m23(0f)
+                    pass(BorderPipeline.ZONE, zoneMesh.vertices, zoneMesh.indexCount, zoneRing, ZONE_TINT, camera, values, zoneScale * shell.scale, shell.alpha)
                 }
                 zoneSeam.meshFor(zoneRing, camera)?.let { seam ->
                     pass(BorderPipeline.SEAM, seam.vertices, seam.indexCount, zoneRing, ZONE_TINT, camera, zoneSeam.uniforms(seam.reach, BorderZone.Motion.STATIONARY), zoneSeam.scaleFor(zoneRing))
@@ -136,6 +144,7 @@ object BorderRenderer {
         camera: Vec3,
         extras: Matrix4f,
         scale: Double,
+        alpha: Float = 1f,
     ) {
         extras.m13(scale.toFloat())
         val client = Minecraft.getInstance()
@@ -158,7 +167,7 @@ object BorderRenderer {
                 ARGB.red(tint) / 255f,
                 ARGB.green(tint) / 255f,
                 ARGB.blue(tint) / 255f,
-                1f,
+                alpha,
             ),
             offset,
             extras,

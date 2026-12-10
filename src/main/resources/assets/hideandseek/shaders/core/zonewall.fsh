@@ -27,7 +27,7 @@ const float GRAZE_STRENGTH = 0.55;
 
 const float CLOUD_BLOCKS = 7.0;
 const float CLOUD_WIND = 3.5;
-const float CLOUD_STRENGTH = 0.5;
+const float CLOUD_STRENGTH = 0.65;
 
 const float SHADOW_STRENGTH = 0.22;
 
@@ -35,16 +35,16 @@ const float STREAK_NEAR_CELL = 1.4;
 const float STREAK_NEAR_WIND = 13.0;
 const float STREAK_FAR_CELL = 3.2;
 const float STREAK_FAR_WIND = 8.0;
-const float STREAK_SHARE = 0.45;
+const float STREAK_SHARE = 0.25;
 const float STREAK_SLANT = 0.3;
 const float STREAK_PIXELS = 1.1;
-const float STREAK_STRENGTH = 0.9;
+const float STREAK_STRENGTH = 0.3;
 
 const float FLAKE_CELL = 0.55;
 const float FLAKE_WIND = 6.0;
 const float FLAKE_FALL = 1.6;
-const float FLAKE_SHARE = 0.5;
-const float FLAKE_PIXELS = 1.4;
+const float FLAKE_SHARE = 0.75;
+const float FLAKE_PIXELS = 2.2;
 const float FLAKE_STRENGTH = 1.0;
 
 const float NEAR_FROM = 8.0;
@@ -57,8 +57,8 @@ const float URGENT_DENSITY = 0.7;
 const float WHITEOUT_SECONDS = 5.0;
 const float WHITEOUT_STRENGTH = 0.35;
 
-const float FADE_FROM = 12.0;
-const float FADE_TO = 45.0;
+const float FADE_FROM = 20.0;
+const float FADE_TO = 60.0;
 const float VISIBLE_FROM = 64.0;
 const float VISIBLE_TO = 128.0;
 
@@ -178,5 +178,5 @@ void main() {
     vec3 colour = (storm * body + ICE * white) / max(body + white, 1.0e-5);
     colour = mix(colour, ICE, whiteout);
 
-    fragColor = vec4(colour, clamp(total, 0.0, 0.92) * ColorModulator.a);
+    fragColor = vec4(colour, clamp(total, 0.0, 0.8) * ColorModulator.a);
 }
