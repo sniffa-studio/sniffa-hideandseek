@@ -1,6 +1,8 @@
 package studio.sniffa.client.prop
 
 import com.geckolib.constant.DataTickets
+import com.geckolib.constant.dataticket.DataTicket
+import com.geckolib.renderer.base.BoneSnapshots
 import com.geckolib.renderer.GeoObjectRenderer
 import com.geckolib.renderer.base.GeoRenderer
 import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer
@@ -15,6 +17,9 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.util.LightCoordsUtil
 import org.slf4j.LoggerFactory
+import org.joml.Vector3f
+import net.minecraft.world.phys.Vec3
+import studio.sniffa.client.radar.ScanPulse
 import studio.sniffa.Hideandseek
 import studio.sniffa.prop.PropKind
 import java.util.concurrent.ConcurrentHashMap
@@ -69,6 +74,18 @@ object Props {
 
         override fun addRenderData(animatable: Prop, relatedObject: Prop?, renderState: GeoRenderState.Impl, partialTick: Float) {
             renderState.addGeckolibData(DataTickets.TICK, animatable.age * TICKS_PER_SECOND)
+            renderState.addGeckolibData(BLINK, ScanPulse.blink(animatable))
+        }
+
+        override fun adjustModelBonesForRender(pass: RenderPassInfo<GeoRenderState.Impl>, snapshots: BoneSnapshots) {
+            val blink = pass.renderState().getOrDefaultGeckolibData(BLINK, 0f) ?: 0f
+            if (blink <= 0f) {
+                return
+            }
+            val swell = 1f + NOSE_SWELL * blink
+            snapshots.ifPresent(NOSE) { bone ->
+                bone.setScale(bone.scaleX * swell, bone.scaleY * swell, bone.scaleZ * swell)
+            }
         }
     }
 
@@ -81,6 +98,18 @@ object Props {
     }
 
     private const val TICKS_PER_SECOND = 20.0
+
+    private const val RADAR_REACH = 1.6
+
+    private const val NOSE_UP = 0.93f
+
+    private const val NOSE_AHEAD = -0.73f
+
+    private const val NOSE_SWELL = 0.9f
+
+    private const val NOSE = "nose"
+
+    private val BLINK: DataTicket<Float> = DataTicket.create("sniffa_prop_blink", Float::class.javaObjectType)
 
     fun accept(kind: String, x: Double, y: Double, z: Double, yaw: Float, seconds: Int) {
         val known = PropKind.byId(kind)
@@ -103,6 +132,16 @@ object Props {
             return
         }
         worn[entityId to kind] = Prop(known, 0.0, 0.0, 0.0, 0f, seconds)
+    }
+
+    fun radarNear(x: Double, y: Double, z: Double): Prop? =
+        standing.filter { it.kind == PropKind.RADAR && it.alive() }
+            .filter { abs(it.y - y) < RADAR_REACH && (it.x - x) * (it.x - x) + (it.z - z) * (it.z - z) < RADAR_REACH * RADAR_REACH }
+            .minByOrNull { it.age }
+
+    fun nose(prop: Prop): Vec3 {
+        val offset = Vector3f(0f, NOSE_UP, NOSE_AHEAD).mul(prop.kind.scale).rotateY(Math.toRadians(-prop.yaw.toDouble()).toFloat())
+        return Vec3(prop.x + offset.x, prop.y + offset.y, prop.z + offset.z)
     }
 
     fun forget() {

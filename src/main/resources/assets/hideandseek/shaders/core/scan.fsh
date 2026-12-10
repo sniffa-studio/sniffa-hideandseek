@@ -68,6 +68,67 @@ const float TRAIN_SHARPNESS = 10.0;
 const float TRAIN_FADE = 5.0;
 const float TRAIN_LIGHT = 0.18;
 
+const int HITS = 4;
+const float HIT_SECONDS = 1.4;
+const float HIT_RISE = 2.4;
+const float HIT_RING_START = 0.5;
+const float HIT_RING_GROWTH = 0.35;
+const float HIT_RING_WIDTH = 0.09;
+const float HIT_RING_LIGHT = 1.3;
+const float HIT_RING_HALO = 0.32;
+const float HIT_RING_HALO_LIGHT = 0.22;
+const float HIT_COLUMN_RADIUS = 0.5;
+const float HIT_COLUMN_EDGE = 0.09;
+const float HIT_COLUMN_EDGE_LIGHT = 0.5;
+const float HIT_COLUMN_FILL = 0.1;
+const float HIT_BEHIND_WALL = 0.35;
+const float HIT_FLAT_LIMIT = 0.12;
+
+float hitPulse(vec3 towards, float toSurface, vec3 up, vec4 hit) {
+    float age = hit.w;
+    if (age < 0.0 || age > HIT_SECONDS) {
+        return 0.0;
+    }
+    float t = age / HIT_SECONDS;
+    float fade = pow(1.0 - t, 1.2);
+    vec3 feet = hit.xyz;
+
+    float rise = 1.0 - (1.0 - t) * (1.0 - t);
+    float height = 0.05 + HIT_RISE * rise;
+    float radius = HIT_RING_START + HIT_RING_GROWTH * t;
+
+    float glow = 0.0;
+
+    vec3 centre = feet + up * height;
+    float facing = dot(towards, up);
+    float tilt = max(abs(facing), HIT_FLAT_LIMIT);
+    float along = dot(centre, up) / (abs(facing) < 1.0e-4 ? 1.0e-4 : facing);
+    if (along > NEAR_CLIP) {
+        float off = (length(towards * along - centre) - radius) * tilt;
+        float ring = exp(-(off * off) / (HIT_RING_WIDTH * HIT_RING_WIDTH)) * HIT_RING_LIGHT
+            + exp(-(off * off) / (HIT_RING_HALO * HIT_RING_HALO)) * HIT_RING_HALO_LIGHT;
+        glow += ring * fade * (along < toSurface ? 1.0 : HIT_BEHIND_WALL);
+    }
+
+    float denominator = 1.0 - facing * facing;
+    if (denominator > 1.0e-4) {
+        float eyeAlong = dot(towards, feet);
+        float axisAlong = dot(up, feet);
+        float s = (eyeAlong - facing * axisAlong) / denominator;
+        float u = (facing * eyeAlong - axisAlong) / denominator;
+        if (s > NEAR_CLIP) {
+            float apart = length(towards * s - (feet + up * u));
+            float filled = smoothstep(-0.05, 0.2, u) * (1.0 - smoothstep(height - 0.6, height, u));
+            float edgeAt = (apart - HIT_COLUMN_RADIUS) / HIT_COLUMN_EDGE;
+            float edge = exp(-edgeAt * edgeAt) * HIT_COLUMN_EDGE_LIGHT;
+            float inside = (1.0 - smoothstep(HIT_COLUMN_RADIUS - 0.1, HIT_COLUMN_RADIUS + 0.05, apart)) * HIT_COLUMN_FILL;
+            glow += (edge + inside) * filled * fade * fade * (s < toSurface ? 1.0 : HIT_BEHIND_WALL);
+        }
+    }
+
+    return glow;
+}
+
 float speckle(float bin) {
     return fract(sin(bin * 12.9898) * 43758.5453);
 }
@@ -203,7 +264,14 @@ void main() {
             * (1.0 - smoothstep(0.0, rangeWidth, abs(surfaceDistance - range)));
     }
 
-    float alpha = clamp(light, 0.0, 1.0) * ColorModulator.a;
+    vec3 up = normalize(TextureMat[2].xyz);
+    float struck = 0.0;
+    for (int slot = 0; slot < HITS; slot++) {
+        struck += hitPulse(towards, toSurface, up, ModelViewMat[slot]);
+    }
+
+    float wave = clamp(light, 0.0, 1.0) * ColorModulator.a;
+    float alpha = clamp(wave + struck, 0.0, 1.0);
 
     if (alpha < 0.004) {
         discard;
@@ -214,6 +282,7 @@ void main() {
 
     vec3 tint = mix(deep, ColorModulator.rgb, smoothstep(0.0, 0.30, light));
     tint = mix(tint, hot, smoothstep(0.55, 1.10, crest));
+    tint = mix(tint, hot, struck / max(wave + struck, 1.0e-4));
 
     fragColor = vec4(tint * alpha, alpha);
 }
