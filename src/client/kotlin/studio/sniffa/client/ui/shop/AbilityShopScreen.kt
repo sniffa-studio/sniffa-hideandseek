@@ -19,7 +19,7 @@ import studio.sniffa.ability.AbilityCatalog
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.state.ShopSession
 import studio.sniffa.client.ui.shop.component.AbilityWheel
-import studio.sniffa.client.ui.sound.UiSound
+import studio.sniffa.client.ui.theme.UiSound
 import studio.sniffa.client.ui.theme.Palette
 import studio.sniffa.client.ui.theme.Spacing
 import studio.sniffa.client.ui.theme.Textures

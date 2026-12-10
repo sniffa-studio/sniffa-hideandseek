@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import studio.sniffa.client.zone.DangerZone;
+import studio.sniffa.client.border.zone.DangerZone;
 
 @Mixin(CloudRenderer.class)
 public abstract class StormCloudsMixin {

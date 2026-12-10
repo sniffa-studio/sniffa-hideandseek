@@ -19,7 +19,7 @@ import net.minecraft.util.LightCoordsUtil
 import org.slf4j.LoggerFactory
 import org.joml.Vector3f
 import net.minecraft.world.phys.Vec3
-import studio.sniffa.client.radar.ScanPulse
+import studio.sniffa.client.seeker.radar.ScanPulse
 import studio.sniffa.Hideandseek
 import studio.sniffa.prop.PropKind
 import java.util.concurrent.ConcurrentHashMap

@@ -6,9 +6,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import studio.sniffa.client.radar.CrewView;
-import studio.sniffa.client.radar.GlowSight;
-import studio.sniffa.client.radar.ScanTags;
+import studio.sniffa.client.crew.CrewView;
+import studio.sniffa.client.seeker.radar.GlowSight;
+import studio.sniffa.client.seeker.radar.ScanTags;
 
 @Mixin(Entity.class)
 public abstract class EntityGlowMixin {

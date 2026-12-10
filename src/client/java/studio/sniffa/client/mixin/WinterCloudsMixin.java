@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.CloudRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import studio.sniffa.client.snow.WinterSky;
+import studio.sniffa.client.winter.sky.WinterSky;
 
 @Mixin(CloudRenderer.class)
 public abstract class WinterCloudsMixin {

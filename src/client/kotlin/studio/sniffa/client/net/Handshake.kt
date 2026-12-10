@@ -7,7 +7,7 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
 import studio.sniffa.Hideandseek
-import studio.sniffa.client.compat.ShaderGuard
+import studio.sniffa.client.setup.ShaderGuard
 import studio.sniffa.net.payload.HandshakePayload
 import studio.sniffa.net.payload.ModsPayload
 import studio.sniffa.protocol.Protocol
