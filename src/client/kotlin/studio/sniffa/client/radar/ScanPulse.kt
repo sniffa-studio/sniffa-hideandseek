@@ -1,20 +1,17 @@
 package studio.sniffa.client.radar
 
-import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.systems.RenderSystem
-import java.util.Optional
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import studio.sniffa.client.prop.Prop
 import studio.sniffa.client.prop.Props
+import studio.sniffa.client.render.CameraSpace
+import studio.sniffa.client.render.QuadPass
+import studio.sniffa.client.render.Samplers
 import org.joml.Vector3f
 import org.joml.Vector4f
-import com.mojang.blaze3d.textures.AddressMode
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.textures.GpuSampler
-import java.util.OptionalDouble
 
 object ScanPulse {
 
@@ -57,18 +54,6 @@ object ScanPulse {
 
     private var quad: ScanQuad? = null
 
-    private var depthSampler: GpuSampler? = null
-
-    fun depthSampler(): GpuSampler = sampler()
-
-    private fun sampler(): GpuSampler = depthSampler ?: RenderSystem.getDevice().createSampler(
-        AddressMode.CLAMP_TO_EDGE,
-        AddressMode.CLAMP_TO_EDGE,
-        FilterMode.NEAREST,
-        FilterMode.NEAREST,
-        1,
-        OptionalDouble.empty(),
-    ).also { depthSampler = it }
 
     fun cast(x: Double, y: Double, z: Double, range: Int) {
         val rudolph = Props.radarNear(x, y, z)
@@ -182,11 +167,7 @@ object ScanPulse {
 
         val view = RenderSystem.getModelViewMatrixCopy()
 
-        val viewOrigin = Vector3f(
-            (centre.x - camera.x).toFloat(),
-            (centre.y - camera.y).toFloat(),
-            (centre.z - camera.z).toFloat(),
-        ).mulPosition(view)
+        val viewOrigin = CameraSpace.offset(centre.x, centre.y, centre.z, camera).mulPosition(view)
 
         val up = view.transformDirection(Vector3f(0f, 1f, 0f)).normalize()
 
@@ -198,11 +179,7 @@ object ScanPulse {
         pulses.forEachIndexed { slot, (id, reachedAt) ->
             val hider = level.getEntity(id) ?: return@forEachIndexed
             val feet = hider.getPosition(partialTick)
-            val at = Vector3f(
-                (feet.x - camera.x).toFloat(),
-                (feet.y - camera.y).toFloat(),
-                (feet.z - camera.z).toFloat(),
-            ).mulPosition(view)
+            val at = CameraSpace.offset(feet.x, feet.y, feet.z, camera).mulPosition(view)
             hits.setColumn(slot, Vector4f(at.x, at.y, at.z, (now - reachedAt) / 1000f))
         }
 
@@ -219,20 +196,18 @@ object ScanPulse {
             parameters,
         )
 
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa sonar" },
+        QuadPass.draw(
+            "sniffa sonar",
+            ScanPipeline.PING,
             colour,
-            Optional.empty(),
-        ).use { pass ->
-            pass.setPipeline(ScanPipeline.PING)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.bindTexture("DepthSampler", depth, sampler())
-            pass.setIndexBuffer(indices.getBuffer(current.indexCount), indices.type())
-            pass.setVertexBuffer(0, current.vertices.slice())
-            pass.drawIndexed(current.indexCount, 1, 0, 0, 0)
-        }
+            null,
+            transform,
+            current.vertices.slice(),
+            current.indexCount,
+            bind = { pass ->
+                pass.bindTexture("DepthSampler", depth, Samplers.nearest)
+            },
+        )
     }
 }

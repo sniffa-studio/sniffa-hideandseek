@@ -36,8 +36,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.QuadPass
 import java.util.UUID
 import kotlin.math.cos
 import kotlin.math.sin
@@ -357,14 +356,14 @@ object Lanterns {
         depth: GpuTextureView,
     ) {
         val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), tint, offset, values)
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "sniffa lantern" }, colour, Optional.empty(), depth, OptionalDouble.empty()).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa lantern",
+            pipeline,
+            colour,
+            depth,
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

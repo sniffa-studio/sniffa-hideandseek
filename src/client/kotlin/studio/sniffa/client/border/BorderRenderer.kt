@@ -1,10 +1,8 @@
 package studio.sniffa.client.border
 
-import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
-import java.util.Optional
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.util.ARGB
@@ -13,8 +11,8 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
+import studio.sniffa.client.render.QuadPass
 import studio.sniffa.client.zone.DangerZone
-import java.util.OptionalDouble
 
 object BorderRenderer {
 
@@ -173,21 +171,15 @@ object BorderRenderer {
             extras,
         )
 
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa border" },
+        QuadPass.draw(
+            "sniffa border",
+            pipeline,
             colour,
-            Optional.empty(),
             depth,
-            OptionalDouble.empty(),
-        ).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

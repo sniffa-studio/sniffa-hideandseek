@@ -6,7 +6,6 @@ import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import java.util.Optional
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BindGroupLayouts
@@ -16,6 +15,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
+import studio.sniffa.client.render.CameraSpace
+import studio.sniffa.client.render.QuadPass
 
 object HeatMap {
 
@@ -81,11 +82,7 @@ object HeatMap {
             .take(BODY_SLOTS)
             .map { player ->
                 val at = player.getPosition(partial).add(0.0, player.bbHeight / 2.0, 0.0)
-                Vector3f(
-                    (at.x - camera.x).toFloat(),
-                    (at.y - camera.y).toFloat(),
-                    (at.z - camera.z).toFloat(),
-                ).mulPosition(RenderSystem.getModelViewMatrixCopy())
+                CameraSpace.offset(at.x, at.y, at.z, camera).mulPosition(RenderSystem.getModelViewMatrixCopy())
             }
             .toList()
     }
@@ -135,19 +132,15 @@ object HeatMap {
             parameters,
         )
 
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa heat" },
+        QuadPass.draw(
+            "sniffa heat",
+            PIPELINE,
             colour,
-            Optional.empty(),
-        ).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(current.indexCount), indices.type())
-            pass.setVertexBuffer(0, current.vertices.slice())
-            pass.drawIndexed(current.indexCount, 1, 0, 0, 0)
-        }
+            null,
+            transform,
+            current.vertices.slice(),
+            current.indexCount,
+        )
     }
 }

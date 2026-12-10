@@ -7,7 +7,6 @@ import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import java.util.Optional
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BindGroupLayouts
@@ -17,6 +16,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
+import studio.sniffa.client.render.QuadPass
 import studio.sniffa.client.ui.sound.UiSound
 
 object HotCold {
@@ -124,23 +124,21 @@ object HotCold {
             parameters,
         )
 
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
         val frost = client.textureManager.getTexture(FROST)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa hot cold" },
+        QuadPass.draw(
+            "sniffa hot cold",
+            PIPELINE,
             colour,
-            Optional.empty(),
-        ).use { pass ->
-            pass.setPipeline(PIPELINE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.bindTexture("FrostSampler", frost.textureView, frost.sampler)
-            pass.setIndexBuffer(indices.getBuffer(current.indexCount), indices.type())
-            pass.setVertexBuffer(0, current.vertices.slice())
-            pass.drawIndexed(current.indexCount, 1, 0, 0, 0)
-        }
+            null,
+            transform,
+            current.vertices.slice(),
+            current.indexCount,
+            bind = { pass ->
+                pass.bindTexture("FrostSampler", frost.textureView, frost.sampler)
+            },
+        )
     }
 
     private fun blip(now: Long) {

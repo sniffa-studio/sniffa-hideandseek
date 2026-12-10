@@ -28,8 +28,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.CameraSpace
+import studio.sniffa.client.render.QuadPass
 import kotlin.math.cos
 
 object Spotlights {
@@ -194,7 +194,7 @@ object Spotlights {
     private val WARM = Vector4f(WARMTH_RED, WARMTH_GREEN, WARMTH_BLUE, 1f)
 
     private fun offsetOf(beam: Beam, camera: Vec3): Vector3f =
-        Vector3f((beam.x - camera.x).toFloat(), (beam.y - camera.y).toFloat(), (beam.z - camera.z).toFloat())
+        CameraSpace.offset(beam.x, beam.y, beam.z, camera)
 
     private fun surface(beam: Beam, gain: Float): Matrix4f {
         val axis = beam.axis
@@ -252,21 +252,15 @@ object Spotlights {
             offset,
             values,
         )
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa spotlight" },
+        QuadPass.draw(
+            "sniffa spotlight",
+            pipeline,
             colour,
-            Optional.empty(),
             depth,
-            OptionalDouble.empty(),
-        ).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

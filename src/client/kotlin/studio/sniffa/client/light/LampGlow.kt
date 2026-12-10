@@ -33,8 +33,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.CameraSpace
+import studio.sniffa.client.render.QuadPass
 
 object LampGlow {
 
@@ -233,7 +233,7 @@ object LampGlow {
         val target = client.levelRenderer.weatherTarget() ?: client.gameRenderer.mainRenderTarget()
         val colour = target.colorTextureView ?: return
         val depth = target.depthTextureView ?: return
-        val offset = Vector3f((batch.originX - camera.x).toFloat(), (batch.originY - camera.y).toFloat(), (batch.originZ - camera.z).toFloat())
+        val offset = CameraSpace.offset(batch.originX.toDouble(), batch.originY.toDouble(), batch.originZ.toDouble(), camera)
         val values = Matrix4f().zero().m00(FADE_FROM).m01(FADE_TO)
         val tint = Vector4f(1f, 1f, 1f, 1f)
         batch.pools?.let { pass(POOL, it, batch.poolCount, offset, tint, values, colour, depth) }
@@ -251,14 +251,14 @@ object LampGlow {
         depth: com.mojang.blaze3d.textures.GpuTextureView,
     ) {
         val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), tint, offset, values)
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "sniffa lamp glow" }, colour, Optional.empty(), depth, OptionalDouble.empty()).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa lamp glow",
+            pipeline,
+            colour,
+            depth,
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

@@ -25,8 +25,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.CameraSpace
+import studio.sniffa.client.render.QuadPass
 
 object FairyLights {
 
@@ -144,7 +144,7 @@ object FairyLights {
     }
 
     private fun offsetOf(garland: Garland, camera: Vec3): Vector3f =
-        Vector3f((garland.x - camera.x).toFloat(), (garland.y - camera.y).toFloat(), (garland.z - camera.z).toFloat())
+        CameraSpace.offset(garland.x, garland.y, garland.z, camera)
 
     private fun pass(
         pipeline: RenderPipeline,
@@ -162,21 +162,15 @@ object FairyLights {
             offset,
             values,
         )
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
 
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "sniffa fairy lights" },
+        QuadPass.draw(
+            "sniffa fairy lights",
+            pipeline,
             colour,
-            Optional.empty(),
             depth,
-            OptionalDouble.empty(),
-        ).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
-            pass.setVertexBuffer(0, vertices.slice())
-            pass.drawIndexed(indexCount, 1, 0, 0, 0)
-        }
+            transform,
+            vertices.slice(),
+            indexCount,
+        )
     }
 }

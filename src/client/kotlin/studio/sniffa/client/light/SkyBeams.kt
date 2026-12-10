@@ -23,8 +23,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.QuadPass
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -123,16 +122,16 @@ object SkyBeams {
                 RenderSystem.getDevice().createBuffer({ "sniffa sky beams" }, GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer()).use { vertices ->
                     val values = Matrix4f().zero().m00(farthest)
                     val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), Vector4f(1f), Vector3f(), values)
-                    val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
                     val count = quads * 6
-                    RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "sniffa sky beams" }, colour, Optional.empty(), depth, OptionalDouble.empty()).use { pass ->
-                        pass.setPipeline(PIPELINE)
-                        RenderSystem.bindDefaultUniforms(pass)
-                        pass.setUniform("DynamicTransforms", transform)
-                        pass.setIndexBuffer(indices.getBuffer(count), indices.type())
-                        pass.setVertexBuffer(0, vertices.slice())
-                        pass.drawIndexed(count, 1, 0, 0, 0)
-                    }
+                    QuadPass.draw(
+                        "sniffa sky beams",
+                        PIPELINE,
+                        colour,
+                        depth,
+                        transform,
+                        vertices.slice(),
+                        count,
+                    )
                 }
             }
         }

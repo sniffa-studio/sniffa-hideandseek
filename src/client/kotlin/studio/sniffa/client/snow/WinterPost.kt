@@ -6,9 +6,6 @@ import com.mojang.blaze3d.pipeline.BindGroupLayout
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.AddressMode
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.textures.GpuSampler
 import com.mojang.blaze3d.textures.GpuTexture
 import com.mojang.blaze3d.textures.GpuTextureView
 import com.mojang.blaze3d.GpuFormat
@@ -24,8 +21,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import java.util.Optional
-import java.util.OptionalDouble
+import studio.sniffa.client.render.QuadPass
+import studio.sniffa.client.render.Samplers
 
 object WinterPost {
 
@@ -102,8 +99,6 @@ object WinterPost {
     private var focus = 0f
     private var focusAt = 0L
 
-    private var linear: GpuSampler? = null
-    private var nearest: GpuSampler? = null
     private var quad: GpuBuffer? = null
 
     fun installFog() {
@@ -130,14 +125,6 @@ object WinterPost {
         builder.addVertex(-1f, 1f, 0f)
         builder.buildOrThrow().use { RenderSystem.getDevice().createBuffer({ "sniffa winter quad" }, GpuBuffer.USAGE_VERTEX, it.vertexBuffer()) }
     }.also { quad = it }
-
-    private fun linear(): GpuSampler = linear ?: RenderSystem.getDevice().createSampler(
-        AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, 1, OptionalDouble.empty(),
-    ).also { linear = it }
-
-    private fun nearest(): GpuSampler = nearest ?: RenderSystem.getDevice().createSampler(
-        AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, 1, OptionalDouble.empty(),
-    ).also { nearest = it }
 
     private fun watchSpeed() {
         val now = System.nanoTime()
@@ -232,33 +219,38 @@ object WinterPost {
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             RenderSystem.getModelViewMatrixCopy(), Vector4f(1f, 1f, 1f, 1f), Vector3f(0f, cameraY, 0f), values,
         )
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        encoder.createRenderPass({ "sniffa winter composite" }, colour, Optional.empty()).use { pass ->
-            pass.setPipeline(COMPOSITE)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            pass.bindTexture("SceneSampler", sceneView, nearest())
-            pass.bindTexture("DepthSampler", depth, nearest())
-            pass.bindTexture("NearGlowSampler", nearBView, linear())
-            pass.bindTexture("WideGlowSampler", wideBView, linear())
-            pass.bindTexture("FocusSampler", focusBView, linear())
-            pass.setIndexBuffer(indices.getBuffer(6), indices.type())
-            pass.setVertexBuffer(0, quad().slice())
-            pass.drawIndexed(6, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa winter composite",
+            COMPOSITE,
+            colour,
+            null,
+            transform,
+            quad().slice(),
+            6,
+            encoder = encoder,
+            bind = { pass ->
+                pass.bindTexture("SceneSampler", sceneView, Samplers.nearest)
+                pass.bindTexture("DepthSampler", depth, Samplers.nearest)
+                pass.bindTexture("NearGlowSampler", nearBView, Samplers.linear)
+                pass.bindTexture("WideGlowSampler", wideBView, Samplers.linear)
+                pass.bindTexture("FocusSampler", focusBView, Samplers.linear)
+            },
+        )
     }
 
     private fun pass(pipeline: RenderPipeline, output: GpuTextureView, inputs: Map<String, GpuTextureView>, parameters: Vector4f) {
         val transform = RenderSystem.getDynamicUniforms().writeTransform(Matrix4f(), parameters, Vector3f(), Matrix4f())
-        val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
-        RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "sniffa winter pass" }, output, Optional.empty()).use { pass ->
-            pass.setPipeline(pipeline)
-            RenderSystem.bindDefaultUniforms(pass)
-            pass.setUniform("DynamicTransforms", transform)
-            inputs.forEach { (name, view) -> pass.bindTexture(name, view, linear()) }
-            pass.setIndexBuffer(indices.getBuffer(6), indices.type())
-            pass.setVertexBuffer(0, quad().slice())
-            pass.drawIndexed(6, 1, 0, 0, 0)
-        }
+        QuadPass.draw(
+            "sniffa winter pass",
+            pipeline,
+            output,
+            null,
+            transform,
+            quad().slice(),
+            6,
+            bind = { pass ->
+                inputs.forEach { (name, view) -> pass.bindTexture(name, view, Samplers.linear) }
+            },
+        )
     }
 }
