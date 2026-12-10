@@ -29,8 +29,10 @@ object Footprints {
 
     private const val LIFETIME_MILLIS = 20_000L
     private const val FADE_IN_MILLIS = 250L
-    private const val LENGTH = 0.56f
-    private const val WIDTH = 0.26f
+    private const val LENGTH = 0.62f
+    private const val WIDTH = 0.3f
+    private const val HISTORY_FROM = 6
+    private const val HISTORY_SPREAD_MILLIS = 14_000L
     private const val SIDE_OFFSET = 0.13f
     private const val LIFT = 0.025f
     private const val MAX_PRINTS = 4000
@@ -59,8 +61,11 @@ object Footprints {
 
     fun accept(fresh: List<TracksPayload.Print>) {
         val now = System.currentTimeMillis()
-        for (print in fresh) {
-            prints.addLast(Print(print.x, print.y, print.z, print.yaw, print.left, now))
+        val history = fresh.size >= HISTORY_FROM
+        val last = (fresh.size - 1).coerceAtLeast(1)
+        fresh.forEachIndexed { index, print ->
+            val age = if (history) (last - index) * HISTORY_SPREAD_MILLIS / last else 0L
+            prints.addLast(Print(print.x, print.y, print.z, print.yaw, print.left, now - age))
         }
         while (prints.size > MAX_PRINTS) prints.removeFirst()
     }
