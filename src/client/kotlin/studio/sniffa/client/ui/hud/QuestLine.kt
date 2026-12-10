@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.client.ui.theme.Palette
-import studio.sniffa.net.payload.QuestPayload
+import studio.sniffa.net.payload.round.QuestPayload
 import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.hypot

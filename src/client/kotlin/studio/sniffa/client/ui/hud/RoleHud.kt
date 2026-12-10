@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import studio.sniffa.Hideandseek
-import studio.sniffa.client.input.Keybindings
+import studio.sniffa.client.setup.Keybindings
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.theme.Palette
 import kotlin.math.sin

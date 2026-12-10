@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.world.item.ItemStack
 import studio.sniffa.ability.Ability
 import studio.sniffa.client.state.ShopSession
-import studio.sniffa.client.ui.sound.UiSound
+import studio.sniffa.client.ui.theme.UiSound
 import studio.sniffa.client.ui.theme.Palette
 import studio.sniffa.client.ui.theme.Textures
 import studio.sniffa.client.ui.theme.WheelMetrics

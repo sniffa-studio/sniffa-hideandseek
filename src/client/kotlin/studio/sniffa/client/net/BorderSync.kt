@@ -3,7 +3,7 @@ package studio.sniffa.client.net
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import studio.sniffa.client.border.BorderZone
-import studio.sniffa.net.payload.BorderPayload
+import studio.sniffa.net.payload.round.BorderPayload
 
 object BorderSync {
 

@@ -5,8 +5,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.Hideandseek
 import studio.sniffa.client.state.RoundState
-import studio.sniffa.client.zone.DangerZone
-import studio.sniffa.client.zone.ZoneStorm
+import studio.sniffa.client.border.zone.DangerZone
+import studio.sniffa.client.border.zone.ZoneStorm
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
