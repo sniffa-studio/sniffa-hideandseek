@@ -3,7 +3,7 @@ package studio.sniffa.client.ui.exit
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.Screen
 import studio.sniffa.client.state.RoundState
-import studio.sniffa.net.payload.CaughtPayload
+import studio.sniffa.net.payload.round.CaughtPayload
 
 object CaughtExit {
 

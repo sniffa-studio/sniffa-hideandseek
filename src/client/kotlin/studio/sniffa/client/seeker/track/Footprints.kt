@@ -20,7 +20,7 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
 import studio.sniffa.client.render.QuadPass
-import studio.sniffa.net.payload.TracksPayload
+import studio.sniffa.net.payload.seeker.TracksPayload
 import kotlin.math.cos
 import kotlin.math.sin
 

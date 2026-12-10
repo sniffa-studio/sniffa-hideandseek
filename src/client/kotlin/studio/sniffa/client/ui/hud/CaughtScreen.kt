@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier
 import studio.sniffa.client.ui.exit.CaughtExit
 import studio.sniffa.client.ui.theme.Palette
 import studio.sniffa.client.ui.text.ShineText
-import studio.sniffa.net.payload.CaughtPayload
+import studio.sniffa.net.payload.round.CaughtPayload
 import kotlin.math.sin
 import kotlin.random.Random
 

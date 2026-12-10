@@ -10,7 +10,11 @@ import studio.sniffa.client.setup.Keybindings
 import studio.sniffa.client.map.MapOverlay
 import studio.sniffa.client.net.BorderSync
 import studio.sniffa.client.net.Handshake
+import studio.sniffa.client.net.MapSync
 import studio.sniffa.client.net.RoundSync
+import studio.sniffa.client.net.SeekerSync
+import studio.sniffa.client.net.ShopSync
+import studio.sniffa.client.net.WorldSync
 import studio.sniffa.client.light.fire.Chimneys
 import studio.sniffa.client.light.lamp.HeldLantern
 import studio.sniffa.client.light.garland.FirRope
@@ -73,6 +77,10 @@ object HideandseekClient : ClientModInitializer {
 		Keybindings.install()
 		BorderSync.install()
 		RoundSync.install()
+		SeekerSync.install()
+		ShopSync.install()
+		WorldSync.install()
+		MapSync.install()
 		IceMirror.install()
 		WinterPost.installFog()
 		BorderRenderer.install()

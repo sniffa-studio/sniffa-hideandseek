@@ -1,7 +1,7 @@
 package studio.sniffa.client.state
 
 import studio.sniffa.ability.Ability
-import studio.sniffa.net.payload.PricesPayload
+import studio.sniffa.net.payload.shop.PricesPayload
 
 object ServerPrices {
 

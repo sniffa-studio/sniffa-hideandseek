@@ -8,9 +8,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.client.ui.hud.Vignette
 import studio.sniffa.client.ui.theme.Palette
-import studio.sniffa.net.payload.CinemaPayload
-import studio.sniffa.net.payload.IntroPayload
-import studio.sniffa.net.payload.MomentPayload
+import studio.sniffa.net.payload.cinema.CinemaPayload
+import studio.sniffa.net.payload.cinema.IntroPayload
+import studio.sniffa.net.payload.round.MomentPayload
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin

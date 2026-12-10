@@ -8,8 +8,8 @@ import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
 import studio.sniffa.Hideandseek
 import studio.sniffa.client.setup.ShaderGuard
-import studio.sniffa.net.payload.HandshakePayload
-import studio.sniffa.net.payload.ModsPayload
+import studio.sniffa.net.payload.session.HandshakePayload
+import studio.sniffa.net.payload.session.ModsPayload
 import studio.sniffa.protocol.Protocol
 
 object Handshake {

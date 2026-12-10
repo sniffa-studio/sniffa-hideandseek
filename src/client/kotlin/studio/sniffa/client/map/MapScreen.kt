@@ -8,8 +8,8 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.client.border.BorderZone
 import net.minecraft.client.gui.navigation.ScreenRectangle
-import studio.sniffa.net.payload.MapTeleportPayload
-import studio.sniffa.net.payload.ZonePickPayload
+import studio.sniffa.net.payload.map.MapTeleportPayload
+import studio.sniffa.net.payload.round.ZonePickPayload
 import kotlin.math.floor
 import kotlin.math.hypot
 

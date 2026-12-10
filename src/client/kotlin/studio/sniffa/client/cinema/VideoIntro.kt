@@ -16,7 +16,7 @@ import net.minecraft.client.sounds.JOrbisAudioStream
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundSource
 import studio.sniffa.Hideandseek
-import studio.sniffa.net.payload.VideoPayload
+import studio.sniffa.net.payload.cinema.VideoPayload
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.net.http.HttpClient
