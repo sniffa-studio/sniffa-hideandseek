@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.winter;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;

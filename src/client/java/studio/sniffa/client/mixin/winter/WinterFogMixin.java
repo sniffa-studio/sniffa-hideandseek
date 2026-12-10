@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.winter;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;

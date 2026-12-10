@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.hud;
 
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;

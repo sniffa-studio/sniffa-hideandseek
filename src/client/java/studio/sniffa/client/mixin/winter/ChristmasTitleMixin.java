@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.winter;
 
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;

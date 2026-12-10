@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.cinema;
 
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;

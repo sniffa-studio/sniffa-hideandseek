@@ -21,7 +21,7 @@ import net.minecraft.util.Mth
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import studio.sniffa.Hideandseek
-import studio.sniffa.client.mixin.RenderTypeAccess
+import studio.sniffa.client.mixin.render.RenderTypeAccess
 import kotlin.math.cos
 import kotlin.math.sin
 

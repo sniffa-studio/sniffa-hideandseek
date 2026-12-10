@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.cinema;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Hud;

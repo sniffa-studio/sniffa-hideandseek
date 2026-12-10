@@ -1,4 +1,4 @@
-package studio.sniffa.client.mixin;
+package studio.sniffa.client.mixin.cinema;
 
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.sounds.AudioStream;
