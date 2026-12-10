@@ -21,9 +21,9 @@ object ScanPulse {
     private const val WAVES = 3
     private const val SPACING = 10.0f
 
-    private const val THICKNESS = 1.3f
+    private const val THICKNESS = 0.9f
 
-    private const val FLASH_STRENGTH = 1.4f
+    private const val FLASH_STRENGTH = 0.35f
     private const val FLASH_MILLIS = 130f
 
     private val COLOUR = Vector3f(0.95f, 0.16f, 0.2f)

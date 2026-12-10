@@ -18,22 +18,24 @@ const float ECHO_WIDENING = 0.85;
 
 const float FRONT_EDGE = 0.30;
 const float CORE_WIDTH = 0.75;
-const float GLOW_WIDTH = 5.4;
+const float GLOW_WIDTH = 2.6;
 
-const float TAIL_LENGTH = 16.0;
+const float TAIL_LENGTH = 6.0;
 
-const float GLOW_STRENGTH = 0.36;
-const float TAIL_STRENGTH = 0.16;
+const float GLOW_STRENGTH = 0.22;
+const float TAIL_STRENGTH = 0.06;
 
 const float EDGE_BOOST = 2.6;
 
 const float FACING_FLOOR = 0.35;
 
-const float AIR_STRENGTH = 0.34;
+const float AIR_STRENGTH = 0.10;
 const float AIR_MAX_BOOST = 6.0;
 const float AIR_SHARPNESS = 2.0;
 
 const float NEAR_CLIP = 0.4;
+
+const float AIR_FADE_IN = 10.0;
 
 const float RING_SPACING = 10.0;
 
@@ -47,7 +49,7 @@ const float RANGE_RING_STRENGTH = 0.50;
 
 const float LOCK_FLASH = 2.2;
 
-const float PHOSPHOR = 0.055;
+const float PHOSPHOR = 0.025;
 
 const float SWEPT_SOFTNESS = 1.4;
 
@@ -64,7 +66,7 @@ const float FRINGE_LIGHT = 0.9;
 const float TRAIN_GAP = 1.6;
 const float TRAIN_SHARPNESS = 10.0;
 const float TRAIN_FADE = 5.0;
-const float TRAIN_LIGHT = 0.32;
+const float TRAIN_LIGHT = 0.18;
 
 float speckle(float bin) {
     return fract(sin(bin * 12.9898) * 43758.5453);
@@ -162,7 +164,8 @@ void main() {
         float silhouette = smoothstep(0.0, 0.5 * width, radius - closest);
 
         float grazing = min(radius / max(spread, 1.0e-3), AIR_MAX_BOOST) / AIR_MAX_BOOST;
-        float glow = AIR_STRENGTH * strength * pow(grazing, AIR_SHARPNESS) * AIR_MAX_BOOST * silhouette;
+        float glow = AIR_STRENGTH * strength * pow(grazing, AIR_SHARPNESS) * AIR_MAX_BOOST * silhouette
+            * smoothstep(2.0, AIR_FADE_IN, radius);
 
         float entering = along - spread;
         float leaving = along + spread;
