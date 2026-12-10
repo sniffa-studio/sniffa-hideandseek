@@ -34,7 +34,7 @@ object WinterSky {
 
     private const val ZENITH = 0xFF0A1329.toInt()
     private const val HORIZON = 0xFF2B2B44.toInt()
-    private const val GLOW = 0xFF3C3C52.toInt()
+    private const val GLOW = 0xFF323A52.toInt()
     private const val CLOUD = 0xFF2C3250.toInt()
 
     private const val CLOUD_THINNING = 0.4f

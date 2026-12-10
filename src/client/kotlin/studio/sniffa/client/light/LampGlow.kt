@@ -48,10 +48,10 @@ object LampGlow {
     private const val STREET_LAMP_LIFT = 0.8f
 
     enum class Kind(val colour: Vector3f, val halo: Float, val pool: Float, val gain: Float) {
-        LANTERN(Vector3f(1f, 0.62f, 0.28f), 1.5f, 3.2f, 1f),
-        SOUL(Vector3f(0.35f, 0.8f, 1f), 1.3f, 2.8f, 0.85f),
-        CANDLE(Vector3f(1f, 0.68f, 0.32f), 0.8f, 1.8f, 0.6f),
-        FIRE(Vector3f(1f, 0.48f, 0.18f), 2.2f, 4f, 1f),
+        LANTERN(Vector3f(1f, 0.62f, 0.28f), 1.5f, 5f, 1f),
+        SOUL(Vector3f(0.35f, 0.8f, 1f), 1.3f, 4.2f, 0.85f),
+        CANDLE(Vector3f(1f, 0.68f, 0.32f), 0.8f, 2.6f, 0.6f),
+        FIRE(Vector3f(1f, 0.48f, 0.18f), 2.2f, 6f, 1f),
     }
 
     private class Lamp(val x: Float, val y: Float, val z: Float, val kind: Kind, val floor: Float?, val phase: Float)
