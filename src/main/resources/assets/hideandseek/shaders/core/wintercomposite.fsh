@@ -38,7 +38,9 @@ void main() {
     vec3 coldDay = vec3(0.72, 0.8, 0.92);
     vec3 coldNight = vec3(0.12, 0.16, 0.27);
     vec3 fogColour = mix(coldDay, coldNight, night);
-    fogColour += wide * 1.0 * night;
+    float wideLight = dot(wide, vec3(0.2126, 0.7152, 0.0722));
+    vec3 warmLight = wideLight * vec3(1.0, 0.86, 0.68);
+    fogColour += mix(warmLight, wide, 0.25) * 0.8 * night;
 
     float blurred = TextureMat[1][3];
     if (blurred > 0.0) {
