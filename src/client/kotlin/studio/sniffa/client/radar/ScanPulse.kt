@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
+import studio.sniffa.client.prop.Prop
+import studio.sniffa.client.prop.Props
 import org.joml.Vector3f
 import org.joml.Vector4f
 import com.mojang.blaze3d.textures.AddressMode
@@ -27,6 +29,22 @@ object ScanPulse {
     private const val FLASH_MILLIS = 130f
 
     private val COLOUR = Vector3f(0.95f, 0.16f, 0.2f)
+
+    private const val ECHO_SPREAD = 0.35f
+
+    private const val BLINK_SECONDS = 0.45f
+
+    private const val ECHO_BLINK_DROP = 0.25f
+
+    private const val HIT_SECONDS = 1.4f
+
+    private const val MOST_HITS = 4
+
+    @Volatile
+    private var source: Prop? = null
+
+    @Volatile
+    private var lastOrigin: Vec3? = null
 
     @Volatile
     private var origin: Vec3? = null
@@ -53,15 +71,40 @@ object ScanPulse {
     ).also { depthSampler = it }
 
     fun cast(x: Double, y: Double, z: Double, range: Int) {
-        this.origin = Vec3(x, y, z)
+        val rudolph = Props.radarNear(x, y, z)
+        this.source = rudolph
+        this.origin = rudolph?.let { Props.nose(it) } ?: Vec3(x, y, z)
+        this.lastOrigin = this.origin
         this.range = range.toFloat()
         this.startedAt = System.currentTimeMillis()
     }
 
     fun forget() {
         origin = null
+        lastOrigin = null
+        source = null
         startedAt = 0L
     }
+
+    fun blink(prop: Prop): Float {
+        if (prop !== source || origin == null) {
+            return 0f
+        }
+        val elapsed = (System.currentTimeMillis() - startedAt) / 1000f
+        var strongest = 0f
+        for (echo in 0 until WAVES) {
+            val since = elapsed - waveStart(echo)
+            if (since < 0f || since > BLINK_SECONDS) {
+                continue
+            }
+            val fading = 1f - since / BLINK_SECONDS
+            strongest = maxOf(strongest, fading * fading * (1f - ECHO_BLINK_DROP * echo))
+        }
+        return strongest
+    }
+
+    private fun waveStart(echo: Int): Float =
+        TRAVEL_MILLIS / 1000f * SPACING * echo * (1f + ECHO_SPREAD * echo) / range.coerceAtLeast(1f)
 
     fun install() {
         ScanPipeline.install()
@@ -105,17 +148,30 @@ object ScanPulse {
     )
 
     private fun draw() {
-        val wave = inFlight() ?: run {
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return
+
+        val wave = inFlight()
+        if (wave != null) {
+            ScanTags.track(level)
+        }
+
+        val now = System.currentTimeMillis()
+        val pulses = ScanTags.reached().entries
+            .filter { (now - it.value) / 1000f in 0f..HIT_SECONDS }
+            .sortedByDescending { it.value }
+            .take(MOST_HITS)
+
+        if (wave == null && pulses.isEmpty()) {
             origin = null
             return
         }
 
-        val centre = wave.origin
-        val leading = wave.radius
-        val strength = wave.strength
-        if (strength <= 0f) return
+        val centre = wave?.origin ?: lastOrigin ?: return
+        val leading = wave?.radius ?: -1f
+        val strength = wave?.strength ?: 0f
+        if (wave != null && strength <= 0f && pulses.isEmpty()) return
 
-        val client = Minecraft.getInstance()
         val camera = client.gameRenderer.mainCamera().position()
 
         val target = client.gameRenderer.mainRenderTarget()
@@ -124,19 +180,40 @@ object ScanPulse {
 
         val current = quad ?: ScanQuad.build().also { quad = it }
 
+        val view = RenderSystem.getModelViewMatrixCopy()
+
         val viewOrigin = Vector3f(
             (centre.x - camera.x).toFloat(),
             (centre.y - camera.y).toFloat(),
             (centre.z - camera.z).toFloat(),
-        ).mulPosition(RenderSystem.getModelViewMatrixCopy())
+        ).mulPosition(view)
+
+        val up = view.transformDirection(Vector3f(0f, 1f, 0f)).normalize()
+
+        val partialTick = client.deltaTracker.getGameTimeDeltaPartialTick(false)
+        val hits = Matrix4f().zero()
+        for (slot in 0 until MOST_HITS) {
+            hits.setColumn(slot, Vector4f(0f, 0f, 0f, -1f))
+        }
+        pulses.forEachIndexed { slot, (id, reachedAt) ->
+            val hider = level.getEntity(id) ?: return@forEachIndexed
+            val feet = hider.getPosition(partialTick)
+            val at = Vector3f(
+                (feet.x - camera.x).toFloat(),
+                (feet.y - camera.y).toFloat(),
+                (feet.z - camera.z).toFloat(),
+            ).mulPosition(view)
+            hits.setColumn(slot, Vector4f(at.x, at.y, at.z, (now - reachedAt) / 1000f))
+        }
 
         val parameters = Matrix4f()
             .m00(leading).m01(SPACING).m02(THICKNESS).m03(range)
-            .m10(wave.seconds)
+            .m10((now - startedAt) / 1000f)
             .m11(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f)
+            .m20(up.x).m21(up.y).m22(up.z)
 
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
-            Matrix4f(),
+            hits,
             Vector4f(COLOUR.x, COLOUR.y, COLOUR.z, strength),
             viewOrigin,
             parameters,

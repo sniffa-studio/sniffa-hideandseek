@@ -1,6 +1,7 @@
 package studio.sniffa.client.radar
 
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.entity.Entity
 import java.util.concurrent.ConcurrentHashMap
 
@@ -43,18 +44,40 @@ object ScanTags {
 
         reachedAt[entity.id]?.let { return now - it <= HOLD_MILLIS }
 
-        val wave = ScanPulse.inFlight() ?: return false
+        val reached = reach(entity, now) ?: return false
+        return now - reached <= HOLD_MILLIS
+    }
+
+    fun track(level: ClientLevel) {
+        val ids = marked
+        if (ids.isEmpty()) {
+            return
+        }
+        val now = System.currentTimeMillis()
+        for (id in ids) {
+            if (reachedAt.containsKey(id)) {
+                continue
+            }
+            val entity = level.getEntity(id) ?: continue
+            reach(entity, now)
+        }
+    }
+
+    fun reached(): Map<Int, Long> = reachedAt
+
+    private fun reach(entity: Entity, now: Long): Long? {
+        val wave = ScanPulse.inFlight() ?: return null
 
         val at = entity.position().add(0.0, entity.bbHeight / 2.0, 0.0)
         val distance = at.distanceTo(wave.origin).toFloat()
 
         if (distance > wave.radius) {
-            return false
+            return null
         }
 
         val reached = now - ((wave.radius - distance) / wave.speed * 1000f).toLong()
         reachedAt[entity.id] = reached
-        return now - reached <= HOLD_MILLIS
+        return reached
     }
 
     fun any(): Boolean = marked.isNotEmpty()
