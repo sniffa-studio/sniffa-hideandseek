@@ -9,6 +9,6 @@ out vec4 fragColor;
 void main() {
     float r2 = dot(corner, corner);
     if (r2 > 1.0) discard;
-    float falloff = (1.0 - r2) * (1.0 - r2);
-    fragColor = vec4(tint * falloff * 0.28 * strength, 1.0);
+    float falloff = pow(1.0 - r2, 2.5) * 0.26 + (1.0 - sqrt(r2)) * 0.07;
+    fragColor = vec4(tint * falloff * strength, 1.0);
 }

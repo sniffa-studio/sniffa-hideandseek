@@ -13,7 +13,7 @@ float dither(vec2 pixel) {
 void main() {
     vec3 horizon = TextureMat[0].rgb;
     vec3 glow = TextureMat[1].rgb;
-    float lift = exp(-abs(elevation) / 3.5);
+    float lift = exp(-abs(elevation) / 9.0);
     vec3 colour = mix(horizon, glow, elevation < 0.0 ? lift * lift : lift);
     float cover = elevation <= 0.0 ? 1.0 : exp(-elevation / 12.0);
     cover *= 1.0 - smoothstep(55.0, 70.0, elevation);

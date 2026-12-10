@@ -13,7 +13,7 @@ out vec4 fragColor;
 
 const float SECONDS = 1200.0;
 
-const float STRENGTH = 0.62;
+const float STRENGTH = 0.8;
 
 const float RAY_WIDE = 0.22;
 const float RAY_FINE = 0.9;
