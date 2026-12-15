@@ -18,8 +18,9 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.core.BlockPos
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
 import net.minecraft.world.attribute.EnvironmentAttributes
-import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.levelgen.Heightmap
 import org.joml.Matrix4f
@@ -74,8 +75,10 @@ object IceMirror {
         scannedAt = null
     }
 
+    private val MIRROR_ICE = Identifier.withDefaultNamespace("waxed_oxidized_copper")
+
     private fun isIce(state: BlockState): Boolean =
-        state.`is`(Blocks.WAXED_OXIDIZED_COPPER)
+        BuiltInRegistries.BLOCK.getKey(state.block) == MIRROR_ICE
 
     private fun tick(client: Minecraft) {
         val level = client.level
