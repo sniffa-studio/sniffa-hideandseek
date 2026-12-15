@@ -22,7 +22,6 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.attribute.EnvironmentAttributes
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.level.levelgen.Heightmap
 import org.joml.Matrix4f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
@@ -37,6 +36,8 @@ object IceMirror {
     private const val REACH = 96
     private const val SCAN_EVERY_TICKS = 20
     private const val RESCAN_MOVE = 6.0
+    private const val REFRESH_EVERY_TICKS = 100
+    private const val DEPTH = 48
     private const val LIFT = 0.002f
 
     private val PIPELINE: RenderPipeline = RenderPipeline.builder()
@@ -89,7 +90,7 @@ object IceMirror {
         if (++ticks % SCAN_EVERY_TICKS != 0) return
         val camera = client.gameRenderer.mainCamera().position()
         val last = scannedAt
-        if (last != null && last.distanceTo(camera) < RESCAN_MOVE) return
+        if (last != null && last.distanceTo(camera) < RESCAN_MOVE && ticks % REFRESH_EVERY_TICKS != 0) return
         scannedAt = camera
         batch?.close()
         batch = build(level, BlockPos.containing(camera.x, camera.y, camera.z))
@@ -98,14 +99,29 @@ object IceMirror {
     private fun build(level: ClientLevel, origin: BlockPos): Batch? {
         val tops = ArrayList<BlockPos>()
         val pos = BlockPos.MutableBlockPos()
-        for (x in origin.x - REACH..origin.x + REACH) for (z in origin.z - REACH..origin.z + REACH) {
-            val dx = x - origin.x
-            val dz = z - origin.z
-            if (dx * dx + dz * dz > REACH * REACH) continue
-            if (!level.hasChunk(x shr 4, z shr 4)) continue
-            val top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1
-            pos.set(x, top, z)
-            if (isIce(level.getBlockState(pos))) tops.add(pos.immutable())
+        val above = BlockPos.MutableBlockPos()
+        for (cx in ((origin.x - REACH) shr 4)..((origin.x + REACH) shr 4)) for (cz in ((origin.z - REACH) shr 4)..((origin.z + REACH) shr 4)) {
+            if (!level.hasChunk(cx, cz)) continue
+            val chunk = level.getChunk(cx, cz)
+            val sections = chunk.sections
+            for (index in sections.indices) {
+                val section = sections[index]
+                if (section.hasOnlyAir() || !section.maybeHas { isIce(it) }) continue
+                val baseY = chunk.getSectionYFromSectionIndex(index) shl 4
+                if (baseY + 15 < origin.y - DEPTH || baseY > origin.y + DEPTH) continue
+                for (ly in 0..15) for (lz in 0..15) for (lx in 0..15) {
+                    if (!isIce(section.getBlockState(lx, ly, lz))) continue
+                    val x = (cx shl 4) + lx
+                    val z = (cz shl 4) + lz
+                    val dx = x - origin.x
+                    val dz = z - origin.z
+                    if (dx * dx + dz * dz > REACH * REACH) continue
+                    pos.set(x, baseY + ly, z)
+                    above.set(x, baseY + ly + 1, z)
+                    if (level.getBlockState(above).isSolidRender) continue
+                    tops.add(pos.immutable())
+                }
+            }
         }
         if (tops.isEmpty()) return null
         val format = DefaultVertexFormat.POSITION
