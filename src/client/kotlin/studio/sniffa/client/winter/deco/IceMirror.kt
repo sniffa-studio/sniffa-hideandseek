@@ -100,7 +100,7 @@ object IceMirror {
         val tops = ArrayList<BlockPos>()
         val pos = BlockPos.MutableBlockPos()
         val above = BlockPos.MutableBlockPos()
-        for (cx in (origin.x - REACH) shr 4..(origin.x + REACH) shr 4) for (cz in (origin.z - REACH) shr 4..(origin.z + REACH) shr 4) {
+        for (cx in ((origin.x - REACH) shr 4)..((origin.x + REACH) shr 4)) for (cz in ((origin.z - REACH) shr 4)..((origin.z + REACH) shr 4)) {
             if (!level.hasChunk(cx, cz)) continue
             val chunk = level.getChunk(cx, cz)
             val sections = chunk.sections
