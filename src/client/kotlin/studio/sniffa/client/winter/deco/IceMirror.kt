@@ -75,7 +75,7 @@ object IceMirror {
     }
 
     private fun isIce(state: BlockState): Boolean =
-        state.`is`(Blocks.PACKED_ICE) || state.`is`(Blocks.BLUE_ICE) || state.`is`(Blocks.ICE)
+        state.`is`(Blocks.WAXED_OXIDIZED_COPPER)
 
     private fun tick(client: Minecraft) {
         val level = client.level
