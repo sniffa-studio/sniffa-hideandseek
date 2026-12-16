@@ -8,7 +8,7 @@ object AbilityCatalog {
     val RADAR = Ability(
         id = "radar",
         displayName = "Spürnase",
-        description = "Rudolph wittert, wie viele Verstecker in 50 Blöcken sind, und markiert sie kurz. Geschenkpapier schützt.",
+        description = "Rudolph schnuppert: Du siehst, wie viele Verstecker bis 50 Blöcke weg sind, und sie leuchten kurz. Geschenkpapier schützt davor.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 45,
@@ -20,7 +20,7 @@ object AbilityCatalog {
     val FOOTPRINTS = Ability(
         id = "footprints",
         displayName = "Spurenleser",
-        description = "Zeigt die Spuren aller Verstecker aus den letzten 30 Sekunden und 20 Sekunden lang alle neuen. Filzpantoffeln schützen.",
+        description = "Du siehst die Fußspuren aller Verstecker: die von den letzten 30 Sekunden und 20 Sekunden lang alle neuen. Filzpantoffeln schützen davor.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 60,
@@ -32,7 +32,7 @@ object AbilityCatalog {
     val ELYTRA = Ability(
         id = "elytra",
         displayName = "Rentier-Schlitten",
-        description = "Flügel und zwei Knallbonbons. Sind beide verbraucht und du landest, ist der Schlitten weg. Neu kaufen kostet 15 Punkte.",
+        description = "Du bekommst Flügel und 2 Knallbonbons zum Fliegen. Sind beide weg und du landest, sind auch die Flügel weg. Neue kosten 15 Punkte.",
         side = Side.SEEKER,
         cost = 15,
         cooldownSeconds = 110,
@@ -45,7 +45,7 @@ object AbilityCatalog {
     val SWAP = Ability(
         id = "swap",
         displayName = "Wichteln",
-        description = "Nur für den Hauptsucher: Tauscht deine Position mit einem zufälligen Verstecker. Geschenkpapier schützt.",
+        description = "Nur für den Hauptsucher: Du tauschst den Platz mit einem zufälligen Verstecker. Geschenkpapier schützt davor.",
         side = Side.SEEKER,
         cost = 15,
         cooldownSeconds = 120,
@@ -57,7 +57,7 @@ object AbilityCatalog {
     val DANGER_ZONE = Ability(
         id = "danger_zone",
         displayName = "Schneesturm",
-        description = "Nur für den Hauptsucher: Ein Schneesturm auf der Karte. Wer nach zwei Minuten noch drin steht, ist raus. Nicht mehr im Endspiel.",
+        description = "Nur für den Hauptsucher: Ein Schneesturm zieht über die Karte. Wer nach 2 Minuten noch drin steht, ist raus. Im Endspiel geht das nicht mehr.",
         side = Side.SEEKER,
         cost = 20,
         cooldownSeconds = 600,
@@ -69,7 +69,7 @@ object AbilityCatalog {
     val JAMMER = Ability(
         id = "jammer",
         displayName = "Geschenkpapier",
-        description = "Gut eingepackt: Die nächste Ortung, die dich erwischt (Spürnase, Schlittenhund, Wichteln, Grinch), findet dich nicht. Danach kannst du neues kaufen.",
+        description = "Du bist gut eingepackt: Wenn der Sucher dich das nächste Mal orten will (Spürnase, Schlittenhund, Wichteln, Grinch), klappt es nicht.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 30,
@@ -81,7 +81,7 @@ object AbilityCatalog {
     val SNOWMAN_DISGUISE = Ability(
         id = "snowman_disguise",
         displayName = "Frosty-Kostüm",
-        description = "60 Sekunden lang bist du ein Schneemann. Wer stillsteht, fällt nicht auf.",
+        description = "60 Sekunden lang siehst du aus wie ein Schneemann. Bleib still stehen, dann fällst du nicht auf.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 120,
@@ -93,7 +93,7 @@ object AbilityCatalog {
     val SNOWBALL = Ability(
         id = "snowball",
         displayName = "Schneeball ins Gesicht",
-        description = "Der nächste Sucher in 12 Blöcken, den du siehst, bekommt einen Schneeball ins Gesicht und sieht 3 Sekunden fast nichts.",
+        description = "Der nächste Sucher, den du siehst (bis 12 Blöcke), bekommt einen Schneeball ins Gesicht. 3 Sekunden lang sieht er fast nichts.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
@@ -105,7 +105,7 @@ object AbilityCatalog {
     val SNOW_CLOUD = Ability(
         id = "snow_cloud",
         displayName = "Flockenvorhang",
-        description = "Ein dichter Flockenvorhang um dich herum. 10 Sekunden lang sieht niemand hinein oder hindurch.",
+        description = "Um dich herum schneit es ganz dicht. 10 Sekunden lang kann niemand hineinsehen oder hindurchsehen.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 60,
@@ -118,7 +118,7 @@ object AbilityCatalog {
     val SLED_DOG = Ability(
         id = "sled_dog",
         displayName = "Schlittenhund",
-        description = "Ein Husky nimmt die Spur des nächsten Versteckers in 80 Blöcken auf, läuft hin und bellt ihn 8 Sekunden lang an. Solange leuchtet er für dich. Geschenkpapier schützt.",
+        description = "Ein Husky sucht den nächsten Verstecker (bis 80 Blöcke), rennt hin und bellt ihn 8 Sekunden an. So lange leuchtet er für dich. Geschenkpapier schützt.",
         side = Side.SEEKER,
         cost = 8,
         cooldownSeconds = 90,
@@ -130,7 +130,7 @@ object AbilityCatalog {
     val MISTLETOE = Ability(
         id = "mistletoe",
         displayName = "Mistelzweig-Falle",
-        description = "Bis zu 2 Fallen, die nur Sucher sehen, je 4 Minuten. Wer reintritt, wird 3 Sekunden langsam und leuchtet für dich. Filzpantoffeln schützen.",
+        description = "Du legst eine Falle, die nur Sucher sehen (bis zu 2, je 4 Minuten). Wer hineinläuft, wird 3 Sekunden langsam und leuchtet. Filzpantoffeln schützen.",
         side = Side.SEEKER,
         cost = 3,
         cooldownSeconds = 30,
@@ -142,7 +142,7 @@ object AbilityCatalog {
     val DECOY = Ability(
         id = "decoy",
         displayName = "Lebkuchen-Doppelgänger",
-        description = "Ein Doppelgänger mit deinem Skin bleibt 60 Sekunden stehen. Schlägt der Sucher drauf, platzt er.",
+        description = "Ein Doppelgänger, der aussieht wie du, steht 60 Sekunden lang da. Haut der Sucher drauf, platzt er.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 120,
@@ -154,7 +154,7 @@ object AbilityCatalog {
     val BLACK_ICE = Ability(
         id = "black_ice",
         displayName = "Glatteis",
-        description = "Der nächste Sucher in 16 Blöcken, den du siehst, rutscht 4 Sekunden lang und kommt kaum vom Fleck.",
+        description = "Der nächste Sucher, den du siehst (bis 16 Blöcke), rutscht 4 Sekunden lang aus und kommt kaum vorwärts.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 90,
@@ -166,7 +166,7 @@ object AbilityCatalog {
     val SHRINK = Ability(
         id = "shrink",
         displayName = "Däumling",
-        description = "15 Sekunden lang bist du winzig klein und passt durch jede Lücke.",
+        description = "15 Sekunden lang bist du ganz klein und passt durch jede Lücke.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 120,
@@ -178,7 +178,7 @@ object AbilityCatalog {
     val ICE_BALL = Ability(
         id = "ice_ball",
         displayName = "Eisball",
-        description = "Ein Schneeball zum Werfen. Wen er trifft, der friert 2 Sekunden ein und leuchtet 5 Sekunden lang.",
+        description = "Ein Schneeball zum Werfen. Wen du triffst, der friert 2 Sekunden lang ein und leuchtet 5 Sekunden lang für dich.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 45,
@@ -190,7 +190,7 @@ object AbilityCatalog {
     val ANGEL = Ability(
         id = "angel",
         displayName = "Schutzengel",
-        description = "Einmal pro Runde: Der nächste Treffer fängt dich nicht. Dein Engel schubst dich weg und du rennst 2 Sekunden schneller.",
+        description = "Nur einmal pro Runde: Schlägt dich der Sucher, bist du nicht gefangen. Dein Engel schubst dich weg und du rennst 2 Sekunden schneller.",
         side = Side.HIDER,
         cost = 15,
         cooldownSeconds = 300,
@@ -202,7 +202,7 @@ object AbilityCatalog {
     val HO_HO_HO = Ability(
         id = "ho_ho_ho",
         displayName = "Ho Ho Ho!",
-        description = "Dein Lachen schallt über den Schnee. Alle Verstecker in 40 Blöcken müssen kichern und leuchten kurz für dich. Filzpantoffeln schützen.",
+        description = "Du lachst ganz laut. Alle Verstecker bis 40 Blöcke müssen kichern und leuchten kurz für dich. Filzpantoffeln schützen davor.",
         side = Side.SEEKER,
         cost = 3,
         cooldownSeconds = 45,
@@ -214,7 +214,7 @@ object AbilityCatalog {
     val GRINCH = Ability(
         id = "grinch",
         displayName = "Grinch",
-        description = "Klaut den Verstecker in 30 Blöcken ihre Fähigkeiten. 30 Sekunden lang geht bei ihnen nichts. Geschenkpapier schützt.",
+        description = "Du klaust allen Versteckern bis 30 Blöcke ihre Fähigkeiten. 30 Sekunden lang können sie keine benutzen. Geschenkpapier schützt davor.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 90,
@@ -226,7 +226,7 @@ object AbilityCatalog {
     val REINDEER_SPRINT = Ability(
         id = "reindeer_sprint",
         displayName = "Kufenturbo",
-        description = "10 Sekunden lang rennst du wie ein Rentier, mit Schneestaub hinter dir.",
+        description = "10 Sekunden lang rennst du so schnell wie ein Rentier.",
         side = Side.SEEKER,
         cost = 3,
         cooldownSeconds = 40,
@@ -238,7 +238,7 @@ object AbilityCatalog {
     val SEEKER_CAM = Ability(
         id = "seeker_cam",
         displayName = "Sucher-Cam",
-        description = "15 Sekunden lang siehst du durch die Augen des nächsten Suchers. Dein Ebenbild hält deinen Platz. Wird es erwischt, bist du es auch.",
+        description = "15 Sekunden lang siehst du, was der nächste Sucher sieht. Ein Doppelgänger hält deinen Platz. Wird er gefunden, bist du auch gefangen.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 90,
@@ -250,7 +250,7 @@ object AbilityCatalog {
     val FELT_SLIPPERS = Ability(
         id = "felt_slippers",
         displayName = "Filzpantoffeln",
-        description = "45 Sekunden lang machst du kein Geräusch und hinterlässt keine Fußspuren. Ideal zum Umziehen.",
+        description = "45 Sekunden lang bist du ganz leise und machst keine Fußspuren. Gut, um dein Versteck zu wechseln.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
@@ -262,7 +262,7 @@ object AbilityCatalog {
     val EGGNOG = Ability(
         id = "eggnog",
         displayName = "Eierpunsch",
-        description = "Der nächste Sucher in 16 Blöcken, den du siehst, torkelt 4 Sekunden lang angetrunken herum.",
+        description = "Der nächste Sucher, den du siehst (bis 16 Blöcke), wird beschwipst: 6 Sekunden lang torkelt er und sieht alles doppelt.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
@@ -274,7 +274,7 @@ object AbilityCatalog {
     val SNOW_WALL = Ability(
         id = "snow_wall",
         displayName = "Schneewall",
-        description = "Hinter dir wächst eine Schneewand, 3 breit und 3 hoch. Nach 6 Sekunden schmilzt sie wieder.",
+        description = "Hinter dir wächst eine Schneewand, 3 Blöcke breit und 3 hoch. Nach 6 Sekunden schmilzt sie wieder.",
         side = Side.HIDER,
         cost = 4,
         cooldownSeconds = 45,
@@ -286,7 +286,7 @@ object AbilityCatalog {
     val LANTERN = Ability(
         id = "lantern",
         displayName = "Laterne",
-        description = "45 Sekunden lang trägst du eine warme Laterne. Sie leuchtet dir den Weg in dunkle Ecken.",
+        description = "45 Sekunden lang trägst du eine Laterne. Damit siehst du in dunklen Ecken mehr.",
         side = Side.SEEKER,
         cost = 4,
         cooldownSeconds = 60,
