@@ -12,6 +12,9 @@ import studio.sniffa.ability.AbilityCatalog
 import studio.sniffa.client.winter.post.WinterPost
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.shop.AbilityShopScreen
+import studio.sniffa.client.ui.admin.AdminScreen
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.server.permissions.Permissions
 import studio.sniffa.client.ui.shop.HeldKeys
 
 object Keybindings {
@@ -21,6 +24,7 @@ object Keybindings {
     private lateinit var openShop: KeyMapping
     private lateinit var openWatch: KeyMapping
     private lateinit var cycleWinter: KeyMapping
+    private lateinit var openAdmin: KeyMapping
 
     fun install() {
         openShop = KeyMappingHelper.registerKeyMapping(
@@ -35,7 +39,16 @@ object Keybindings {
             KeyMapping("key.hideandseek.winter_fx", GLFW.GLFW_KEY_M, CATEGORY)
         )
 
+        openAdmin = KeyMappingHelper.registerKeyMapping(
+            KeyMapping("key.hideandseek.open_admin", GLFW.GLFW_KEY_H, CATEGORY)
+        )
+
         ClientTickEvents.END_CLIENT_TICK.register { client ->
+            while (openAdmin.consumeClick()) {
+                if (client.player?.permissions()?.hasPermission(Permissions.COMMANDS_GAMEMASTER) == true) {
+                    open(client, AdminScreen())
+                }
+            }
             while (cycleWinter.consumeClick()) {
                 client.player?.sendOverlayMessage(Component.literal("Nebel und Leuchten: " + WinterPost.cycle().label))
             }
@@ -62,6 +75,8 @@ object Keybindings {
             if (RoundState.running) "Du schaust nur zu." else "Es läuft keine Runde."
         else -> null
     }
+
+    fun adminKey(event: KeyEvent): Boolean = openAdmin.matches(event)
 
     fun shopHeld(): Boolean = HeldKeys.down(openShop)
 
