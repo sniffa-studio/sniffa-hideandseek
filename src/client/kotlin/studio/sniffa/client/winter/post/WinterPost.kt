@@ -148,7 +148,7 @@ object WinterPost {
         val now = System.currentTimeMillis()
         val elapsed = (now - focusAt).coerceAtLeast(0L).toFloat()
         focusAt = now
-        val target = if (studio.sniffa.client.cinema.Cinema.takesOver()) 1f else 0f
+        val target = if (studio.sniffa.client.cinema.Cinema.blurs()) 1f else 0f
         val step = elapsed / FOCUS_FADE_MILLIS
         focus = if (target > focus) minOf(target, focus + step) else maxOf(target, focus - step)
         return focus

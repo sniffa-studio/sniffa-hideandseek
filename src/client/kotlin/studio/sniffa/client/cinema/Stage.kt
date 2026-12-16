@@ -84,6 +84,8 @@ object Stage {
         val side: Vec3,
         val tint: Vector3f?,
         val brightness: Float,
+        val sweep: Boolean,
+        val confetti: Boolean,
     ) {
         var drumAt = 0L
         val burst = BooleanArray(spots.size)
@@ -103,12 +105,12 @@ object Stage {
 
     fun begin(
         spots: List<Vec3>, yaws: List<Float>, reveals: LongArray, length: Long, centre: Vec3, facing: Vec3, finale: Long,
-        gifts: Boolean = true, tint: Vector3f? = null, brightness: Float = 1f,
+        gifts: Boolean = true, tint: Vector3f? = null, brightness: Float = 1f, sweep: Boolean = true, confetti: Boolean = true,
     ) {
         stop()
         val side = Vec3(-facing.z, 0.0, facing.x)
-        val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side, tint, brightness)
-        plan(starting, spots[0], finale, FINALE_BURSTS, FINALE_EVERY_MILLIS, 5.0, 8.0, 1.5, 6.0, 4.5, 7.5)
+        val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side, tint, brightness, sweep, confetti)
+        if (finale >= 0L) plan(starting, spots[0], finale, FINALE_BURSTS, FINALE_EVERY_MILLIS, 5.0, 8.0, 1.5, 6.0, 4.5, 7.5)
         show = starting
         if (gifts) spots.forEachIndexed { place, spot ->
             Props.place(PropKind.GIFT, spot.x, spot.y + GIFT_ABOVE, spot.z, yaws[place], reveals[place] / 1000.0 + BURST_SECONDS)
@@ -161,8 +163,12 @@ object Stage {
             if (now >= reveal && !current.burst[place]) {
                 current.burst[place] = true
                 play(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.7f, 1f)
-                play(SoundEvents.FIREWORK_ROCKET_BLAST, 1.1f, 0.8f)
-                confetti(current.spots[place])
+                if (current.confetti) {
+                    play(SoundEvents.FIREWORK_ROCKET_BLAST, 1.1f, 0.8f)
+                    confetti(current.spots[place])
+                } else {
+                    play(SoundEvents.BEACON_ACTIVATE, 0.6f, 1f)
+                }
             }
         }
         val level = Minecraft.getInstance().level ?: return
@@ -218,7 +224,9 @@ object Stage {
     private fun draw() {
         val current = show ?: return
         val now = System.currentTimeMillis() - current.startedAt
-        val fade = minOf(now / FADE_MILLIS.toFloat(), (current.length - now) / FADE_MILLIS.toFloat()).coerceIn(0f, 1f)
+        val fade = if (current.sweep) {
+            minOf(now / FADE_MILLIS.toFloat(), (current.length - now) / FADE_MILLIS.toFloat()).coerceIn(0f, 1f)
+        } else if (now < current.reveals.min()) 0f else 1f
         if (fade <= 0.01f) return
         for (spot in lights) {
             val source = current.centre
