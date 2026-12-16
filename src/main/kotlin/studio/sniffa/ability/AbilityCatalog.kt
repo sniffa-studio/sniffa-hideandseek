@@ -69,10 +69,10 @@ object AbilityCatalog {
     val JAMMER = Ability(
         id = "jammer",
         displayName = "Geschenkpapier",
-        description = "Gut eingepackt: 25 Sekunden lang finden dich Spürnase, Schlittenhund, Wichteln und Grinch nicht.",
+        description = "Gut eingepackt: Die nächste Ortung, die dich erwischt (Spürnase, Schlittenhund, Wichteln, Grinch), findet dich nicht. Danach kannst du neues kaufen.",
         side = Side.HIDER,
         cost = 3,
-        cooldownSeconds = 75,
+        cooldownSeconds = 30,
         icon = Items.REDSTONE_TORCH,
         plannedModel = "Kleiner Sender mit Antenne",
         sprite = Hideandseek.id("ability/stoersender"),
@@ -93,7 +93,7 @@ object AbilityCatalog {
     val SNOWBALL = Ability(
         id = "snowball",
         displayName = "Schneeball ins Gesicht",
-        description = "Der nächste Sucher in 12 Blöcken, den du siehst, bekommt einen Schneeball ins Gesicht und sieht 2 Sekunden nichts.",
+        description = "Der nächste Sucher in 12 Blöcken, den du siehst, bekommt einen Schneeball ins Gesicht und sieht 3 Sekunden fast nichts.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
@@ -262,7 +262,7 @@ object AbilityCatalog {
     val EGGNOG = Ability(
         id = "eggnog",
         displayName = "Eierpunsch",
-        description = "Der nächste Sucher in 16 Blöcken, den du siehst, torkelt 3 Sekunden lang angetrunken herum.",
+        description = "Der nächste Sucher in 16 Blöcken, den du siehst, torkelt 4 Sekunden lang angetrunken herum.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
