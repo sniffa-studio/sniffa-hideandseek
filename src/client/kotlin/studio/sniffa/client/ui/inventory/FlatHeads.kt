@@ -21,7 +21,7 @@ object FlatHeads {
         val profile = stack.get(DataComponents.PROFILE) ?: return
         val skin = Minecraft.getInstance().skinManager
             .createLookup(profile.partialProfile(), false)
-            .get() ?: return
+            .get()
 
         PlayerFaceExtractor.extractRenderState(graphics, skin, slot.x, slot.y, SIZE)
     }
