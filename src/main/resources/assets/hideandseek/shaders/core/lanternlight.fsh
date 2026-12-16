@@ -3,12 +3,20 @@
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <minecraft:globals.glsl>
 
+uniform sampler2D DepthSampler;
+
 in vec3 fromLight;
 in vec3 surfaceNormal;
 
 out vec4 fragColor;
 
 void main() {
+    vec2 screen = gl_FragCoord.xy / vec2(textureSize(DepthSampler, 0));
+    float sceneDepth = texture(DepthSampler, screen).r;
+    if (abs(sceneDepth - gl_FragCoord.z) > gl_FragCoord.z * 0.012) {
+        discard;
+    }
+
     float range = TextureMat[0].w;
     float gain = TextureMat[1].x;
 

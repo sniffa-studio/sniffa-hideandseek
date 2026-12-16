@@ -2,6 +2,7 @@ package studio.sniffa.client.light.lamp
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
+import com.mojang.blaze3d.pipeline.BindGroupLayout
 import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.DepthStencilState
@@ -31,6 +32,7 @@ import studio.sniffa.Hideandseek
 import studio.sniffa.client.light.beam.Beam
 import studio.sniffa.client.render.CameraSpace
 import studio.sniffa.client.render.QuadPass
+import studio.sniffa.client.render.Samplers
 import java.util.UUID
 import kotlin.math.cos
 import kotlin.math.sin
@@ -38,9 +40,11 @@ import kotlin.math.sin
 object Lanterns {
 
     private const val RANGE = 16.0
-    private const val RAYS = 9_000
-    private const val RAYS_PER_TICK = 4_500
-    private const val RETRACE_MOVE = 0.6
+    private const val OWN_RAYS = 9_000
+    private const val OTHER_RAYS = 4_000
+    private const val RAYS_PER_TICK = 13_000
+    private const val RETRACE_MOVE = 0.35
+    private const val SWAP_MILLIS = 160f
     private const val RETRACE_TICKS = 10
     private const val FADE_IN_MILLIS = 400L
     private const val FADE_OUT_MILLIS = 900L
@@ -57,6 +61,8 @@ object Lanterns {
 
     private class Glow(val until: Long, val started: Long) {
         var mesh: LitMesh? = null
+        var previous: LitMesh? = null
+        var swappedAt = 0L
         var tracing: LitFaces? = null
         var tracedFrom: Vec3? = null
         var age = 0
@@ -64,6 +70,8 @@ object Lanterns {
         fun close() {
             mesh?.close()
             mesh = null
+            previous?.close()
+            previous = null
             tracing = null
             tracedFrom = null
         }
@@ -73,8 +81,8 @@ object Lanterns {
     private var seenLevel: ClientLevel? = null
 
     private val ADDITIVE = BlendFunction(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE)
-    private val LIFT: RenderPipeline = pipeline("lantern_lift", "core/lanternlight", BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE), DefaultVertexFormat.POSITION_COLOR)
-    private val GLOW: RenderPipeline = pipeline("lantern_glow", "core/lanternlight", ADDITIVE, DefaultVertexFormat.POSITION_COLOR)
+    private val LIFT: RenderPipeline = surfacePipeline("lantern_lift", BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE))
+    private val GLOW: RenderPipeline = surfacePipeline("lantern_glow", ADDITIVE)
     private val HALO: RenderPipeline = pipeline("lantern_halo", "core/lanternhalo", ADDITIVE, DefaultVertexFormat.POSITION_TEX_COLOR)
 
     private fun pipeline(name: String, shader: String, blend: BlendFunction, format: VertexFormat): RenderPipeline = RenderPipeline.builder()
@@ -88,6 +96,19 @@ object Lanterns {
         .withColorTargetState(ColorTargetState(blend))
         .withCull(false)
         .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+        .build()
+
+    private fun surfacePipeline(name: String, blend: BlendFunction): RenderPipeline = RenderPipeline.builder()
+        .withLocation(Hideandseek.id("pipeline/$name"))
+        .withVertexShader(Hideandseek.id("core/lanternlight"))
+        .withFragmentShader(Hideandseek.id("core/lanternlight"))
+        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayout.builder().withSampler("DepthSampler").build())
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withColorTargetState(ColorTargetState(blend))
+        .withCull(false)
         .build()
 
     fun install() {
@@ -139,7 +160,7 @@ object Lanterns {
             glow.age++
             val lamp = lampOf(player, 1f)
             val tracing = glow.tracing ?: if (due(glow, lamp)) {
-                LitFaces(Beam(lamp.x, lamp.y, lamp.z, UP), RANGE, WHOLE_SPHERE, RAYS).also {
+                LitFaces(Beam(lamp.x, lamp.y, lamp.z, UP), RANGE, WHOLE_SPHERE, if (own(player)) OWN_RAYS else OTHER_RAYS).also {
                     glow.tracing = it
                     glow.tracedFrom = lamp
                 }
@@ -151,8 +172,10 @@ object Lanterns {
             if (tracing.done) {
                 val from = glow.tracedFrom ?: lamp
                 val fresh = LitMesh.build(level, Beam(from.x, from.y, from.z, UP), tracing.faces)
-                glow.mesh?.close()
+                glow.previous?.close()
+                glow.previous = glow.mesh
                 glow.mesh = fresh
+                glow.swappedAt = now
                 glow.tracing = null
             }
         }
@@ -200,20 +223,43 @@ object Lanterns {
             val fade = strength(glow, now)
             if (fade <= 0.01f) continue
             val lamp = lampOf(player, partial)
-            glow.mesh?.let { mesh ->
-                val origin = mesh.beam
-                val offset = CameraSpace.offset(origin.x, origin.y, origin.z, eye)
-                val values = Matrix4f().zero()
-                values.m00((lamp.x - origin.x).toFloat())
-                values.m01((lamp.y - origin.y).toFloat())
-                values.m02((lamp.z - origin.z).toFloat())
-                values.m03(RANGE.toFloat())
-                val tint = Vector4f(WARM.x * fade, WARM.y * fade, WARM.z * fade, 1f)
-                pass(LIFT, mesh.vertices, mesh.indexCount, offset, tint, Matrix4f(values).m10(LIFT_GAIN), colour, depth)
-                pass(GLOW, mesh.vertices, mesh.indexCount, offset, tint, Matrix4f(values).m10(GLOW_GAIN), colour, depth)
+            val blend = ((now - glow.swappedAt) / SWAP_MILLIS).coerceIn(0f, 1f)
+            if (blend >= 1f) {
+                glow.previous?.close()
+                glow.previous = null
             }
+            glow.previous?.let { surface(it, lamp, eye, fade * (1f - blend), colour, depth) }
+            glow.mesh?.let { surface(it, lamp, eye, fade * if (glow.previous == null) 1f else blend, colour, depth) }
             if (!(own(player) && firstPerson)) halo(lamp, eye, fade, colour, depth)
         }
+    }
+
+    private fun surface(mesh: LitMesh, lamp: Vec3, eye: Vec3, strength: Float, colour: GpuTextureView, depth: GpuTextureView) {
+        if (strength <= 0.01f) return
+        val origin = mesh.beam
+        val offset = CameraSpace.offset(origin.x, origin.y, origin.z, eye)
+        val values = Matrix4f().zero()
+        values.m00((lamp.x - origin.x).toFloat())
+        values.m01((lamp.y - origin.y).toFloat())
+        values.m02((lamp.z - origin.z).toFloat())
+        values.m03(RANGE.toFloat())
+        val tint = Vector4f(WARM.x * strength, WARM.y * strength, WARM.z * strength, 1f)
+        lit(LIFT, mesh, offset, tint, Matrix4f(values).m10(LIFT_GAIN), colour, depth)
+        lit(GLOW, mesh, offset, tint, Matrix4f(values).m10(GLOW_GAIN), colour, depth)
+    }
+
+    private fun lit(pipeline: RenderPipeline, mesh: LitMesh, offset: Vector3f, tint: Vector4f, values: Matrix4f, colour: GpuTextureView, depth: GpuTextureView) {
+        val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), tint, offset, values)
+        QuadPass.draw(
+            "sniffa lantern",
+            pipeline,
+            colour,
+            null,
+            transform,
+            mesh.vertices.slice(),
+            mesh.indexCount,
+            bind = { pass -> pass.bindTexture("DepthSampler", depth, Samplers.nearest) },
+        )
     }
 
     private val CORNERS = arrayOf(floatArrayOf(-1f, -1f), floatArrayOf(1f, -1f), floatArrayOf(1f, 1f), floatArrayOf(-1f, 1f))
