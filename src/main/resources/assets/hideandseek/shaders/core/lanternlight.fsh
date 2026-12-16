@@ -22,10 +22,10 @@ void main() {
     float distanceToLamp = length(lamp - local);
     float reach = clamp(distanceToLamp / range, 0.0, 1.0);
     float edge = 1.0 - reach * reach;
-    float falloff = edge * edge / (1.0 + 1.8 * reach * reach);
+    float falloff = edge * edge / (1.0 + 0.9 * reach * reach);
 
     vec3 toSource = normalize(lamp + vec3(0.0, lift, 0.0) - local);
-    float facing = 0.3 + 0.7 * max(dot(normal, toSource), 0.0);
+    float facing = 0.45 + 0.55 * max(dot(normal, toSource), 0.0);
 
     float seconds = GameTime * 1200.0;
     float flicker = 0.97 + 0.02 * sin(seconds * 1.7) + 0.012 * sin(seconds * 2.9 + 1.3);

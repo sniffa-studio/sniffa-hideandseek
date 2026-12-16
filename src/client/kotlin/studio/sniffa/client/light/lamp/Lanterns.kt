@@ -43,17 +43,17 @@ import kotlin.math.sin
 
 object Lanterns {
 
-    private const val RANGE = 12.0
-    private const val OWN_RANGE = 12.0
+    private const val RANGE = 16.0
+    private const val OWN_RANGE = 16.0
     private const val AHEAD = 16f
     private const val REBUILD_TICKS = 8
-    private const val MOST_FACES = 12_000
+    private const val MOST_FACES = 20_000
     private const val FADE_IN_MILLIS = 400L
     private const val FADE_OUT_MILLIS = 900L
-    private const val LIFT_GAIN = 2.0f
-    private const val GLOW_GAIN = 0.54f
+    private const val LIFT_GAIN = 3.2f
+    private const val GLOW_GAIN = 0.95f
     private const val HALO_SIZE = 0.42f
-    private const val HALO_GAIN = 0.85f
+    private const val HALO_GAIN = 1.1f
     private const val SOURCE_LIFT = 0.9f
     private const val SHADOW_LIFT = 0.5
     private const val FACE_LIFT = 0.004
