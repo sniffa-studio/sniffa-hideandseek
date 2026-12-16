@@ -71,6 +71,7 @@ object Cinema {
     private const val CAPTION_PADDING = 6f
     private const val REVEAL_MILLIS = 3500L
     private val SEEKER_LIGHT = org.joml.Vector3f(1f, 0.42f, 0.36f)
+    private const val SEEKER_BRIGHTNESS = 2f
     private const val REVEAL_DRUM_MILLIS = 2200L
     private const val REVEAL_ARRIVE_EARLY_MILLIS = 150L
     private const val REVEAL_PUSH_MILLIS = 900L
@@ -277,7 +278,7 @@ object Cinema {
         val captions = listOf(Caption(reveal, payload.seeker, SEEKS, SEEKER_RED, ShineText.Style.RED))
         film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, keys.last().at, true, BAR_SHARE)
         Stage.begin(listOf(spot), listOf(payload.yaw), longArrayOf(reveal), keys.last().at, spot, facing, reveal + REVEAL_PUSH_MILLIS,
-            gifts = false, tint = SEEKER_LIGHT)
+            gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS)
     }
 
     private fun opening(payload: IntroPayload) {
