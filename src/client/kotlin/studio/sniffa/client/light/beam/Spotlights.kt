@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.VertexFormat
 import net.minecraft.world.phys.Vec3
+import com.mojang.blaze3d.pipeline.BindGroupLayout
 import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.DepthStencilState
@@ -32,6 +33,7 @@ import studio.sniffa.client.light.lamp.LitFaces
 import studio.sniffa.client.light.lamp.LitMesh
 import studio.sniffa.client.render.CameraSpace
 import studio.sniffa.client.render.QuadPass
+import studio.sniffa.client.render.Samplers
 import kotlin.math.cos
 
 object Spotlights {
@@ -76,9 +78,9 @@ object Spotlights {
     private val lights = HashMap<Int, Light>()
     private var ticks = 0
 
-    private val LIFT: RenderPipeline = pipeline("spotlight_lift", BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE))
+    private val LIFT: RenderPipeline = surfacePipeline("spotlight_lift", BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE))
     private val ADDITIVE = BlendFunction(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE)
-    private val GLOW: RenderPipeline = pipeline("spotlight_glow", ADDITIVE)
+    private val GLOW: RenderPipeline = surfacePipeline("spotlight_glow", ADDITIVE)
 
     private val SHAFT: RenderPipeline = pipeline("spotlight_shaft", ADDITIVE, "core/spotbeam", DefaultVertexFormat.POSITION_TEX_COLOR)
     private val LENS: RenderPipeline = pipeline("spotlight_lens", ADDITIVE, "core/spotlens", DefaultVertexFormat.POSITION_TEX)
@@ -100,6 +102,18 @@ object Spotlights {
         .withColorTargetState(ColorTargetState(blend))
         .withCull(false)
         .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+        .build()
+
+    private fun surfacePipeline(name: String, blend: BlendFunction): RenderPipeline = RenderPipeline.builder()
+        .withLocation(Hideandseek.id("pipeline/$name"))
+        .withVertexShader(Hideandseek.id("core/spotlight"))
+        .withFragmentShader(Hideandseek.id("core/spotlight"))
+        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+        .withBindGroupLayout(BindGroupLayout.builder().withSampler("DepthSampler").build())
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withColorTargetState(ColorTargetState(blend))
+        .withCull(false)
         .build()
 
     fun install() {
@@ -182,8 +196,8 @@ object Spotlights {
             if (!light.beam.within(camera.x, camera.y, camera.z, SHOWN_WITHIN)) continue
             light.mesh?.let { mesh ->
                 val offset = offsetOf(mesh.beam, camera)
-                pass(LIFT, mesh.vertices, mesh.indexCount, offset, WARM, surface(mesh.beam, LIFT_GAIN), colour, depth)
-                pass(GLOW, mesh.vertices, mesh.indexCount, offset, WARM, surface(mesh.beam, GLOW_GAIN), colour, depth)
+                pass(LIFT, mesh.vertices, mesh.indexCount, offset, WARM, surface(mesh.beam, LIFT_GAIN), colour, depth, sampled = true)
+                pass(GLOW, mesh.vertices, mesh.indexCount, offset, WARM, surface(mesh.beam, GLOW_GAIN), colour, depth, sampled = true)
             }
             light.shaft?.let { shaft ->
                 val values = Matrix4f().zero().m00(SHAFT_GAIN).m01(FADE_FROM)
@@ -247,6 +261,7 @@ object Spotlights {
         values: Matrix4f,
         colour: GpuTextureView,
         depth: GpuTextureView,
+        sampled: Boolean = false,
     ) {
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             RenderSystem.getModelViewMatrixCopy(),
@@ -259,10 +274,11 @@ object Spotlights {
             "sniffa spotlight",
             pipeline,
             colour,
-            depth,
+            if (sampled) null else depth,
             transform,
             vertices.slice(),
             indexCount,
+            bind = { pass -> if (sampled) pass.bindTexture("DepthSampler", depth, Samplers.nearest) },
         )
     }
 }

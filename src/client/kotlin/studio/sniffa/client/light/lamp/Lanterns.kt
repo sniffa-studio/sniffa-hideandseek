@@ -29,7 +29,6 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.Hideandseek
-import studio.sniffa.client.light.beam.Beam
 import studio.sniffa.client.render.CameraSpace
 import studio.sniffa.client.render.QuadPass
 import studio.sniffa.client.render.Samplers
@@ -40,11 +39,10 @@ import kotlin.math.sin
 object Lanterns {
 
     private const val RANGE = 16.0
-    private const val OWN_RAYS = 9_000
-    private const val OTHER_RAYS = 4_000
-    private const val RAYS_PER_TICK = 13_000
-    private const val RETRACE_MOVE = 0.35
-    private const val SWAP_MILLIS = 160f
+    private const val OTHER_RANGE = 12.0
+    private const val BUILDS_PER_TICK = 2
+    private const val RETRACE_MOVE = 0.4
+    private const val SWAP_MILLIS = 220f
     private const val RETRACE_TICKS = 10
     private const val FADE_IN_MILLIS = 400L
     private const val FADE_OUT_MILLIS = 900L
@@ -55,15 +53,12 @@ object Lanterns {
     private const val HAND_SIDE = 0.36
     private const val HAND_AHEAD = 0.08
     private const val HAND_LOW = 0.38
-    private const val WHOLE_SPHERE = -1.0
-    private val UP = Vector3f(0f, 1f, 0f)
     private val WARM = Vector3f(1f, 0.74f, 0.42f)
 
     private class Glow(val until: Long, val started: Long) {
-        var mesh: LitMesh? = null
-        var previous: LitMesh? = null
+        var mesh: LampSurface? = null
+        var previous: LampSurface? = null
         var swappedAt = 0L
-        var tracing: LitFaces? = null
         var tracedFrom: Vec3? = null
         var age = 0
 
@@ -72,7 +67,6 @@ object Lanterns {
             mesh = null
             previous?.close()
             previous = null
-            tracing = null
             tracedFrom = null
         }
     }
@@ -150,7 +144,7 @@ object Lanterns {
         val now = System.currentTimeMillis()
         val over = glows.filterValues { now >= it.until }.keys
         for (id in over) glows.remove(id)?.close()
-        var budget = RAYS_PER_TICK
+        var builds = BUILDS_PER_TICK
         for ((id, glow) in glows) {
             val player = level.getPlayerByUUID(id)
             if (player == null) {
@@ -159,25 +153,14 @@ object Lanterns {
             }
             glow.age++
             val lamp = lampOf(player, 1f)
-            val tracing = glow.tracing ?: if (due(glow, lamp)) {
-                LitFaces(Beam(lamp.x, lamp.y, lamp.z, UP), RANGE, WHOLE_SPHERE, if (own(player)) OWN_RAYS else OTHER_RAYS).also {
-                    glow.tracing = it
-                    glow.tracedFrom = lamp
-                }
-            } else {
-                continue
-            }
-            if (budget <= 0) continue
-            budget -= tracing.trace(level, budget)
-            if (tracing.done) {
-                val from = glow.tracedFrom ?: lamp
-                val fresh = LitMesh.build(level, Beam(from.x, from.y, from.z, UP), tracing.faces)
-                glow.previous?.close()
-                glow.previous = glow.mesh
-                glow.mesh = fresh
-                glow.swappedAt = now
-                glow.tracing = null
-            }
+            if (builds <= 0 || !due(glow, lamp)) continue
+            builds--
+            val fresh = LampSurface.build(level, lamp, if (own(player)) RANGE else OTHER_RANGE)
+            glow.tracedFrom = lamp
+            glow.previous?.close()
+            glow.previous = glow.mesh
+            glow.mesh = fresh
+            glow.swappedAt = now
         }
     }
 
@@ -234,21 +217,20 @@ object Lanterns {
         }
     }
 
-    private fun surface(mesh: LitMesh, lamp: Vec3, eye: Vec3, strength: Float, colour: GpuTextureView, depth: GpuTextureView) {
+    private fun surface(mesh: LampSurface, lamp: Vec3, eye: Vec3, strength: Float, colour: GpuTextureView, depth: GpuTextureView) {
         if (strength <= 0.01f) return
-        val origin = mesh.beam
-        val offset = CameraSpace.offset(origin.x, origin.y, origin.z, eye)
+        val offset = CameraSpace.offset(mesh.x, mesh.y, mesh.z, eye)
         val values = Matrix4f().zero()
-        values.m00((lamp.x - origin.x).toFloat())
-        values.m01((lamp.y - origin.y).toFloat())
-        values.m02((lamp.z - origin.z).toFloat())
+        values.m00((lamp.x - mesh.x).toFloat())
+        values.m01((lamp.y - mesh.y).toFloat())
+        values.m02((lamp.z - mesh.z).toFloat())
         values.m03(RANGE.toFloat())
         val tint = Vector4f(WARM.x * strength, WARM.y * strength, WARM.z * strength, 1f)
         lit(LIFT, mesh, offset, tint, Matrix4f(values).m10(LIFT_GAIN), colour, depth)
         lit(GLOW, mesh, offset, tint, Matrix4f(values).m10(GLOW_GAIN), colour, depth)
     }
 
-    private fun lit(pipeline: RenderPipeline, mesh: LitMesh, offset: Vector3f, tint: Vector4f, values: Matrix4f, colour: GpuTextureView, depth: GpuTextureView) {
+    private fun lit(pipeline: RenderPipeline, mesh: LampSurface, offset: Vector3f, tint: Vector4f, values: Matrix4f, colour: GpuTextureView, depth: GpuTextureView) {
         val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), tint, offset, values)
         QuadPass.draw(
             "sniffa lantern",
