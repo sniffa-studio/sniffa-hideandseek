@@ -5,6 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import studio.sniffa.net.payload.cinema.CameraPayload
+import studio.sniffa.net.payload.round.TipsyPayload
 import studio.sniffa.net.payload.cinema.CeremonyPayload
 import studio.sniffa.net.payload.cinema.IntroPayload
 import studio.sniffa.net.payload.cinema.VideoPayload
@@ -86,6 +87,7 @@ object Payloads {
         toClient(CeremonyPayload.TYPE, CeremonyPayload.CODEC)
         toClient(IntroPayload.TYPE, IntroPayload.CODEC)
         toClient(CameraPayload.TYPE, CameraPayload.CODEC)
+        toClient(TipsyPayload.TYPE, TipsyPayload.CODEC)
         toClient(VideoPayload.TYPE, VideoPayload.CODEC)
         toClient(QuestPayload.TYPE, QuestPayload.CODEC)
         toClient(MomentPayload.TYPE, MomentPayload.CODEC)
