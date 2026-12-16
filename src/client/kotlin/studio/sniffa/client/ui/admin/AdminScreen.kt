@@ -174,7 +174,16 @@ class AdminScreen : Screen(Component.literal("Admin")) {
             graphics.text(font, fit(action.detail, x1 - textLeft - 6), textLeft, y0 + 7 + font.lineHeight,
                 Vignette.alpha(Palette.DETAIL, appear), false)
         }
-        hits += Hit(x0, y0, x1, min(y1, bottom)) { run(action.command, action.title, action.closes) }
+        hits += Hit(x0, y0, x1, min(y1, bottom)) {
+            val target = action.opens
+            if (target != null) {
+                selected = AdminActions.TABS.indexOf(target).coerceAtLeast(0)
+                scroll = 0
+                click(TAB_PITCH)
+            } else {
+                run(action.command, action.title, action.closes)
+            }
+        }
     }
 
     private fun players(
@@ -304,7 +313,7 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         private const val FOOTER_HEIGHT = 20
         private const val SIDEBAR_WIDTH = 96
         private const val PAD = 12
-        private const val TAB_HEIGHT = 20
+        private const val TAB_HEIGHT = 18
         private const val TILE_HEIGHT = 30
         private const val TILE_GAP = 6
         private const val ROW_HEIGHT = 20
