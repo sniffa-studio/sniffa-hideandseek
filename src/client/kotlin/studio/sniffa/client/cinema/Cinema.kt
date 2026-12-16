@@ -125,6 +125,7 @@ object Cinema {
         ClientPlayNetworking.registerGlobalReceiver(MomentPayload.TYPE) { payload, _ -> moment(payload) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> film = null }
         Stage.install()
+        IntroMusic.install()
     }
 
     private fun ceremony(payload: CeremonyPayload) {
@@ -278,6 +279,7 @@ object Cinema {
         val length = payload.lengthTicks * TICK_MILLIS
         film = Film(System.currentTimeMillis(), listOf(Key(0L, null), Key(length, null)), emptyList(), "", length, false, 0f,
             cardMillis = length, blur = false)
+        IntroMusic.play()
     }
 
     private fun moment(payload: MomentPayload) {
