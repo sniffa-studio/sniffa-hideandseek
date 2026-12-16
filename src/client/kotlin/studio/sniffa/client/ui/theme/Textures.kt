@@ -11,6 +11,10 @@ object Textures {
 
     val MARGUHL: Identifier = Hideandseek.id("textures/ui/marguhl.png")
 
+    val POINT: Identifier = Hideandseek.id("hud/star")
+
+    const val POINT_SIZE = 9
+
     const val MARGUHL_SOURCE_SIZE = 256
 
     const val MARK_SOURCE_WIDTH = 256

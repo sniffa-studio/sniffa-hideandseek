@@ -1,22 +1,30 @@
 package studio.sniffa.client.prop
 
-import software.bernie.geckolib.animatable.GeoAnimatable
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache
-import software.bernie.geckolib.animatable.manager.AnimatableManager
-import software.bernie.geckolib.animation.AnimationController
-import software.bernie.geckolib.animation.RawAnimation
-import software.bernie.geckolib.animation.state.AnimationTest
-import software.bernie.geckolib.util.GeckoLibUtil
+import com.geckolib.animatable.GeoAnimatable
+import com.geckolib.animatable.instance.AnimatableInstanceCache
+import com.geckolib.animatable.manager.AnimatableManager
+import com.geckolib.animation.AnimationController
+import com.geckolib.animation.RawAnimation
+import com.geckolib.animation.state.AnimationTest
+import com.geckolib.util.GeckoLibUtil
 import studio.sniffa.prop.PropKind
 
 class Prop(
     val kind: PropKind,
-    val x: Double,
-    val y: Double,
-    val z: Double,
-    val yaw: Float,
-    private val seconds: Int,
+    var x: Double,
+    var y: Double,
+    var z: Double,
+    var yaw: Float,
+    seconds: Double,
 ) : GeoAnimatable {
+
+    private var lifetime: Double = seconds
+
+    var placed = false
+
+    var lastFrameNanos = 0L
+
+    var lastSparkleNanos = 0L
 
     private val placedAt = System.currentTimeMillis()
 
@@ -24,10 +32,17 @@ class Prop(
 
     val age: Double get() = (System.currentTimeMillis() - placedAt) / 1000.0
 
-    fun alive(): Boolean = age < seconds
+    fun alive(): Boolean = age < lifetime
+
+    fun endSoon() {
+        lifetime = minOf(lifetime, age + PropKind.RETRACT_SECONDS)
+    }
 
     private val retracting: Boolean
-        get() = kind.retractAnimation != null && age >= seconds - PropKind.RETRACT_SECONDS
+        get() = kind.retractAnimation != null && age >= lifetime - PropKind.RETRACT_SECONDS
+
+    private val restless: Boolean
+        get() = kind.restlessAnimation != null && age >= lifetime - PropKind.RETRACT_SECONDS - PropKind.RESTLESS_SECONDS
 
     override fun registerControllers(controllers: AnimatableManager.ControllerRegistrar) {
         val opening = RawAnimation.begin()
@@ -36,9 +51,17 @@ class Prop(
 
         val closing = kind.retractAnimation?.let { RawAnimation.begin().thenPlayAndHold(it) }
 
+        val shaking = kind.restlessAnimation?.let { RawAnimation.begin().thenLoop(it) }
+
         controllers.add(
             AnimationController<Prop>(CONTROLLER) { test: AnimationTest<Prop> ->
-                test.setAndContinue(if (retracting && closing != null) closing else opening)
+                test.setAndContinue(
+                    when {
+                        retracting && closing != null -> closing
+                        restless && shaking != null -> shaking
+                        else -> opening
+                    }
+                )
             }
         )
     }

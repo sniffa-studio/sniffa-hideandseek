@@ -5,14 +5,18 @@
 
   "key.category.hideandseek.main": "Hide & Seek",
   "key.hideandseek.open_shop": "Fähigkeiten-Rad öffnen",
+  "key.hideandseek.open_admin": "Admin-Menü öffnen",
   "key.hideandseek.open_watch": "Teleporter öffnen (Regie)",
+  "key.hideandseek.winter_fx": "Nebel und Leuchten (aus/niedrig/hoch)",
 
   "subtitles.hideandseek.round_opens": "Die Runde beginnt",
   "subtitles.hideandseek.hunt_begins": "Die Jagd beginnt",
   "subtitles.hideandseek.seeker_wins": "Alle gefunden",
   "subtitles.hideandseek.hiders_win": "Runde vorbei",
   "subtitles.hideandseek.caught": "Gefunden",
-  "subtitles.hideandseek.spotted": "Ein Radar hat dich erfasst",
-  "subtitles.hideandseek.radar_ping": "Radar sendet",
-  "subtitles.hideandseek.jam": "Störsender"
+  "subtitles.hideandseek.spotted": "Rudolph hat dich gewittert",
+  "subtitles.hideandseek.radar_ping": "Spürnase schnuppert",
+  "subtitles.hideandseek.jam": "Geschenkpapier raschelt",
+  "subtitles.hideandseek.snowman_alarm": "Schneemann schlägt Alarm",
+  "subtitles.hideandseek.zone_wind": "Schneesturm heult"
 }

@@ -3,8 +3,8 @@ package studio.sniffa.client.map
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
-import studio.sniffa.net.payload.MapMetaPayload
-import studio.sniffa.net.payload.MapNeedPayload
+import studio.sniffa.net.payload.map.MapMetaPayload
+import studio.sniffa.net.payload.map.MapNeedPayload
 import java.util.zip.Inflater
 
 object MapState {
@@ -109,7 +109,7 @@ object MapState {
         val minecraft = Minecraft.getInstance()
         minecraft.execute {
             if (minecraft.level != null) {
-                minecraft.setScreen(MapScreen(ready, zoneRadius))
+                minecraft.gui.setScreen(MapScreen(ready, zoneRadius))
             }
         }
     }

@@ -1,34 +1,39 @@
 package studio.sniffa.client.ui.hud
 
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
-import studio.sniffa.client.input.Keybindings
+import net.minecraft.resources.Identifier
+import studio.sniffa.Hideandseek
+import studio.sniffa.client.setup.Keybindings
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.theme.Palette
 import kotlin.math.sin
 
 object RoleHud {
 
-    private const val MARGIN = 8
-    private const val PADDING = 9
-    private const val ACCENT = 2
-    private const val MIN_WIDTH = 156
-    private const val HEADER = 11
-    private const val CHIP_PADDING = 4
+    private val GIFT: Identifier = Hideandseek.id("hud/gift")
+    private val HAT: Identifier = Hideandseek.id("hud/hat")
+    private val STAR: Identifier = Hideandseek.id("hud/star")
+
+    private const val ICON = 9
+
+    private const val MARGIN = 6
     private const val LETTER_GAP = 1
     private const val CLOCK_SCALE = 2f
     private const val CLOCK_HEIGHT = 16
-    private const val BAR_HEIGHT = 3
-    private const val BAR_STEP = 3
-    private const val PIP = 5
-    private const val PIP_GAP = 4
-    private const val STATS_GAP = 10
-    private const val HINT_GAP = 5
-    private const val KEY_PADDING = 4
-    private const val SHADOW = 2
+    private const val LINE_WIDTH = 72
+    private const val LINE_HEIGHT = 1
+    private const val SIDE_GAP = 14
+    private const val SLIDE_OFFSET = 24
+    private const val ICON_GAP = 3
+    private const val BOSS_GAP = 4
+    private const val QUEST_GAP = 5
+    private const val HOTBAR_HALF = 91
+    private const val ABOVE_HOTBAR = 62
 
     private const val SLIDE_MILLIS = 380f
     private const val POP_MILLIS = 450f
@@ -36,26 +41,11 @@ object RoleHud {
     private const val FLASH_MILLIS = 1_200L
     private const val TICK_MILLIS = 650f
     private const val READY_MILLIS = 2_400f
-    private const val SHIMMER_MILLIS = 2_200.0
     private const val FINAL_SECONDS = 10
 
-    private const val PANEL_TOP = 0xDC161C1A.toInt()
-    private const val PANEL_BOTTOM = 0xDC080C0A.toInt()
-    private const val SHADOW_COLOUR = 0x50000000
-    private const val HIGHLIGHT = 0x1CFFFFFF
-    private const val CHIP_TEXT = 0xFF0B100D.toInt()
-    private const val TRACK = 0x22FFFFFF
-    private const val HEAD = 0xFFFFFFFF.toInt()
-    private const val HEAD_GLOW = 0x55FFFFFF
-    private const val GLOW_ALPHA = 0x38
-    private const val KEY_FACE = 0xE6202624.toInt()
-    private const val KEY_EDGE = 0x66FFFFFF
-    private const val POINTS_FROM = 0xFF4EC471.toInt()
-    private const val POINTS_TO = 0xFFA9F2C4.toInt()
-    private const val POINTS_LABEL = " ᴘᴋᴛ"
-
-    private const val HIDERS = "ᴠᴇʀꜱᴛᴇᴄᴋᴛ"
-    private const val SEEKERS = "ꜱᴜᴄʜᴇʀ"
+    private const val TITLE = 0xFFEAF4FF.toInt()
+    private const val TRACK = 0x30FFFFFF
+    private const val GOLD = 0xFFF2C65A.toInt()
 
     private data class Look(val title: String, val colour: Int, val key: Component?, val action: String, val ready: Boolean)
 
@@ -68,22 +58,30 @@ object RoleHud {
     private var secondChangedAt = 0L
     private var wasReady = false
     private var readySince = 0L
+    private var bossBelow = 0
+    private var lastPoints: Int? = null
+    private var pointsChangedAt = 0L
 
     fun install() {
-        HudRenderCallback.EVENT.register { graphics, _ ->
+        HudElementRegistry.addLast(Hideandseek.id("role_hud")) { graphics, _ ->
             val minecraft = Minecraft.getInstance()
 
-            if (minecraft.options.hideGui || minecraft.debugOverlay.showDebugScreen()) return@register
+            if (minecraft.gui.hud.isHidden || minecraft.debugOverlay.showDebugScreen()) return@addLast
             if (!RoundState.running) {
                 lastRemaining = -1
                 runningSince = 0L
                 wasReady = false
-                return@register
+                lastPoints = null
+                val quest = QuestLine.draw(graphics, minecraft.font, graphics.guiWidth() / 2, MARGIN)
+                bossBelow = if (quest > 0) MARGIN + quest + BOSS_GAP else 0
+                return@addLast
             }
 
             draw(graphics, minecraft.font, look())
         }
     }
+
+    fun bossOffset(): Int = bossBelow
 
     private fun look(): Look {
         val hiding = RoundState.phase == RoundState.Phase.HIDING
@@ -109,22 +107,16 @@ object RoleHud {
         RoundState.Clock.PAUSED -> "ᴘᴀᴜꜱᴇ" to Palette.WARNING
     }
 
-    private fun clockLabel(): String = when (RoundState.clock) {
-        RoundState.Clock.HUNT -> "seit"
-        RoundState.Clock.PAUSED -> "Sucher weg"
-        RoundState.Clock.HIDING -> "noch"
-    }
-
     private fun finalCountdown(): Boolean =
         RoundState.clock == RoundState.Clock.HIDING && RoundState.clockSeconds <= FINAL_SECONDS
 
     private fun clockColour(): Int = when {
         RoundState.clock == RoundState.Clock.PAUSED -> Palette.WARNING
         finalCountdown() -> Palette.ERROR
-        else -> Palette.TEXT
+        else -> TITLE
     }
 
-    private fun draw(graphics: GuiGraphics, font: Font, look: Look) {
+    private fun draw(graphics: GuiGraphicsExtractor, font: Font, look: Look) {
         val now = System.currentTimeMillis()
         if (runningSince == 0L) runningSince = now
 
@@ -134,6 +126,12 @@ object RoleHud {
         }
         lastRemaining = remaining
 
+        val points = RoundState.points
+        if (lastPoints != null && points != lastPoints) {
+            pointsChangedAt = now
+        }
+        lastPoints = points
+
         if (RoundState.clockSeconds != lastSecond) {
             lastSecond = RoundState.clockSeconds
             secondChangedAt = now
@@ -142,174 +140,134 @@ object RoleHud {
         if (look.ready && !wasReady) readySince = now
         wasReady = look.ready
 
-        val (phase, phaseColour) = phaseLabel()
-        val chipWidth = spacedWidth(font, phase) + 2 * CHIP_PADDING
-
-        val pointsWidth = RoundState.points?.let { STATS_GAP + font.width(it.toString()) + font.width(POINTS_LABEL) } ?: 0
-        val statsWidth = statWidth(font, remaining.toString(), HIDERS) + STATS_GAP +
-            statWidth(font, RoundState.seekers.toString(), SEEKERS) + pointsWidth
-        val width = maxOf(
-            MIN_WIDTH,
-            PADDING * 2 + ACCENT + spacedWidth(font, look.title) + 12 + chipWidth,
-            PADDING * 2 + ACCENT + statsWidth,
-        )
-        val height = PADDING + HEADER + 7 + CLOCK_HEIGHT + 7 + BAR_HEIGHT + 7 + font.lineHeight + PADDING - 1
-
-        val slide = ease(((now - runningSince) / SLIDE_MILLIS).coerceIn(0f, 1f))
-        val left = MARGIN - ((width + MARGIN) * (1f - slide)).toInt()
-        val top = MARGIN
-        val right = left + width
-        val textLeft = left + ACCENT + PADDING
-        val textRight = right - PADDING
-
-        rounded(graphics, left + SHADOW, top + SHADOW, right + SHADOW, top + height + SHADOW, SHADOW_COLOUR)
-        panel(graphics, left, top, right, top + height)
-        graphics.fill(left, top + 1, left + ACCENT, top + height - 1, look.colour)
-        graphics.fill(left + ACCENT + 1, top, right - 1, top + 1, HIGHLIGHT)
-
-        var row = top + PADDING
-
-        spaced(graphics, font, look.title, textLeft, row + 1, look.colour)
-        val chipLeft = textRight - chipWidth
-        rounded(graphics, chipLeft, row - 1, textRight, row + HEADER - 1, phaseColour)
-        spaced(graphics, font, phase, chipLeft + CHIP_PADDING, row + 1, CHIP_TEXT, shadow = false)
-        row += HEADER + 7
+        val fade = ease(((now - runningSince) / SLIDE_MILLIS).coerceIn(0f, 1f))
+        val slide = ((1f - fade) * SLIDE_OFFSET).toInt()
+        val centre = graphics.guiWidth() / 2
+        var row = MARGIN - slide
 
         val tick = if (finalCountdown()) 1f - ((now - secondChangedAt) / TICK_MILLIS).coerceIn(0f, 1f) else 0f
         val clock = clock(RoundState.clockSeconds)
-        val colour = clockColour()
+        val baseWidth = font.width(clock) * CLOCK_SCALE
         val clockScale = CLOCK_SCALE * (1f + 0.12f * ease(tick))
-        val lift = (CLOCK_HEIGHT * (clockScale / CLOCK_SCALE - 1f) / 2f)
+        val clockWidth = font.width(clock) * clockScale
         graphics.pose().pushMatrix()
-        graphics.pose().translate(textLeft.toFloat(), row - lift)
+        graphics.pose().translate(centre - clockWidth / 2f, row.toFloat() - CLOCK_HEIGHT * (clockScale / CLOCK_SCALE - 1f) / 2f)
         graphics.pose().scale(clockScale, clockScale)
-        val glow = withAlpha(colour, (GLOW_ALPHA * (1f + 2f * tick)).toInt().coerceAtMost(0xFF))
-        for ((dx, dy) in GLOW_OFFSETS) {
-            graphics.drawString(font, clock, dx, dy, glow, false)
-        }
-        graphics.drawString(font, clock, 0, 0, colour, true)
+        graphics.text(font, clock, 0, 0, clockColour(), true)
         graphics.pose().popMatrix()
 
-        val label = clockLabel()
-        graphics.drawString(font, label, textRight - font.width(label), row + CLOCK_HEIGHT - font.lineHeight, Palette.MUTED, true)
-        row += CLOCK_HEIGHT + 7
+        val statRow = row + (CLOCK_HEIGHT - ICON) / 2
+        val hiders = remaining.toString()
+        stat(graphics, font, (centre - baseWidth / 2f).toInt() - SIDE_GAP - statWidth(font, hiders), statRow, GIFT, hiders, now)
+        stat(graphics, font, (centre + baseWidth / 2f).toInt() + SIDE_GAP, statRow, HAT, RoundState.seekers.toString(), null)
+        row += CLOCK_HEIGHT + 2
 
-        bar(graphics, textLeft, row, textRight, smoothed(now), phaseColour)
-        row += BAR_HEIGHT + 7
+        val (phase, phaseColour) = phaseLabel()
+        val separator = " · "
+        val headWidth = spacedWidth(font, look.title) + font.width(separator) + spacedWidth(font, phase)
+        var x = centre - headWidth / 2
+        x = spaced(graphics, font, look.title, x, row, look.colour)
+        graphics.text(font, separator, x, row, Palette.MUTED, true)
+        x += font.width(separator)
+        spaced(graphics, font, phase, x, row, phaseColour)
+        row += font.lineHeight + 2
 
-        var x = textLeft
-        x = stat(graphics, font, x, row, Palette.BRAND, remaining.toString(), HIDERS, now)
-        x += STATS_GAP
-        stat(graphics, font, x, row, Palette.ERROR, RoundState.seekers.toString(), SEEKERS, null)
+        line(graphics, centre - LINE_WIDTH / 2, row, centre + LINE_WIDTH / 2, smoothed(now))
+        row += LINE_HEIGHT
 
-        RoundState.points?.let {
-            val points = it.toString()
-            val pointsLeft = textRight - font.width(POINTS_LABEL) - font.width(points)
-            shimmer(graphics, font, points, pointsLeft, row, now)
-            graphics.drawString(font, POINTS_LABEL, textRight - font.width(POINTS_LABEL), row, Palette.MUTED, true)
-        }
+        val quest = QuestLine.draw(graphics, font, centre, row + QUEST_GAP)
+        if (quest > 0) row += QUEST_GAP + quest
 
-        look.key?.let { key -> hint(graphics, font, key, look, left, top + height + HINT_GAP, now) }
+        bossBelow = (row + BOSS_GAP).coerceAtLeast(0)
+
+        corner(graphics, font, look, points, now)
     }
 
-    private fun stat(graphics: GuiGraphics, font: Font, atX: Int, row: Int, colour: Int, count: String, label: String, now: Long?): Int {
-        var x = atX
-        val pipTop = row + (font.lineHeight - PIP) / 2 - 1
-        rounded(graphics, x, pipTop, x + PIP, pipTop + PIP, colour)
-        x += PIP + PIP_GAP
+    private fun corner(graphics: GuiGraphicsExtractor, font: Font, look: Look, points: Int?, now: Long) {
+        val key = look.key
+        val pointsText = points?.toString()
+        if (key == null && pointsText == null) return
+
+        val keyText = key?.let { "[" + it.string + "]" }
+        val hintWidth = keyText?.let { font.width(look.action) + 4 + font.width(it) } ?: 0
+        val pointsWidth = pointsText?.let { ICON + ICON_GAP + font.width(it) } ?: 0
+        val width = maxOf(hintWidth, pointsWidth)
+        val lines = (if (keyText != null) 1 else 0) + (if (pointsText != null) 1 else 0)
+        val height = lines * (font.lineHeight + 3) - 3
+
+        val right = graphics.guiWidth() - MARGIN
+        val overHotbar = right - width < graphics.guiWidth() / 2 + HOTBAR_HALF + 4
+        var row = graphics.guiHeight() - (if (overHotbar) ABOVE_HOTBAR else MARGIN) - height
+
+        if (keyText != null) {
+            hint(graphics, font, keyText, look, right, row, now)
+            row += font.lineHeight + 3
+        }
+        if (pointsText != null) {
+            val since = (now - pointsChangedAt).toFloat()
+            val pop = 1f - (since / POP_MILLIS).coerceIn(0f, 1f)
+            val scale = 1f + POP_SCALE * ease(pop)
+            val textWidth = font.width(pointsText)
+            val textX = right - textWidth
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, STAR, textX - ICON_GAP - ICON, row - 1, ICON, ICON)
+            graphics.pose().pushMatrix()
+            graphics.pose().translate(textX + textWidth / 2f, row + font.lineHeight / 2f)
+            graphics.pose().scale(scale, scale)
+            graphics.text(font, pointsText, -textWidth / 2, -font.lineHeight / 2, GOLD, true)
+            graphics.pose().popMatrix()
+        }
+    }
+
+    private fun stat(graphics: GuiGraphicsExtractor, font: Font, atX: Int, row: Int, icon: Identifier, count: String, now: Long?): Int {
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, icon, atX, row, ICON, ICON)
+        val x = atX + ICON + ICON_GAP
 
         val since = now?.let { (it - remainingChangedAt).toFloat() } ?: Float.MAX_VALUE
         val pop = 1f - (since / POP_MILLIS).coerceIn(0f, 1f)
         val scale = 1f + POP_SCALE * ease(pop)
-        val countColour = if (now != null && since < FLASH_MILLIS) blend(Palette.ERROR, Palette.TEXT, since / FLASH_MILLIS) else Palette.TEXT
+        val colour = if (now != null && since < FLASH_MILLIS) blend(Palette.ERROR, TITLE, since / FLASH_MILLIS) else TITLE
         val countWidth = font.width(count)
 
         graphics.pose().pushMatrix()
-        graphics.pose().translate(x + countWidth / 2f, row + font.lineHeight / 2f)
+        graphics.pose().translate(x + countWidth / 2f, row + 1 + font.lineHeight / 2f)
         graphics.pose().scale(scale, scale)
-        graphics.drawString(font, count, -countWidth / 2, -font.lineHeight / 2, countColour, true)
+        graphics.text(font, count, -countWidth / 2, -font.lineHeight / 2, colour, true)
         graphics.pose().popMatrix()
-        x += countWidth + 3
-
-        graphics.drawString(font, label, x, row, Palette.MUTED, true)
-        return x + font.width(label)
+        return x + countWidth
     }
 
-    private fun statWidth(font: Font, count: String, label: String): Int =
-        PIP + PIP_GAP + font.width(count) + 3 + font.width(label)
+    private fun statWidth(font: Font, count: String): Int = ICON + ICON_GAP + font.width(count)
 
-    private fun bar(graphics: GuiGraphics, from: Int, row: Int, to: Int, progress: Float, colour: Int) {
-        rounded(graphics, from, row, to, row + BAR_HEIGHT, TRACK)
-        val filled = from + ((to - from) * progress).toInt()
-        if (filled <= from) return
-
-        var x = from
-        while (x < filled) {
-            val next = minOf(filled, x + BAR_STEP)
-            val towardsHead = (x - from).toFloat() / (filled - from).coerceAtLeast(1)
-            graphics.fill(x, row, next, row + BAR_HEIGHT, blend(withAlpha(colour, 0x99), colour, towardsHead))
-            x = next
-        }
-        graphics.fill(filled - 2, row - 1, filled + 2, row + BAR_HEIGHT + 1, HEAD_GLOW)
-        graphics.fill(filled - 1, row - 1, filled, row + BAR_HEIGHT + 1, HEAD)
+    private fun line(graphics: GuiGraphicsExtractor, from: Int, row: Int, to: Int, progress: Float) {
+        graphics.fill(from, row, to, row + LINE_HEIGHT, TRACK)
+        val filled = to - ((to - from) * progress).toInt()
+        if (filled < to) graphics.fill(filled, row, to, row + LINE_HEIGHT, TITLE)
     }
 
-    private fun hint(graphics: GuiGraphics, font: Font, key: Component, look: Look, left: Int, top: Int, now: Long) {
-        val keyWidth = font.width(key) + 2 * KEY_PADDING
-        val keyBottom = top + font.lineHeight + 3
-
+    private fun hint(graphics: GuiGraphicsExtractor, font: Font, keyText: String, look: Look, right: Int, top: Int, now: Long) {
         val fresh = 1f - ((now - readySince) / READY_MILLIS).coerceIn(0f, 1f)
-        if (look.ready && fresh > 0f) {
-            val beat = 0.5f + 0.5f * sin(now / 120.0).toFloat()
-            rounded(graphics, left - 2, top - 3, left + keyWidth + 2, keyBottom + 2, withAlpha(look.colour, (0x90 * fresh * beat).toInt()))
+        val keyColour = when {
+            look.ready && fresh > 0f -> blend(TITLE, GOLD, (0.5f + 0.5f * sin(now / 120.0).toFloat()) * fresh)
+            look.ready -> TITLE
+            else -> Palette.MUTED
         }
-
-        rounded(graphics, left, top - 1, left + keyWidth, keyBottom, KEY_FACE)
-        graphics.fill(left + 1, keyBottom - 1, left + keyWidth - 1, keyBottom, if (look.ready) look.colour else KEY_EDGE)
-        graphics.drawString(font, key, left + KEY_PADDING, top + 1, Palette.TEXT, false)
-        graphics.drawString(
-            font, look.action, left + keyWidth + 5, top + 1,
-            if (look.ready) Palette.TEXT else Palette.MUTED, true,
-        )
-    }
-
-    private fun panel(graphics: GuiGraphics, left: Int, top: Int, right: Int, bottom: Int) {
-        graphics.fillGradient(left + 1, top, right - 1, bottom, PANEL_TOP, PANEL_BOTTOM)
-        graphics.fillGradient(left, top + 1, left + 1, bottom - 1, PANEL_TOP, PANEL_BOTTOM)
-        graphics.fillGradient(right - 1, top + 1, right, bottom - 1, PANEL_TOP, PANEL_BOTTOM)
-    }
-
-    private fun rounded(graphics: GuiGraphics, left: Int, top: Int, right: Int, bottom: Int, colour: Int) {
-        graphics.fill(left + 1, top, right - 1, bottom, colour)
-        graphics.fill(left, top + 1, left + 1, bottom - 1, colour)
-        graphics.fill(right - 1, top + 1, right, bottom - 1, colour)
+        val keyWidth = font.width(keyText)
+        graphics.text(font, keyText, right - keyWidth, top, keyColour, true)
+        graphics.text(font, look.action, right - keyWidth - 4 - font.width(look.action), top, Palette.MUTED, true)
     }
 
     private fun spacedWidth(font: Font, text: String): Int =
         text.sumOf { font.width(it.toString()) } + LETTER_GAP * (text.length - 1).coerceAtLeast(0)
 
-    private fun spaced(graphics: GuiGraphics, font: Font, text: String, atX: Int, atY: Int, colour: Int, shadow: Boolean = true) {
+    private fun spaced(graphics: GuiGraphicsExtractor, font: Font, text: String, atX: Int, atY: Int, colour: Int, shadow: Boolean = true): Int {
         var x = atX
         for (character in text) {
             val piece = character.toString()
-            graphics.drawString(font, piece, x, atY, colour, shadow)
+            graphics.text(font, piece, x, atY, colour, shadow)
             x += font.width(piece) + LETTER_GAP
         }
+        return x - LETTER_GAP
     }
-
-    private fun shimmer(graphics: GuiGraphics, font: Font, text: String, atX: Int, atY: Int, now: Long) {
-        var x = atX
-        val sweep = ((now % SHIMMER_MILLIS.toLong()) / SHIMMER_MILLIS).toFloat() * (text.length + 4) - 2f
-        text.forEachIndexed { index, character ->
-            val piece = character.toString()
-            val shine = (1f - kotlin.math.abs(index - sweep) / 2f).coerceIn(0f, 1f)
-            val base = blend(POINTS_FROM, POINTS_TO, index.toFloat() / (text.length - 1).coerceAtLeast(1))
-            graphics.drawString(font, piece, x, atY, blend(base, HEAD, shine * 0.6f), true)
-            x += font.width(piece)
-        }
-    }
-
-    private fun withAlpha(colour: Int, alpha: Int): Int = (alpha.coerceIn(0, 255) shl 24) or (colour and 0xFFFFFF)
 
     private fun smoothed(now: Long): Float {
         val target = RoundState.progress
@@ -336,6 +294,4 @@ object RoleHud {
         }
         return result
     }
-
-    private val GLOW_OFFSETS = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
 }

@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.fabricmc.fabric.api.event.Event
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.Identifier
 import studio.sniffa.Hideandseek
-import studio.sniffa.client.Settings
 import studio.sniffa.client.ui.theme.Textures
 
 object TitleScreenSkin {
@@ -42,35 +41,25 @@ object TitleScreenSkin {
     private const val LOCKUP_GAP = 4
     private const val MARGIN = 8
 
-    private const val STATUS_GAP = 10
 
     private val AFTER_OTHER_MODS = Hideandseek.id("after_other_mods")
 
-    private var statusY = 0
 
     fun install() {
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER_OTHER_MODS)
         ScreenEvents.AFTER_INIT.register(AFTER_OTHER_MODS) { _, screen, _, _ ->
             if (screen !is TitleScreen) return@register
             rebuild(screen)
-            if (Settings.pingEventServer) EventStatus.refresh(EVENT_ADDRESS)
 
-            ScreenEvents.afterRender(screen).register { _, graphics, _, _, _ ->
-                EventStatus.tick()
-                status(graphics, screen)
+            ScreenEvents.afterExtract(screen).register { _, graphics, _, _, _ ->
+                WinterScene.front(graphics, screen.width, screen.height, Screens.getWidgets(screen))
                 sign(graphics)
             }
-            ScreenEvents.remove(screen).register { EventStatus.stop() }
         }
     }
 
-    private fun status(graphics: GuiGraphics, screen: TitleScreen) {
-        val line = EventStatus.line() ?: return
-        graphics.drawCenteredString(screen.font, line, screen.width / 2, statusY, -1)
-    }
-
     private fun rebuild(screen: TitleScreen) {
-        val buttons = Screens.getButtons(screen)
+        val buttons = Screens.getWidgets(screen)
 
         val anchorX = screen.width / 2 - FULL_WIDTH / 2
         val anchorY = screen.height / 4 + 48
@@ -113,10 +102,9 @@ object TitleScreenSkin {
             }
             pinReplays()
             ScreenEvents.afterTick(screen).register { pinReplays() }
-            ScreenEvents.beforeRender(screen).register { _, _, _, _, _ -> pinReplays() }
+            ScreenEvents.beforeExtract(screen).register { _, _, _, _, _ -> pinReplays() }
         }
 
-        statusY = anchorY + 2 * ROW_HEIGHT + ROW_GAP + STATUS_GAP
     }
 
     private fun connect(screen: Screen) {
@@ -146,11 +134,11 @@ object TitleScreenSkin {
     private fun keyOf(widget: AbstractWidget): String? =
         (widget.message.contents as? TranslatableContents)?.key
 
-    private fun sign(graphics: GuiGraphics) {
+    private fun sign(graphics: GuiGraphicsExtractor) {
         val markWidth = widthFor(Textures.MARK_SOURCE_WIDTH, Textures.MARK_SOURCE_HEIGHT)
         val wordWidth = widthFor(Textures.WORDMARK_SOURCE_WIDTH, Textures.WORDMARK_SOURCE_HEIGHT)
 
-        val y = graphics.guiHeight() - LOCKUP_HEIGHT - MARGIN
+        val y = graphics.guiHeight() - LOCKUP_HEIGHT - MARGIN - WinterScene.SIGN_LIFT
         val left = graphics.guiWidth() - MARGIN - wordWidth - LOCKUP_GAP - markWidth
 
         draw(graphics, Textures.SNIFFA, left, y, markWidth,
@@ -164,7 +152,7 @@ object TitleScreenSkin {
         (LOCKUP_HEIGHT * sourceWidth + sourceHeight / 2) / sourceHeight
 
     private fun draw(
-        graphics: GuiGraphics,
+        graphics: GuiGraphicsExtractor,
         texture: Identifier,
         x: Int,
         y: Int,

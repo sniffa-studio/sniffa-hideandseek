@@ -1,15 +1,15 @@
 package studio.sniffa.client.net
 
-import net.fabricmc.fabric.api.client.networking.v1.C2SPlayChannelEvents
+import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
 import studio.sniffa.Hideandseek
-import studio.sniffa.client.compat.ShaderGuard
-import studio.sniffa.net.payload.HandshakePayload
-import studio.sniffa.net.payload.ModsPayload
+import studio.sniffa.client.setup.ShaderGuard
+import studio.sniffa.net.payload.session.HandshakePayload
+import studio.sniffa.net.payload.session.ModsPayload
 import studio.sniffa.protocol.Protocol
 
 object Handshake {
@@ -39,7 +39,7 @@ object Handshake {
             state = State.DISCONNECTED
         }
 
-        C2SPlayChannelEvents.REGISTER.register { _, _, _, channels ->
+        ServerboundPlayChannelEvents.REGISTER.register { _, _, _, channels: List<net.minecraft.resources.Identifier> ->
             if (channels.contains(HandshakePayload.ID)) sendIfPossible()
         }
     }

@@ -2,7 +2,7 @@ package studio.sniffa.client.state
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import studio.sniffa.ability.Ability
-import studio.sniffa.net.payload.PurchaseRequestPayload
+import studio.sniffa.net.payload.shop.PurchaseRequestPayload
 
 object ShopSession {
 

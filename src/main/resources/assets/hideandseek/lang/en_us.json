@@ -5,7 +5,9 @@
 
   "key.category.hideandseek.main": "Hide & Seek",
   "key.hideandseek.open_shop": "Open ability wheel",
+  "key.hideandseek.open_admin": "Open admin menu",
   "key.hideandseek.open_watch": "Open teleporter (staff)",
+  "key.hideandseek.winter_fx": "Fog and glow (off/low/high)",
 
   "subtitles.hideandseek.round_opens": "The round begins",
   "subtitles.hideandseek.hunt_begins": "The hunt begins",
@@ -14,5 +16,7 @@
   "subtitles.hideandseek.caught": "Found",
   "subtitles.hideandseek.spotted": "A radar swept you",
   "subtitles.hideandseek.radar_ping": "Radar sweeping",
-  "subtitles.hideandseek.jam": "Jammer"
+  "subtitles.hideandseek.jam": "Jammer",
+  "subtitles.hideandseek.snowman_alarm": "Snowman raises the alarm",
+  "subtitles.hideandseek.zone_wind": "Blizzard howls"
 }

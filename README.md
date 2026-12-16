@@ -5,7 +5,7 @@ Die Event-Mod für **Marguhls Hide & Seek**, gemacht von **jakubxyz** für [Snif
 Ohne diese Mod kommst du nicht auf den Event-Server. Sie zeigt dir alles, was du im Event brauchst: das
 Fähigkeiten-Rad, Radar und Karte, die Border, deine Rolle und den Stand der Runde.
 
-Minecraft Java 1.21.11 mit Fabric.
+Minecraft Java 26.2 mit Fabric.
 
 ## Installieren
 
@@ -14,7 +14,7 @@ NoRiskClient oder die Modrinth App. Da ist alles drin: die Mod, Simple Voice Cha
 
 **Von Hand:**
 
-1. Installiere den [Fabric Loader](https://fabricmc.net/use/installer/) für Minecraft 1.21.11.
+1. Installiere den [Fabric Loader](https://fabricmc.net/use/installer/) für Minecraft 26.2.
 2. Lade `marguhl-hideandseek-<version>.jar` unter [Releases](https://github.com/sniffa-studio/sniffa-hideandseek/releases)
    herunter und leg die Datei in deinen `mods`-Ordner. Mehr brauchst du nicht.
 3. Starte Minecraft und tritt dem Event über den Titelbildschirm bei.
@@ -51,7 +51,7 @@ Ja. Der komplette Quellcode liegt hier offen, jeder kann nachlesen, was die Mod 
 - Version 1.0.6 bei VirusTotal: [0 von 58 Virenscannern schlagen an](https://www.virustotal.com/gui/file/16cd36f361498668251b0230107516573f2a1a6326e80cad415e54ed84bcbb44).
 - Manche Virenscanner schlagen bei `.jar`-Dateien grundlos an. Wenn du unsicher bist, lad die Datei selbst bei
   [VirusTotal](https://www.virustotal.com) hoch.
-- Du kannst die Mod auch selbst aus diesem Code bauen: `./gradlew build` (Java 21).
+- Du kannst die Mod auch selbst aus diesem Code bauen: `./gradlew build` (Java 25).
 
 ## Für das Team
 
