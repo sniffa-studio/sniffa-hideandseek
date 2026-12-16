@@ -28,7 +28,7 @@ object SeekerFrame {
     private const val HALF = 1.52f
     private const val BELOW = -0.01f
     private const val ABOVE = 0.34f
-    private const val BOOT_BEFORE_MILLIS = 1800L
+    private const val BOOT_BEFORE_MILLIS = 750L
     private const val BOOT_MILLIS = 700L
     private const val PULSE_MILLIS = 900L
     private const val FADE_MILLIS = 450L

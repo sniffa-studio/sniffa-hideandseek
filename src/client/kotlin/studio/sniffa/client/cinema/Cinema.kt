@@ -274,7 +274,7 @@ object Cinema {
         film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, keys.last().at, true, BAR_SHARE, blur = false, flashAt = reveal)
         Stage.begin(listOf(spot), listOf(payload.yaw), longArrayOf(reveal), keys.last().at, spot, facing, -1L,
             gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS, sweep = false, confetti = false)
-        IntroMusic.land(reveal)
+        IntroMusic.land(reveal, keys.last().at)
         SeekerFrame.begin(spot, reveal, keys.last().at)
     }
 

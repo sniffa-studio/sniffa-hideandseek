@@ -19,6 +19,7 @@ object IntroMusic {
     private const val DUCKED = 0.3f
     private const val RISER_TICKS = 12
     private const val THUNDER_QUIET_MILLIS = 4000L
+    private const val OUTRO_TICKS = 24
 
     private const val G = 13
     private const val A = 15
@@ -97,6 +98,7 @@ object IntroMusic {
     private var playing = -1
     private var next = 0
     private var landing = -1
+    private var ending = -1
     private var nextHit = Int.MAX_VALUE
     private var quietUntil = 0L
     private var ownImpact = false
@@ -110,11 +112,13 @@ object IntroMusic {
         playing = 0
         next = 0
         landing = -1
+        ending = -1
         nextHit = Int.MAX_VALUE
     }
 
-    fun land(inMillis: Long) {
+    fun land(inMillis: Long, endsInMillis: Long) {
         landing = clock + (inMillis / TICK_MILLIS).toInt().coerceAtLeast(RISER_TICKS)
+        ending = clock + (endsInMillis / TICK_MILLIS).toInt()
         nextHit = 0
         quietUntil = System.currentTimeMillis() + inMillis + THUNDER_QUIET_MILLIS
     }
@@ -125,6 +129,7 @@ object IntroMusic {
     private fun stop() {
         playing = -1
         landing = -1
+        ending = -1
         nextHit = Int.MAX_VALUE
         quietUntil = 0L
     }
@@ -143,12 +148,19 @@ object IntroMusic {
                 val note = score[next++]
                 manager.play(SimpleSoundInstance.forUI(note.sound.value(), note.pitch, note.volume * gain))
             }
-            playing = if (playing + 1 >= length) -1 else playing + 1
+            playing = if (playing + 1 >= length || (ending >= 0 && clock >= ending)) -1 else playing + 1
         }
         clock++
     }
 
-    private fun volume(): Float {
+    private fun volume(): Float = duck() * outro()
+
+    private fun outro(): Float {
+        if (ending < 0) return 1f
+        return ((ending - clock).toFloat() / OUTRO_TICKS).coerceIn(0f, 1f)
+    }
+
+    private fun duck(): Float {
         if (landing < 0) return 1f
         val toLanding = landing - clock
         if (toLanding > DUCK_TICKS) return 1f
