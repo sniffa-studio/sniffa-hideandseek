@@ -41,6 +41,9 @@ class Prop(
     private val retracting: Boolean
         get() = kind.retractAnimation != null && age >= lifetime - PropKind.RETRACT_SECONDS
 
+    private val restless: Boolean
+        get() = kind.restlessAnimation != null && age >= lifetime - PropKind.RETRACT_SECONDS - PropKind.RESTLESS_SECONDS
+
     override fun registerControllers(controllers: AnimatableManager.ControllerRegistrar) {
         val opening = RawAnimation.begin()
         kind.deployAnimation?.let { opening.thenPlay(it) }
@@ -48,9 +51,17 @@ class Prop(
 
         val closing = kind.retractAnimation?.let { RawAnimation.begin().thenPlayAndHold(it) }
 
+        val shaking = kind.restlessAnimation?.let { RawAnimation.begin().thenLoop(it) }
+
         controllers.add(
             AnimationController<Prop>(CONTROLLER) { test: AnimationTest<Prop> ->
-                test.setAndContinue(if (retracting && closing != null) closing else opening)
+                test.setAndContinue(
+                    when {
+                        retracting && closing != null -> closing
+                        restless && shaking != null -> shaking
+                        else -> opening
+                    }
+                )
             }
         )
     }
