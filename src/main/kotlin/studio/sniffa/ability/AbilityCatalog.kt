@@ -105,7 +105,7 @@ object AbilityCatalog {
     val SNOW_CLOUD = Ability(
         id = "snow_cloud",
         displayName = "Flockenvorhang",
-        description = "Ein dichter Flockenvorhang um dich herum. 8 Sekunden lang sieht niemand hinein oder hindurch.",
+        description = "Ein dichter Flockenvorhang um dich herum. 10 Sekunden lang sieht niemand hinein oder hindurch.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 60,
@@ -166,7 +166,7 @@ object AbilityCatalog {
     val SHRINK = Ability(
         id = "shrink",
         displayName = "Däumling",
-        description = "12 Sekunden lang bist du winzig klein und passt durch jede Lücke.",
+        description = "15 Sekunden lang bist du winzig klein und passt durch jede Lücke.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 120,
@@ -226,7 +226,7 @@ object AbilityCatalog {
     val REINDEER_SPRINT = Ability(
         id = "reindeer_sprint",
         displayName = "Kufenturbo",
-        description = "6 Sekunden lang rennst du wie ein Rentier, mit Schneestaub hinter dir.",
+        description = "10 Sekunden lang rennst du wie ein Rentier, mit Schneestaub hinter dir.",
         side = Side.SEEKER,
         cost = 3,
         cooldownSeconds = 40,
@@ -238,7 +238,7 @@ object AbilityCatalog {
     val SEEKER_CAM = Ability(
         id = "seeker_cam",
         displayName = "Sucher-Cam",
-        description = "10 Sekunden lang siehst du durch die Augen des nächsten Suchers. Dein Ebenbild hält deinen Platz. Wird es erwischt, bist du es auch.",
+        description = "15 Sekunden lang siehst du durch die Augen des nächsten Suchers. Dein Ebenbild hält deinen Platz. Wird es erwischt, bist du es auch.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 90,
@@ -250,7 +250,7 @@ object AbilityCatalog {
     val FELT_SLIPPERS = Ability(
         id = "felt_slippers",
         displayName = "Filzpantoffeln",
-        description = "30 Sekunden lang machst du kein Geräusch und hinterlässt keine Fußspuren. Ideal zum Umziehen.",
+        description = "45 Sekunden lang machst du kein Geräusch und hinterlässt keine Fußspuren. Ideal zum Umziehen.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
@@ -274,7 +274,7 @@ object AbilityCatalog {
     val SNOW_WALL = Ability(
         id = "snow_wall",
         displayName = "Schneewall",
-        description = "Hinter dir wächst eine Schneewand, 3 breit und 3 hoch. Nach 4 Sekunden schmilzt sie wieder.",
+        description = "Hinter dir wächst eine Schneewand, 3 breit und 3 hoch. Nach 6 Sekunden schmilzt sie wieder.",
         side = Side.HIDER,
         cost = 4,
         cooldownSeconds = 45,
@@ -286,7 +286,7 @@ object AbilityCatalog {
     val LANTERN = Ability(
         id = "lantern",
         displayName = "Laterne",
-        description = "30 Sekunden lang trägst du eine warme Laterne. Sie leuchtet dir den Weg in dunkle Ecken.",
+        description = "45 Sekunden lang trägst du eine warme Laterne. Sie leuchtet dir den Weg in dunkle Ecken.",
         side = Side.SEEKER,
         cost = 4,
         cooldownSeconds = 60,
