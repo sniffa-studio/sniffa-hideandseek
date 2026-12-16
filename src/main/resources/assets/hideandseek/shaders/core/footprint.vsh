@@ -7,13 +7,13 @@ in vec3 Position;
 in vec2 UV0;
 in vec4 Color;
 
-out vec2 sole;
-out float mirrored;
-out float fade;
+out vec2 footUv;
+out float footFlip;
+out float footFade;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position + ModelOffset, 1.0);
-    sole = UV0;
-    mirrored = Color.r;
-    fade = Color.a;
+    footUv = UV0;
+    footFlip = Color.r;
+    footFade = Color.a;
 }

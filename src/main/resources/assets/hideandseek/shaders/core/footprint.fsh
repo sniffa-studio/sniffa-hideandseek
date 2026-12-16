@@ -3,9 +3,9 @@
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <minecraft:globals.glsl>
 
-in vec2 sole;
-in float mirrored;
-in float fade;
+in vec2 footUv;
+in float footFlip;
+in float footFade;
 
 out vec4 fragColor;
 
@@ -35,8 +35,8 @@ float noise(vec2 p) {
 }
 
 void main() {
-    vec2 p = sole;
-    if (mirrored > 0.5) {
+    vec2 p = footUv;
+    if (footFlip > 0.5) {
         p.x = 1.0 - p.x;
     }
 
@@ -51,10 +51,10 @@ void main() {
     float lip = rim * (0.6 + 0.4 * smoothstep(0.2, 0.9, p.y));
 
     float grain = noise(p * vec2(DRIFT_GRAIN, DRIFT_GRAIN * 1.6)) * 0.7 + noise(p * 19.0) * 0.3;
-    float covered = 1.0 - fade;
+    float covered = 1.0 - footFade;
     float drift = smoothstep(covered - DRIFT_EDGE, covered + DRIFT_EDGE, grain);
 
-    float alpha = (inside * tread * mix(0.75, 1.0, lip) + halo) * drift * mix(0.35, 1.0, fade) * STRENGTH;
+    float alpha = (inside * tread * mix(0.75, 1.0, lip) + halo) * drift * mix(0.35, 1.0, footFade) * STRENGTH;
     if (alpha < 0.01) {
         discard;
     }

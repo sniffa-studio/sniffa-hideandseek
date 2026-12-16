@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.Level
-import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
@@ -40,9 +39,8 @@ class LitFaces(private val beam: Beam, private val reach: Double, private val co
             val to = from.add(ray.x * reach, ray.y * reach, ray.z * reach)
             val hit = level.clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()))
             if (hit.type == HitResult.Type.BLOCK) {
-                val block = hit as BlockHitResult
-                val key = block.blockPos.asLong()
-                faces[key] = (faces[key] ?: 0) or (1 shl block.direction.ordinal)
+                val key = hit.blockPos.asLong()
+                faces[key] = (faces[key] ?: 0) or (1 shl hit.direction.ordinal)
             }
             used++
         }

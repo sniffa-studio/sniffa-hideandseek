@@ -253,7 +253,7 @@ object VideoIntro {
         graphics.blit(
             RenderPipelines.GUI_TEXTURED, TEXTURE,
             (width - drawWidth) / 2, (height - drawHeight) / 2, 0f, 0f,
-            drawWidth, drawHeight, current.width, current.height, image.pixels!!.width, image.pixels!!.height, colour,
+            drawWidth, drawHeight, current.width, current.height, image.pixels.width, image.pixels.height, colour,
         )
     }
 
@@ -300,7 +300,7 @@ object VideoIntro {
     private fun upload() {
         val next = ready.getAndSet(null) ?: return
         val current = texture
-        if (current == null || current.pixels?.width != next.image.width || current.pixels?.height != next.image.height) {
+        if (current == null || current.pixels.width != next.image.width || current.pixels.height != next.image.height) {
             current?.let { Minecraft.getInstance().textureManager.release(TEXTURE) }
             val created = DynamicTexture({ "hideandseek intro video" }, next.image)
             Minecraft.getInstance().textureManager.register(TEXTURE, created)

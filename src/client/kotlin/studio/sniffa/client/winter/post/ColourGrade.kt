@@ -65,7 +65,7 @@ object ColourGrade {
         val source = target.colorTexture ?: return
         val colour = target.colorTextureView ?: return
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
-        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
+        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         val night = (stars * 2.2f).coerceIn(0f, 1f)
         val strength = DAY_STRENGTH + (1f - DAY_STRENGTH) * night
 

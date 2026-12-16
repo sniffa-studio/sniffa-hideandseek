@@ -169,7 +169,7 @@ object WinterPost {
         if (width < 16 || height < 16) return
 
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
-        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
+        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         val night = (stars * 2.2f).coerceIn(0f, 1f)
         val cameraY = client.gameRenderer.mainCamera().position().y.toFloat()
 

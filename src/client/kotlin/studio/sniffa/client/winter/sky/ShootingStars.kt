@@ -86,7 +86,7 @@ object ShootingStars {
         val level = client.level ?: return
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
         val camera = client.gameRenderer.mainCamera()
-        val stars = camera.attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
+        val stars = camera.attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         val dark = (stars * 2.2f).coerceIn(0f, 1f) * (1f - level.getRainLevel(partial))
         if (dark <= 0.02f) return
         val flight = flightAt(level.gameTime + partial.toDouble()) ?: return

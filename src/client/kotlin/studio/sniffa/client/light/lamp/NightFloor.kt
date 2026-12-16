@@ -18,7 +18,7 @@ object NightFloor {
         if (BorderZone.current() == null) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
-        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
+        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         val night = (stars * 2.2f).coerceIn(0f, 1f)
         if (night <= 0f) return
         val ambient = state.ambientColor
