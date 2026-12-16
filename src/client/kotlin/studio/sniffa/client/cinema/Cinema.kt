@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.client.ui.hud.Vignette
 import studio.sniffa.client.ui.theme.Palette
+import studio.sniffa.net.payload.cinema.CameraPayload
 import studio.sniffa.net.payload.cinema.CeremonyPayload
 import studio.sniffa.net.payload.cinema.CinemaPayload
 import studio.sniffa.net.payload.cinema.IntroPayload
@@ -54,6 +55,8 @@ object Cinema {
     private const val SEEKER_CLOSE_BACK = 2.9
     private const val SEEKER_CLOSE_UP = 1.05
     private const val SEEKER_LOOK_UP = 1.65
+    private const val EYE_HEIGHT = 1.62
+    private const val CAMERA_START_FRESH_MILLIS = 2000L
     private const val INTRO_END_EARLY_MILLIS = 200L
 
     private const val STAGE_WIDE_BACK = 12.0
@@ -91,6 +94,16 @@ object Cinema {
 
     private class Shot(val eye: Vec3, val look: Vec3)
 
+    private class CameraStart(val eye: Vec3, val at: Long)
+
+    private var cameraStart: CameraStart? = null
+
+    private fun takeCameraStart(): Vec3? {
+        val start = cameraStart ?: return null
+        cameraStart = null
+        return if (System.currentTimeMillis() - start.at <= CAMERA_START_FRESH_MILLIS) start.eye else null
+    }
+
     private class Key(val at: Long, val shot: Shot?, val linear: Boolean = false)
 
     private class Caption(
@@ -123,6 +136,7 @@ object Cinema {
         ClientPlayNetworking.registerGlobalReceiver(CinemaPayload.TYPE) { payload, _ -> ceremony(payload) }
         ClientPlayNetworking.registerGlobalReceiver(CeremonyPayload.TYPE) { payload, _ -> ceremony(payload) }
         ClientPlayNetworking.registerGlobalReceiver(IntroPayload.TYPE) { payload, _ -> intro(payload) }
+        ClientPlayNetworking.registerGlobalReceiver(CameraPayload.TYPE) { payload, _ -> cameraStart = CameraStart(Vec3(payload.x, payload.y + EYE_HEIGHT, payload.z), System.currentTimeMillis()) }
         ClientPlayNetworking.registerGlobalReceiver(MomentPayload.TYPE) { payload, _ -> moment(payload) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> film = null }
         Stage.install()
@@ -146,7 +160,7 @@ object Cinema {
 
         val back = maxOf(STAGE_WIDE_BACK, spread * 1.5 + 4.0)
         val wide = Shot(
-            centre.add(facing.scale(back)).add(0.0, STAGE_WIDE_UP + spread * 0.12, 0.0),
+            takeCameraStart() ?: centre.add(facing.scale(back)).add(0.0, STAGE_WIDE_UP + spread * 0.12, 0.0),
             centre.add(0.0, STAGE_WIDE_LOOK_UP, 0.0),
         )
         fun medium(place: Int): Shot {
@@ -261,7 +275,7 @@ object Cinema {
         val reveal = (payload.lengthTicks * TICK_MILLIS - REVEAL_MILLIS).coerceAtLeast(0L)
         val look = spot.add(0.0, SEEKER_LOOK_UP, 0.0)
 
-        val wide = Shot(spot.add(facing.scale(REVEAL_WIDE_BACK)).add(0.0, REVEAL_LOW, 0.0), look)
+        val wide = Shot(takeCameraStart() ?: spot.add(facing.scale(REVEAL_WIDE_BACK)).add(0.0, REVEAL_LOW, 0.0), look)
         val medium = Shot(spot.add(facing.scale(SEEKER_BACK + 1.4)).add(0.0, REVEAL_LOW, 0.0), look)
         val close = Shot(spot.add(facing.scale(SEEKER_CLOSE_BACK + 0.4)).add(0.0, SEEKER_UP + 0.3, 0.0), look)
 
