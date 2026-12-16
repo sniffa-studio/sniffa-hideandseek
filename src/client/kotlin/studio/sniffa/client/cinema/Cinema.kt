@@ -75,10 +75,7 @@ object Cinema {
     private const val STAGE_DRUM_MILLIS = 1800L
     private const val STAGE_ARRIVE_EARLY_MILLIS = 150L
     private const val STAGE_PUSH_IN_MILLIS = 900L
-    private const val STAGE_CIRCLE_MILLIS = 4200L
-    private const val STAGE_CIRCLE_DEGREES = 40.0
-    private const val STAGE_CIRCLE_BACK = 4.6
-    private const val STAGE_WIDE_HOLD_MILLIS = 1600L
+    private const val STAGE_WINNER_MILLIS = 4000L
     private const val CAPTION_PADDING = 6f
 
     private const val BLACK = 0xFF050608.toInt()
@@ -172,30 +169,11 @@ object Cinema {
                 above = "ᴘʟᴀᴛᴢ ${place + 1}", detailColour = PLACE_COLOURS[0])
         }
 
-        val winner = spots[0]
-        val winnerFacing = facing(places[0].yaw)
-        val circleFrom = keys.last().at
-        val steps = (STAGE_CIRCLE_MILLIS / ORBIT_STEP_MILLIS).toInt()
-        for (index in 1..steps) {
-            val progress = smooth(index / steps.toDouble())
-            val angle = Math.toRadians(STAGE_CIRCLE_DEGREES) * progress
-            val around = winnerFacing.yRot(angle.toFloat())
-            val distance = STAGE_CLOSE_BACK + (STAGE_CIRCLE_BACK - STAGE_CLOSE_BACK) * progress
-            keys += Key(
-                circleFrom + index * ORBIT_STEP_MILLIS,
-                Shot(winner.add(around.scale(distance)).add(0.0, STAGE_CLOSE_UP + progress * 0.6, 0.0), winner.add(0.0, STAGE_LOOK_UP, 0.0)),
-                linear = true,
-            )
-        }
-        val pulled = keys.last().at + PULL_BACK_MILLIS * 2
-        keys += Key(pulled, wide)
-        keys += Key(pulled + STAGE_WIDE_HOLD_MILLIS, wide)
-        keys += Key(pulled + STAGE_WIDE_HOLD_MILLIS + RETURN_MILLIS, null)
+        keys += Key(reveals[0] + STAGE_WINNER_MILLIS, shot)
 
         val length = keys.last().at
         film = Film(System.currentTimeMillis(), keys, captions, "", length, true, CEREMONY_BAR_SHARE)
-        Stage.begin(spots, places.map { it.yaw }, reveals, length, centre, facing,
-            reveals[0] + STAGE_PUSH_IN_MILLIS, pulled - PULL_BACK_MILLIS)
+        Stage.begin(spots, places.map { it.yaw }, reveals, length, centre, facing, reveals[0] + STAGE_PUSH_IN_MILLIS)
     }
 
     private fun meanFacing(yaws: List<Float>): Vec3 {
