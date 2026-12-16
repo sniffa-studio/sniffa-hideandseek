@@ -27,10 +27,10 @@ class BorderSeam(private val rise: Float = 0f) {
 
     class Mesh(val vertices: GpuBuffer, val indexCount: Int, val reach: Double)
 
-    private class Sample(val x: Float, val z: Float, val inner: Vec3, val outer: Vec3, val ground: Float, val along: Float)
-
     private companion object {
-        const val STEP_BLOCKS = 1.0
+        const val WALL_STEP_BLOCKS = 0.25
+        const val COLUMN_SCAN_BLOCKS = 0.5
+        const val COLUMN_SLACK = 0.75
         const val HEIGHT_BLOCKS = 1.6
         const val HALF_WIDTH = 1.2
         const val LIFT = 0.02f
@@ -40,7 +40,8 @@ class BorderSeam(private val rise: Float = 0f) {
         const val MOVE_BLOCKS = 6.0
         const val RADIUS_BLOCKS = 0.5
         const val LEAF_DEPTH = 96
-        const val STEP_LIMIT = 2.5f
+        const val FLOATS_PER_VERTEX = 5
+        const val RISER_LIMIT = 2
         const val REACH_BLOCKS = 96.0
     }
 
@@ -94,89 +95,156 @@ class BorderSeam(private val rise: Float = 0f) {
         return Matrix4f().set(values)
     }
 
+    private class Arc(val from: Double, val to: Double, val facing: Double)
+
+    private class Quads {
+        val floats = ArrayList<Float>()
+
+        fun vertex(x: Double, y: Double, z: Double, u: Double, v: Double) {
+            floats += x.toFloat()
+            floats += y.toFloat()
+            floats += z.toFloat()
+            floats += u.toFloat()
+            floats += v.toFloat()
+        }
+
+        val count: Int get() = floats.size / FLOATS_PER_VERTEX / 4
+    }
+
     private fun build(ring: BorderZone.Ring, camera: Vec3): Mesh? {
         val client = Minecraft.getInstance()
         val level = client.level ?: return null
 
         val reach = minOf(client.options.renderDistance().get() * 16.0, REACH_BLOCKS)
-        val samples = sample(level, ring, camera, reach)
+        val arc = arc(ring, camera, reach) ?: return null
+        val pos = BlockPos.MutableBlockPos()
+        val heights = HashMap<Long, Int?>()
+        val groundAt = { bx: Int, bz: Int -> heights.getOrPut(BlockPos.asLong(bx, 0, bz)) { ground(level, bx, bz, pos) } }
 
-        val pairs = samples.zipWithNext().count { (a, b) -> joined(a, b) }
-        if (pairs == 0) return null
+        val quads = Quads()
+        wall(ring, arc, groundAt, quads)
+        strip(ring, arc, groundAt, quads)
+        if (quads.count == 0) return null
 
         val format = DefaultVertexFormat.POSITION_TEX
-        val quads = pairs * 2
-
-        ByteBufferBuilder(format.vertexSize * 4 * quads).use { storage ->
+        ByteBufferBuilder(format.vertexSize * 4 * quads.count).use { storage ->
             val builder = BufferBuilder(storage, PrimitiveTopology.QUADS, format)
-
-            for ((from, to) in samples.zipWithNext()) {
-                if (from == null || to == null || !joined(from, to)) continue
-
-                builder.addVertex(from.x, from.ground, from.z).setUv(from.along, rise)
-                builder.addVertex(to.x, to.ground, to.z).setUv(to.along, rise)
-                builder.addVertex(to.x, to.ground + HEIGHT_BLOCKS.toFloat(), to.z).setUv(to.along, rise + ACROSS)
-                builder.addVertex(from.x, from.ground + HEIGHT_BLOCKS.toFloat(), from.z).setUv(from.along, rise + ACROSS)
-
-                builder.addVertex(from.inner.x.toFloat(), from.ground + LIFT, from.inner.z.toFloat()).setUv(from.along, -ACROSS)
-                builder.addVertex(to.inner.x.toFloat(), to.ground + LIFT, to.inner.z.toFloat()).setUv(to.along, -ACROSS)
-                builder.addVertex(to.outer.x.toFloat(), to.ground + LIFT, to.outer.z.toFloat()).setUv(to.along, ACROSS)
-                builder.addVertex(from.outer.x.toFloat(), from.ground + LIFT, from.outer.z.toFloat()).setUv(from.along, ACROSS)
+            val floats = quads.floats
+            var i = 0
+            while (i < floats.size) {
+                builder.addVertex(floats[i], floats[i + 1], floats[i + 2]).setUv(floats[i + 3], floats[i + 4])
+                i += FLOATS_PER_VERTEX
             }
-
             builder.buildOrThrow().use {
                 val buffer = RenderSystem.getDevice().createBuffer(
                     { "sniffa border seam" },
                     GpuBuffer.USAGE_VERTEX,
                     it.vertexBuffer(),
                 )
-                return Mesh(buffer, quads * 6, reach)
+                return Mesh(buffer, quads.count * 6, reach)
             }
         }
     }
 
-    private fun joined(from: Sample?, to: Sample?): Boolean =
-        from != null && to != null && abs(from.ground - to.ground) <= STEP_LIMIT
-
-    private fun sample(level: ClientLevel, ring: BorderZone.Ring, camera: Vec3, reach: Double): List<Sample?> {
+    private fun arc(ring: BorderZone.Ring, camera: Vec3, reach: Double): Arc? {
         val radius = ring.radius
-        if (radius <= 0.0) return emptyList()
-
+        if (radius <= 0.0) return null
         val dx = camera.x - ring.centerX
         val dz = camera.z - ring.centerZ
         val away = hypot(dx, dz)
         val facing = atan2(dz, dx)
-
         val spread = if (away < 1.0e-6) {
             Math.PI
         } else {
             val cosine = (radius * radius + away * away - reach * reach) / (2.0 * radius * away)
-            if (cosine > 1.0) return emptyList()
+            if (cosine > 1.0) return null
             acos(cosine.coerceAtLeast(-1.0))
         }
+        return Arc(facing - spread, facing + spread, facing)
+    }
 
-        val step = STEP_BLOCKS / radius
-        val first = floor((facing - spread) / step).toLong()
-        val last = ceil((facing + spread) / step).toLong()
-        val pos = BlockPos.MutableBlockPos()
-
-        return (first..last).map { index ->
-            val angle = index * step
-            val x = cos(angle) * radius
-            val z = sin(angle) * radius
-            val ground = ground(level, floor(ring.centerX + x).toInt(), floor(ring.centerZ + z).toInt(), pos)
-
-            ground?.let {
-                Sample(
-                    x.toFloat(),
-                    z.toFloat(),
-                    Vec3(cos(angle) * (radius - HALF_WIDTH), 0.0, sin(angle) * (radius - HALF_WIDTH)),
-                    Vec3(cos(angle) * (radius + HALF_WIDTH), 0.0, sin(angle) * (radius + HALF_WIDTH)),
-                    it.toFloat(),
-                    (angle * radius).toFloat(),
-                )
-            }
+    private fun wall(ring: BorderZone.Ring, arc: Arc, groundAt: (Int, Int) -> Int?, quads: Quads) {
+        val radius = ring.radius
+        val step = WALL_STEP_BLOCKS / radius
+        val first = floor(arc.from / step).toLong()
+        val last = ceil(arc.to / step).toLong()
+        for (index in first until last) {
+            val a0 = index * step
+            val a1 = a0 + step
+            val middle = (a0 + a1) / 2.0
+            val ground = groundAt(
+                floor(ring.centerX + cos(middle) * radius).toInt(),
+                floor(ring.centerZ + sin(middle) * radius).toInt(),
+            ) ?: continue
+            val bottom = ground.toDouble()
+            val top = bottom + HEIGHT_BLOCKS
+            val x0 = cos(a0) * radius
+            val z0 = sin(a0) * radius
+            val x1 = cos(a1) * radius
+            val z1 = sin(a1) * radius
+            quads.vertex(x0, bottom, z0, a0 * radius, rise.toDouble())
+            quads.vertex(x1, bottom, z1, a1 * radius, rise.toDouble())
+            quads.vertex(x1, top, z1, a1 * radius, (rise + ACROSS).toDouble())
+            quads.vertex(x0, top, z0, a0 * radius, (rise + ACROSS).toDouble())
         }
+    }
+
+    private fun strip(ring: BorderZone.Ring, arc: Arc, groundAt: (Int, Int) -> Int?, quads: Quads) {
+        val radius = ring.radius
+        val band = HALF_WIDTH + COLUMN_SLACK
+        val columns = LinkedHashSet<Long>()
+        val step = COLUMN_SCAN_BLOCKS / radius
+        var angle = arc.from
+        while (angle <= arc.to) {
+            var across = -band - 1.0
+            while (across <= band + 1.0) {
+                val x = ring.centerX + cos(angle) * (radius + across)
+                val z = ring.centerZ + sin(angle) * (radius + across)
+                columns += BlockPos.asLong(floor(x).toInt(), 0, floor(z).toInt())
+                across += COLUMN_SCAN_BLOCKS
+            }
+            angle += step
+        }
+
+        for (column in columns) {
+            val bx = BlockPos.getX(column)
+            val bz = BlockPos.getZ(column)
+            val centre = hypot(bx + 0.5 - ring.centerX, bz + 0.5 - ring.centerZ)
+            if (abs(centre - radius) > band) continue
+            val ground = groundAt(bx, bz) ?: continue
+            val y = ground + LIFT.toDouble()
+            corner(ring, arc, bx.toDouble(), y, bz.toDouble(), quads)
+            corner(ring, arc, bx + 1.0, y, bz.toDouble(), quads)
+            corner(ring, arc, bx + 1.0, y, bz + 1.0, quads)
+            corner(ring, arc, bx.toDouble(), y, bz + 1.0, quads)
+
+            riser(ring, arc, ground, groundAt(bx + 1, bz), bx + 1.0 - LIFT, bz.toDouble(), bx + 1.0 - LIFT, bz + 1.0, quads)
+            riser(ring, arc, ground, groundAt(bx - 1, bz), bx + LIFT.toDouble(), bz.toDouble(), bx + LIFT.toDouble(), bz + 1.0, quads)
+            riser(ring, arc, ground, groundAt(bx, bz + 1), bx.toDouble(), bz + 1.0 - LIFT, bx + 1.0, bz + 1.0 - LIFT, quads)
+            riser(ring, arc, ground, groundAt(bx, bz - 1), bx.toDouble(), bz + LIFT.toDouble(), bx + 1.0, bz + LIFT.toDouble(), quads)
+        }
+    }
+
+    private fun riser(
+        ring: BorderZone.Ring, arc: Arc, ground: Int, neighbour: Int?,
+        x0: Double, z0: Double, x1: Double, z1: Double, quads: Quads,
+    ) {
+        if (neighbour == null || neighbour <= ground || neighbour - ground > RISER_LIMIT) return
+        val bottom = ground + LIFT.toDouble()
+        val top = neighbour + LIFT.toDouble()
+        corner(ring, arc, x0, bottom, z0, quads)
+        corner(ring, arc, x1, bottom, z1, quads)
+        corner(ring, arc, x1, top, z1, quads)
+        corner(ring, arc, x0, top, z0, quads)
+    }
+
+    private fun corner(ring: BorderZone.Ring, arc: Arc, worldX: Double, y: Double, worldZ: Double, quads: Quads) {
+        val x = worldX - ring.centerX
+        val z = worldZ - ring.centerZ
+        var angle = atan2(z, x)
+        angle += Math.PI * 2.0 * Math.round((arc.facing - angle) / (Math.PI * 2.0))
+        val across = (hypot(x, z) - ring.radius) / HALF_WIDTH * ACROSS
+        quads.vertex(x, y, z, angle * ring.radius, across)
     }
 
     private fun ground(level: ClientLevel, x: Int, z: Int, pos: BlockPos.MutableBlockPos): Int? {
