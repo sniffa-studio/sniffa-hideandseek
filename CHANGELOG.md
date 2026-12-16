@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0
+
+The christmas edition, for Minecraft 26.2.
+
+### Added
+
+- All deco of the Sniffa building mod is bundled, so the event map looks the same as on the build server. Deco
+  textures unlock on Sniffa servers.
+- A winter look for the event: snow, fog, sky, aurora, frozen border and footprints.
+- A new seeker intro: title card with Jingle Bells, a sled brings the seeker onto the gold pedestal, drumroll, flash
+  and a red hologram rim around the pedestal.
+- A new winner ceremony on the podium map: camera rides from a set start, drumroll, gifts that open, spotlights,
+  fireworks and hologram rims in gold, silver and bronze.
+- An admin menu on H for operators: the evening in order, presets, quests, presents, vouchers, round, border and
+  players.
+- Quests, presents and vouchers can be placed exactly where the admin stands.
+
+### Changed
+
+- The border line on the ground follows block tops and steps instead of cutting through slopes.
+- The mod jar is smaller: libraries are no longer bundled twice.
+
+### Fixed
+
+- A black screen on some NVIDIA drivers caused by the footprint shader.
+
 ## 1.0.6
 
 ### Changed
