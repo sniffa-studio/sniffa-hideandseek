@@ -14,7 +14,7 @@ enum class PropKind(
 
     RADAR("radar", 1.0f, "sweep", "deploy", "retract", glows = true),
     SNOWMAN("snowman", 1.0f, "watch", "deploy", "retract"),
-    SNOWMAN_DISGUISE("snowman_disguise", 1.0f, "disguise", "deploy", "retract", "snowman"),
+    SNOWMAN_DISGUISE("snowman_disguise", 1.0f, "disguise", "deploy", "retract"),
     ANGEL("angel", 0.55f, "fly", "arrive", "leave", glows = true, trails = true),
     GIFT("gift", 1.0f, "wobble", "drop", "burst", restless = "shake"),
     ;
