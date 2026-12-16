@@ -71,7 +71,7 @@ object Cinema {
     private const val CAPTION_PADDING = 6f
     private const val REVEAL_MILLIS = 3500L
     private val SEEKER_LIGHT = org.joml.Vector3f(1f, 0.42f, 0.36f)
-    private const val SEEKER_BRIGHTNESS = 2f
+    private const val SEEKER_BRIGHTNESS = 1.1f
     private const val REVEAL_PUSH_MILLIS = 2400L
     private const val REVEAL_LOW = 0.5
     private const val REVEAL_WIDE_BACK = 13.0
@@ -126,6 +126,7 @@ object Cinema {
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> film = null }
         Stage.install()
         IntroMusic.install()
+        SeekerFrame.install()
     }
 
     private fun ceremony(payload: CeremonyPayload) {
@@ -274,6 +275,7 @@ object Cinema {
         Stage.begin(listOf(spot), listOf(payload.yaw), longArrayOf(reveal), keys.last().at, spot, facing, -1L,
             gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS, sweep = false, confetti = false)
         IntroMusic.land(reveal)
+        SeekerFrame.begin(spot, reveal, keys.last().at)
     }
 
     private fun opening(payload: IntroPayload) {
