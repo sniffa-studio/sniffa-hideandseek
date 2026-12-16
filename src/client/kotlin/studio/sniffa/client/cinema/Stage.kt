@@ -162,12 +162,10 @@ object Stage {
             }
             if (now >= reveal && !current.burst[place]) {
                 current.burst[place] = true
-                play(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.7f, 1f)
                 if (current.confetti) {
+                    play(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.7f, 1f)
                     play(SoundEvents.FIREWORK_ROCKET_BLAST, 1.1f, 0.8f)
                     confetti(current.spots[place])
-                } else {
-                    play(SoundEvents.BEACON_ACTIVATE, 0.6f, 1f)
                 }
             }
         }

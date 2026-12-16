@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.core.Holder
+import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import kotlin.math.pow
@@ -13,9 +14,11 @@ object IntroMusic {
 
     private const val EIGHTH_TICKS = 3
     private const val TICK_MILLIS = 50L
-    private const val LOOPS = 1
-    private const val DUCK_MILLIS = 1800L
+    private const val DUCK_TICKS = 36
+    private const val RETURN_TICKS = 14
     private const val DUCKED = 0.3f
+    private const val RISER_TICKS = 12
+    private const val THUNDER_QUIET_MILLIS = 4000L
 
     private const val G = 13
     private const val A = 15
@@ -40,9 +43,12 @@ object IntroMusic {
         BELLS_BASS +
         listOf(LOW_C to 8, LOW_G to 8, LOW_D to 8, LOW_G to 8)
 
-    private val FINALE = listOf(G, B, D)
+    private val CHORD = listOf(G, B, D)
+    private val SPARKLE = listOf(LOW_D, G, B, D)
 
     private class Note(val tick: Int, val sound: Holder<SoundEvent>, val pitch: Float, val volume: Float)
+
+    private class Hit(val tick: Int, val sound: SoundEvent, val pitch: Float, val volume: Float)
 
     private val length: Int = MELODY.sumOf { it.second } * EIGHTH_TICKS
 
@@ -65,10 +71,35 @@ object IntroMusic {
         }
     }.sortedBy { it.tick }
 
+    private val accent: List<Hit> by lazy {
+        buildList {
+            add(Hit(-RISER_TICKS, SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.15f, 0.5f))
+            add(Hit(0, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8f, 0.8f))
+            add(Hit(0, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.5f, 1f))
+            add(Hit(0, SoundEvents.BELL_BLOCK, 1f, 0.9f))
+            add(Hit(0, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 0.6f))
+            add(Hit(0, SoundEvents.NOTE_BLOCK_BASS.value(), pitchOf(LOW_G), 0.8f))
+            for (note in CHORD) {
+                add(Hit(0, SoundEvents.NOTE_BLOCK_BELL.value(), pitchOf(note), 0.8f))
+                add(Hit(0, SoundEvents.NOTE_BLOCK_HARP.value(), pitchOf(note), 0.4f))
+            }
+            SPARKLE.forEachIndexed { index, note -> add(Hit(2 + index * 2, SoundEvents.NOTE_BLOCK_CHIME.value(), pitchOf(note), 0.45f)) }
+            add(Hit(6, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.1f, 0.5f))
+            add(Hit(10, SoundEvents.BELL_RESONATE, 1f, 0.4f))
+        }.sortedBy { it.tick }
+    }
+
+    private val thunder: Set<Identifier> by lazy {
+        setOf(SoundEvents.LIGHTNING_BOLT_THUNDER.location(), SoundEvents.LIGHTNING_BOLT_IMPACT.location())
+    }
+
+    private var clock = 0
     private var playing = -1
     private var next = 0
-    private var landAt = -1
-    private var duckFrom = -1
+    private var landing = -1
+    private var nextHit = Int.MAX_VALUE
+    private var quietUntil = 0L
+    private var ownImpact = false
 
     fun install() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
@@ -78,49 +109,51 @@ object IntroMusic {
     fun play() {
         playing = 0
         next = 0
-        landAt = -1
-        duckFrom = -1
+        landing = -1
+        nextHit = Int.MAX_VALUE
     }
 
     fun land(inMillis: Long) {
-        if (playing < 0) return
-        landAt = playing + (inMillis / TICK_MILLIS).toInt().coerceAtLeast(0)
-        duckFrom = landAt - (DUCK_MILLIS / TICK_MILLIS).toInt()
+        landing = clock + (inMillis / TICK_MILLIS).toInt().coerceAtLeast(RISER_TICKS)
+        nextHit = 0
+        quietUntil = System.currentTimeMillis() + inMillis + THUNDER_QUIET_MILLIS
     }
+
+    @JvmStatic
+    fun silences(sound: Identifier): Boolean = !ownImpact && System.currentTimeMillis() < quietUntil && sound in thunder
 
     private fun stop() {
         playing = -1
-        landAt = -1
-        duckFrom = -1
+        landing = -1
+        nextHit = Int.MAX_VALUE
+        quietUntil = 0L
     }
 
     private fun tick() {
-        if (playing < 0) return
         val manager = Minecraft.getInstance().soundManager
-        if (landAt in 0..playing) {
-            for (note in FINALE) {
-                manager.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), pitchOf(note), 0.9f))
-                manager.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HARP.value(), pitchOf(note), 0.4f))
+        while (nextHit < accent.size && landing + accent[nextHit].tick <= clock) {
+            val hit = accent[nextHit++]
+            ownImpact = true
+            manager.play(SimpleSoundInstance.forUI(hit.sound, hit.pitch, hit.volume))
+            ownImpact = false
+        }
+        if (playing >= 0) {
+            val gain = volume()
+            while (next < score.size && score[next].tick <= playing) {
+                val note = score[next++]
+                manager.play(SimpleSoundInstance.forUI(note.sound.value(), note.pitch, note.volume * gain))
             }
-            manager.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), pitchOf(LOW_G), 0.8f))
-            stop()
-            return
+            playing = if (playing + 1 >= length) -1 else playing + 1
         }
-        val loopTick = playing % length
-        if (loopTick == 0) next = 0
-        val gain = volume()
-        while (next < score.size && score[next].tick <= loopTick) {
-            val note = score[next++]
-            manager.play(SimpleSoundInstance.forUI(note.sound.value(), note.pitch, note.volume * gain))
-        }
-        playing++
-        if (landAt < 0 && playing >= length * LOOPS) stop()
+        clock++
     }
 
     private fun volume(): Float {
-        if (duckFrom < 0 || playing < duckFrom) return 1f
-        val share = (playing - duckFrom).toFloat() / (landAt - duckFrom).coerceAtLeast(1)
-        return 1f - (1f - DUCKED) * share.coerceIn(0f, 1f)
+        if (landing < 0) return 1f
+        val toLanding = landing - clock
+        if (toLanding > DUCK_TICKS) return 1f
+        if (toLanding >= 0) return 1f - (1f - DUCKED) * (1f - toLanding.toFloat() / DUCK_TICKS)
+        return DUCKED + (1f - DUCKED) * ((-toLanding).toFloat() / RETURN_TICKS).coerceAtMost(1f)
     }
 
     private fun pitchOf(note: Int): Float = 2.0.pow((note - 12) / 12.0).toFloat()
