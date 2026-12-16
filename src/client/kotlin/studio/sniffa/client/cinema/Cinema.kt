@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.client.ui.hud.Vignette
 import studio.sniffa.client.ui.theme.Palette
+import studio.sniffa.net.payload.cinema.CeremonyPayload
 import studio.sniffa.net.payload.cinema.CinemaPayload
 import studio.sniffa.net.payload.cinema.IntroPayload
 import studio.sniffa.net.payload.round.MomentPayload
@@ -63,6 +64,23 @@ object Cinema {
     private const val INTRO_RETURN_MILLIS = 1300L
     private const val INTRO_END_EARLY_MILLIS = 200L
 
+    private const val STAGE_WIDE_BACK = 12.0
+    private const val STAGE_WIDE_UP = 3.4
+    private const val STAGE_WIDE_LOOK_UP = 1.8
+    private const val STAGE_MEDIUM_BACK = 6.5
+    private const val STAGE_MEDIUM_UP = 2.4
+    private const val STAGE_CLOSE_BACK = 3.3
+    private const val STAGE_CLOSE_UP = 1.75
+    private const val STAGE_LOOK_UP = 1.35
+    private const val STAGE_DRUM_MILLIS = 1800L
+    private const val STAGE_ARRIVE_EARLY_MILLIS = 150L
+    private const val STAGE_PUSH_IN_MILLIS = 900L
+    private const val STAGE_CIRCLE_MILLIS = 4200L
+    private const val STAGE_CIRCLE_DEGREES = 40.0
+    private const val STAGE_CIRCLE_BACK = 4.6
+    private const val STAGE_WIDE_HOLD_MILLIS = 1600L
+    private const val CAPTION_PADDING = 6f
+
     private const val BLACK = 0xFF050608.toInt()
     private const val PLACE_GREY = 0xFF9AA4AE.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()
@@ -96,9 +114,100 @@ object Cinema {
 
     fun install() {
         ClientPlayNetworking.registerGlobalReceiver(CinemaPayload.TYPE) { payload, _ -> ceremony(payload) }
+        ClientPlayNetworking.registerGlobalReceiver(CeremonyPayload.TYPE) { payload, _ -> ceremony(payload) }
         ClientPlayNetworking.registerGlobalReceiver(IntroPayload.TYPE) { payload, _ -> intro(payload) }
         ClientPlayNetworking.registerGlobalReceiver(MomentPayload.TYPE) { payload, _ -> moment(payload) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> film = null }
+        Stage.install()
+    }
+
+    private fun ceremony(payload: CeremonyPayload) {
+        val places = payload.places
+        if (places.isEmpty()) {
+            film = null
+            Stage.stop()
+            return
+        }
+
+        val spots = places.map { Vec3(it.x, it.y, it.z) }
+        val centre = spots.fold(Vec3.ZERO) { sum, spot -> sum.add(spot) }.scale(1.0 / spots.size)
+        val facing = meanFacing(places.map { it.yaw })
+        var spread = 0.0
+        for (a in spots) for (b in spots) spread = maxOf(spread, a.distanceTo(b))
+
+        val back = maxOf(STAGE_WIDE_BACK, spread * 1.5 + 4.0)
+        val wide = Shot(
+            centre.add(facing.scale(back)).add(0.0, STAGE_WIDE_UP + spread * 0.12, 0.0),
+            centre.add(0.0, STAGE_WIDE_LOOK_UP, 0.0),
+        )
+        fun medium(place: Int): Shot {
+            val spot = spots[place]
+            val toward = facing(places[place].yaw)
+            return Shot(spot.add(toward.scale(STAGE_MEDIUM_BACK)).add(0.0, STAGE_MEDIUM_UP, 0.0), spot.add(0.0, STAGE_LOOK_UP, 0.0))
+        }
+        fun close(place: Int): Shot {
+            val spot = spots[place]
+            val toward = facing(places[place].yaw)
+            return Shot(spot.add(toward.scale(STAGE_CLOSE_BACK)).add(0.0, STAGE_CLOSE_UP, 0.0), spot.add(0.0, STAGE_LOOK_UP, 0.0))
+        }
+
+        val count = places.size
+        val first = payload.untilFirstTicks * TICK_MILLIS
+        val gap = payload.gapTicks * TICK_MILLIS
+        val reveals = LongArray(count) { place -> first + (count - 1 - place) * gap }
+
+        val keys = mutableListOf(Key(0L, null), Key(LIFT_MILLIS, wide))
+        val captions = mutableListOf<Caption>()
+        var shot = wide
+        for (order in 0 until count) {
+            val place = count - 1 - order
+            val reveal = reveals[place]
+            val drum = maxOf(keys.last().at + 1, reveal - STAGE_DRUM_MILLIS)
+            keys += Key(drum, shot)
+            keys += Key(maxOf(drum + 1, reveal - STAGE_ARRIVE_EARLY_MILLIS), medium(place))
+            shot = close(place)
+            keys += Key(maxOf(keys.last().at + 1, reveal + STAGE_PUSH_IN_MILLIS), shot)
+            captions += Caption(reveal, places[place].name, places[place].detail, WHITE,
+                shine = if (place == 0) ShineText.Style.WINNER else null,
+                above = "ᴘʟᴀᴛᴢ ${place + 1}", detailColour = PLACE_COLOURS[0])
+        }
+
+        val winner = spots[0]
+        val winnerFacing = facing(places[0].yaw)
+        val circleFrom = keys.last().at
+        val steps = (STAGE_CIRCLE_MILLIS / ORBIT_STEP_MILLIS).toInt()
+        for (index in 1..steps) {
+            val progress = smooth(index / steps.toDouble())
+            val angle = Math.toRadians(STAGE_CIRCLE_DEGREES) * progress
+            val around = winnerFacing.yRot(angle.toFloat())
+            val distance = STAGE_CLOSE_BACK + (STAGE_CIRCLE_BACK - STAGE_CLOSE_BACK) * progress
+            keys += Key(
+                circleFrom + index * ORBIT_STEP_MILLIS,
+                Shot(winner.add(around.scale(distance)).add(0.0, STAGE_CLOSE_UP + progress * 0.6, 0.0), winner.add(0.0, STAGE_LOOK_UP, 0.0)),
+                linear = true,
+            )
+        }
+        val pulled = keys.last().at + PULL_BACK_MILLIS * 2
+        keys += Key(pulled, wide)
+        keys += Key(pulled + STAGE_WIDE_HOLD_MILLIS, wide)
+        keys += Key(pulled + STAGE_WIDE_HOLD_MILLIS + RETURN_MILLIS, null)
+
+        val length = keys.last().at
+        film = Film(System.currentTimeMillis(), keys, captions, "", length, true, CEREMONY_BAR_SHARE)
+        Stage.begin(spots, places.map { it.yaw }, reveals, length, centre, facing,
+            reveals[0] + STAGE_PUSH_IN_MILLIS, pulled - PULL_BACK_MILLIS)
+    }
+
+    private fun meanFacing(yaws: List<Float>): Vec3 {
+        var x = 0.0
+        var z = 0.0
+        for (yaw in yaws) {
+            val direction = facing(yaw)
+            x += direction.x
+            z += direction.z
+        }
+        val length = sqrt(x * x + z * z)
+        return if (length < 1.0e-6) facing(yaws.first()) else Vec3(x / length, 0.0, z / length)
     }
 
     private fun ceremony(payload: CinemaPayload) {
@@ -258,15 +367,17 @@ object Cinema {
 
         val width = graphics.guiWidth()
         val height = graphics.guiHeight()
+        val font = Minecraft.getInstance().font
+        val needed = playing.captions.maxOfOrNull { captionHeight(it, if (playing.moves) CAPTION_SCALE else 1f, font.lineHeight.toFloat()) } ?: 0f
         val bar = (height * playing.barShare * amount).toInt()
+        val bottom = (maxOf(height * playing.barShare, needed + CAPTION_PADDING * 2f) * amount).toInt()
         if (bar <= 0) {
             return
         }
 
         graphics.fill(0, 0, width, bar, BLACK)
-        graphics.fill(0, height - bar, width, height, BLACK)
+        graphics.fill(0, height - bottom, width, height, BLACK)
 
-        val font = Minecraft.getInstance().font
         if (playing.title.isNotEmpty()) {
             if (playing.title == ROUND_OPENS) {
                 ShineText.drawCentred(graphics, font, playing.title, width / 2f, (bar - font.lineHeight) / 2f,
@@ -280,7 +391,7 @@ object Cinema {
         val caption = playing.captions.lastOrNull { it.at <= now } ?: return
         val shown = ((now - caption.at) / CAPTION_FADE_MILLIS).coerceIn(0f, 1f) * amount
         val scale = if (playing.moves) CAPTION_SCALE else 1f
-        val centreY = height - bar / 2f
+        val centreY = height - bottom / 2f
 
         val since = now - caption.at
         if (caption.above.isNotEmpty()) {
@@ -290,7 +401,7 @@ object Cinema {
             var y = centreY - total / 2f
             drawScaled(graphics, caption.above, y + line / 2f, 1f, Vignette.alpha(PLACE_GREY, shown))
             y += line + 2f
-            drawScaled(graphics, caption.name, y + nameHeight / 2f, scale, Vignette.alpha(caption.colour, shown))
+            drawScaled(graphics, caption.name, y + nameHeight / 2f, scale, Vignette.alpha(caption.colour, shown), caption.shine, shown, since)
             y += nameHeight + 2f
             if (caption.detail.isNotEmpty()) {
                 drawScaled(graphics, caption.detail, y + line / 2f, 1f, Vignette.alpha(caption.detailColour, shown))
@@ -307,6 +418,13 @@ object Cinema {
     }
 
 
+
+    private fun captionHeight(caption: Caption, scale: Float, line: Float): Float {
+        val name = line * scale
+        val detail = if (caption.detail.isEmpty()) 0f else line + 2f
+        val above = if (caption.above.isEmpty()) 0f else line + 2f
+        return above + name + detail
+    }
 
     private fun drawScaled(
         graphics: GuiGraphicsExtractor,

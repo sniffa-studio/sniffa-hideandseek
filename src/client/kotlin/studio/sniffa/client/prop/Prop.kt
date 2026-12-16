@@ -15,10 +15,10 @@ class Prop(
     var y: Double,
     var z: Double,
     var yaw: Float,
-    seconds: Int,
+    seconds: Double,
 ) : GeoAnimatable {
 
-    private var lifetime: Double = seconds.toDouble()
+    private var lifetime: Double = seconds
 
     var placed = false
 

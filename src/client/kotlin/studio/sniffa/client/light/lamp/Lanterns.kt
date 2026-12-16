@@ -177,6 +177,29 @@ object Lanterns {
         }
     }
 
+    fun spot(source: Vec3, axis: Vector3f, range: Float, outerCos: Float, innerCos: Float, reach: Float, tint: Vector4f, lift: Float, glow: Float) {
+        val client = Minecraft.getInstance()
+        val eye = client.gameRenderer.mainCamera().position()
+        val target = client.levelRenderer.weatherTarget() ?: client.gameRenderer.mainRenderTarget()
+        val colour = target.colorTextureView ?: return
+        val depth = target.depthTextureView ?: return
+        val zeroToOne = if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f
+        val values = Matrix4f().zero()
+        values.m00((source.x - eye.x).toFloat())
+        values.m01((source.y - eye.y).toFloat())
+        values.m02((source.z - eye.z).toFloat())
+        values.m03(range)
+        values.m11(zeroToOne)
+        values.m12(innerCos)
+        values.m13(reach)
+        values.m20(axis.x)
+        values.m21(axis.y)
+        values.m22(axis.z)
+        values.m23(outerCos)
+        lit(LIFT, tint, Matrix4f(values).m10(lift), colour, depth)
+        lit(GLOW, tint, Matrix4f(values).m10(glow), colour, depth)
+    }
+
     private fun lit(pipeline: RenderPipeline, tint: Vector4f, values: Matrix4f, colour: GpuTextureView, depth: GpuTextureView) {
         val quad = screenQuad ?: buildScreenQuad().also { screenQuad = it }
         val transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), tint, Vector3f(), values)
