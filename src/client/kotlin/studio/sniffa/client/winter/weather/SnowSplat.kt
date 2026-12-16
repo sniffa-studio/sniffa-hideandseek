@@ -12,10 +12,13 @@ object SnowSplat {
 
     private val SPRITES: List<Identifier> = (0..3).map { Hideandseek.id("hud/snow_splat_$it") }
 
-    private const val CLUMPS = 14
+    private const val COLUMNS = 6
+    private const val ROWS = 4
+    private const val CENTRE_CLUMPS = 6
     private const val FADE_MILLIS = 900L
     private const val WASH_MILLIS = 500L
-    private const val WASH_ALPHA = 0.85f
+    private const val WASH_ALPHA = 0.9f
+    private const val HAZE_ALPHA = 0.6f
     private const val SLIDE_PER_SECOND = 0.035f
     private const val WOBBLE_MILLIS = 160L
 
@@ -37,17 +40,32 @@ object SnowSplat {
         val now = System.currentTimeMillis()
         hitAt = now
         clearAt = now + ticks * 50L
-        clumps = List(CLUMPS) { index ->
-            val spread = index.toFloat() / CLUMPS
-            Clump(
-                SPRITES[random.nextInt(SPRITES.size)],
-                x = random.nextFloat() * 1.1f - 0.05f,
-                y = random.nextFloat() * 0.9f - 0.05f,
-                size = 0.32f + random.nextFloat() * 0.3f + (1f - spread) * 0.12f,
-                slide = SLIDE_PER_SECOND * (0.4f + random.nextFloat()),
+        val grid = List(COLUMNS * ROWS) { index ->
+            val column = index % COLUMNS
+            val row = index / COLUMNS
+            clump(
+                x = (column + 0.2f + random.nextFloat() * 0.6f) / COLUMNS,
+                y = (row + 0.2f + random.nextFloat() * 0.6f) / ROWS - 0.05f,
+                size = 0.36f + random.nextFloat() * 0.22f,
             )
         }
+        val centre = List(CENTRE_CLUMPS) {
+            clump(
+                x = 0.3f + random.nextFloat() * 0.4f,
+                y = 0.25f + random.nextFloat() * 0.4f,
+                size = 0.5f + random.nextFloat() * 0.2f,
+            )
+        }
+        clumps = grid + centre
     }
+
+    private fun clump(x: Float, y: Float, size: Float) = Clump(
+        SPRITES[random.nextInt(SPRITES.size)],
+        x = x,
+        y = y,
+        size = size,
+        slide = SLIDE_PER_SECOND * (0.4f + random.nextFloat()),
+    )
 
     fun forget() {
         clumps = emptyList()
@@ -66,7 +84,8 @@ object SnowSplat {
         val width = graphics.guiWidth().toFloat()
         val height = graphics.guiHeight().toFloat()
         val fade = if (now <= clearAt) 1f else 1f - (now - clearAt).toFloat() / FADE_MILLIS
-        val wash = (1f - (now - hitAt).toFloat() / WASH_MILLIS).coerceIn(0f, 1f) * WASH_ALPHA
+        val burst = (1f - (now - hitAt).toFloat() / WASH_MILLIS).coerceIn(0f, 1f)
+        val wash = HAZE_ALPHA + (WASH_ALPHA - HAZE_ALPHA) * burst
         if (wash > 0f) {
             graphics.fill(0, 0, width.toInt(), height.toInt(), argb(wash * fade, 0xF0F6FF))
         }
