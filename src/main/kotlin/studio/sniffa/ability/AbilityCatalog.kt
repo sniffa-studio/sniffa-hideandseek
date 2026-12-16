@@ -163,18 +163,6 @@ object AbilityCatalog {
         sprite = Hideandseek.id("ability/glatteis"),
     )
 
-    val STAR_PEARL = Ability(
-        id = "star_pearl",
-        displayName = "Sternschnuppe",
-        description = "Eine Enderperle zum Werfen. Du landest ohne Schaden dort, wo sie aufschlägt.",
-        side = Side.HIDER,
-        cost = 8,
-        cooldownSeconds = 120,
-        icon = Items.ENDER_PEARL,
-        plannedModel = "Sternschnuppe mit Schweif",
-        sprite = Hideandseek.id("ability/sternschnuppe"),
-    )
-
     val SHRINK = Ability(
         id = "shrink",
         displayName = "Däumling",
@@ -334,7 +322,6 @@ object AbilityCatalog {
         SNOW_CLOUD,
         DECOY,
         SHRINK,
-        STAR_PEARL,
         ANGEL,
     )
 
