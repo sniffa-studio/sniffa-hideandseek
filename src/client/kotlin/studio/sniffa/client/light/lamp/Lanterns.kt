@@ -40,15 +40,15 @@ object Lanterns {
     private const val RANGE = 16f
     private const val FADE_IN_MILLIS = 400L
     private const val FADE_OUT_MILLIS = 900L
-    private const val LIFT_GAIN = 1.15f
-    private const val GLOW_GAIN = 0.45f
+    private const val LIFT_GAIN = 1.5f
+    private const val GLOW_GAIN = 0.55f
     private const val SOURCE_ABOVE_HAND = 0.75
     private const val HALO_SIZE = 0.42f
     private const val HALO_GAIN = 0.85f
     private const val HAND_SIDE = 0.36
     private const val HAND_AHEAD = 0.08
     private const val HAND_LOW = 0.38
-    private val WARM = Vector3f(1f, 0.8f, 0.56f)
+    private val WARM = Vector3f(1f, 0.66f, 0.34f)
 
     private class Glow(val until: Long, val started: Long)
 
