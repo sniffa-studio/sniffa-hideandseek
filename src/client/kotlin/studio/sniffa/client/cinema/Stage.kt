@@ -82,6 +82,7 @@ object Stage {
         val centre: Vec3,
         val facing: Vec3,
         val side: Vec3,
+        val tint: Vector3f?,
     ) {
         var drumAt = 0L
         val burst = BooleanArray(spots.size)
@@ -99,13 +100,16 @@ object Stage {
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
     }
 
-    fun begin(spots: List<Vec3>, yaws: List<Float>, reveals: LongArray, length: Long, centre: Vec3, facing: Vec3, finale: Long) {
+    fun begin(
+        spots: List<Vec3>, yaws: List<Float>, reveals: LongArray, length: Long, centre: Vec3, facing: Vec3, finale: Long,
+        gifts: Boolean = true, tint: Vector3f? = null,
+    ) {
         stop()
         val side = Vec3(-facing.z, 0.0, facing.x)
-        val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side)
+        val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side, tint)
         plan(starting, spots[0], finale, FINALE_BURSTS, FINALE_EVERY_MILLIS, 5.0, 8.0, 1.5, 6.0, 4.5, 7.5)
         show = starting
-        spots.forEachIndexed { place, spot ->
+        if (gifts) spots.forEachIndexed { place, spot ->
             Props.place(PropKind.GIFT, spot.x, spot.y + GIFT_ABOVE, spot.z, yaws[place], reveals[place] / 1000.0 + BURST_SECONDS)
         }
     }
@@ -205,7 +209,7 @@ object Stage {
             val eased = settle * settle * (3.0 - 2.0 * settle)
             val onPlace = current.spots[place].add(0.0, 1.0, 0.0)
             focus = wander.lerp(onPlace, eased)
-            tint = if (now >= reveal) PLACE_TINTS[place.coerceAtMost(PLACE_TINTS.size - 1)] else SWEEP_TINT
+            tint = if (now < reveal) SWEEP_TINT else current.tint ?: PLACE_TINTS[place.coerceAtMost(PLACE_TINTS.size - 1)]
         }
         return focus to tint
     }
