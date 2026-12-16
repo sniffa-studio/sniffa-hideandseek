@@ -1,4 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 plugins {
 	id("net.fabricmc.fabric-loom")
@@ -17,15 +20,57 @@ val buildingFolder: String? = providers.environmentVariable("BUILDING_DOWNLOAD_F
 	?.trim()
 	?.ifEmpty { null }
 val buildingJar: File = layout.projectDirectory.file("libs/sniffa-building-$buildingVersion.jar").asFile
+val buildingDownload: File = layout.projectDirectory.file("libs/download/sniffa-building-$buildingVersion.jar").asFile
+val sharedJars = listOf("fabric-api-", "fabric-language-kotlin-", "geckolib-")
 
-if (!buildingJar.isFile && buildingFolder != null) {
+fun shared(path: String): Boolean =
+	path.startsWith("META-INF/jars/") && sharedJars.any { path.removePrefix("META-INF/jars/").startsWith(it) }
+
+fun withoutSharedJars(manifest: ByteArray): ByteArray {
+	@Suppress("UNCHECKED_CAST")
+	val json = groovy.json.JsonSlurper().parse(manifest) as MutableMap<String, Any?>
+	@Suppress("UNCHECKED_CAST")
+	val jars = (json["jars"] as? List<Map<String, Any?>>).orEmpty()
+	json["jars"] = jars.filterNot { shared(it["file"].toString()) }
+	return groovy.json.JsonOutput.toJson(json).toByteArray()
+}
+
+fun slim(source: File, target: File) {
+	val partial = File(target.path + ".part")
+	ZipFile(source).use { zip ->
+		ZipOutputStream(partial.outputStream()).use { out ->
+			for (entry in zip.entries()) {
+				if (shared(entry.name)) continue
+				val bytes = zip.getInputStream(entry).use { it.readBytes() }
+				out.putNextEntry(ZipEntry(entry.name))
+				out.write(if (entry.name == "fabric.mod.json") withoutSharedJars(bytes) else bytes)
+				out.closeEntry()
+			}
+		}
+	}
+	partial.renameTo(target)
+}
+
+fun carriesSharedJars(jar: File): Boolean =
+	ZipFile(jar).use { zip -> zip.entries().asSequence().any { shared(it.name) } }
+
+if (!buildingDownload.isFile && buildingJar.isFile && carriesSharedJars(buildingJar)) {
+	buildingDownload.parentFile.mkdirs()
+	buildingJar.renameTo(buildingDownload)
+}
+
+if (!buildingDownload.isFile && !buildingJar.isFile && buildingFolder != null) {
 	val name = "sniffa-building-${buildingVersion.replace('+', '-')}.jar"
-	buildingJar.parentFile.mkdirs()
-	val partial = File(buildingJar.path + ".part")
+	buildingDownload.parentFile.mkdirs()
+	val partial = File(buildingDownload.path + ".part")
 	uri("https://cdn.sniffa.studio/downloads/building/$buildingFolder/$name").toURL().openStream().use { input ->
 		partial.outputStream().use { input.copyTo(it) }
 	}
-	partial.renameTo(buildingJar)
+	partial.renameTo(buildingDownload)
+}
+
+if (buildingDownload.isFile && (!buildingJar.isFile || carriesSharedJars(buildingJar))) {
+	slim(buildingDownload, buildingJar)
 }
 
 val bundlesBuilding: Boolean = buildingJar.isFile
