@@ -209,6 +209,17 @@ object Spotlights {
 
     private val WARM = Vector4f(WARMTH_RED, WARMTH_GREEN, WARMTH_BLUE, 1f)
 
+    fun stageShaft(shaft: ShaftMesh, tint: Vector4f, gain: Float) {
+        val client = Minecraft.getInstance()
+        val camera = client.gameRenderer.mainCamera().position()
+        val target = client.levelRenderer.weatherTarget() ?: client.gameRenderer.mainRenderTarget()
+        val colour = target.colorTextureView ?: return
+        val depth = target.depthTextureView ?: return
+        val values = Matrix4f().zero().m00(gain).m01(FADE_FROM)
+        pass(SHAFT, shaft.vertices, shaft.indexCount, offsetOf(shaft.beam, camera), tint, values, colour, depth)
+        lens(shaft.beam, camera, colour, depth)
+    }
+
     private fun offsetOf(beam: Beam, camera: Vec3): Vector3f =
         CameraSpace.offset(beam.x, beam.y, beam.z, camera)
 
