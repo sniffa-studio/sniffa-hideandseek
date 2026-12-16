@@ -6,7 +6,7 @@ import java.util.zip.ZipOutputStream
 plugins {
 	id("net.fabricmc.fabric-loom")
 	`maven-publish`
-	id("org.jetbrains.kotlin.jvm") version "2.4.21"
+	id("org.jetbrains.kotlin.jvm") version "2.5.0"
 }
 
 base {
