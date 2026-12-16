@@ -27,6 +27,3 @@ replay_*.log
 *.hprof
 *.jfr
 tools/
-src/main/resources/assets/hideandseek/items/props/deko/podest_*.json
-src/main/resources/assets/hideandseek/models/item/props/deko/podest_*.json
-src/main/resources/assets/hideandseek/textures/item/props/podeste/
