@@ -48,20 +48,12 @@ object Cinema {
     private const val CLOSE_UP = 1.8
     private const val CLOSE_LOOK_UP = 1.4
 
-    private const val ORBIT_RADIUS = 45.0
-    private const val ORBIT_UP = 18.0
-    private const val ORBIT_LOOK_DOWN = 45.0
-    private const val ORBIT_DEGREES = 200.0
-    private const val ORBIT_FROM_MILLIS = 1200L
-    private const val ORBIT_MILLIS = 4200L
     private const val ORBIT_STEP_MILLIS = 100L
-    private const val TO_SEEKER_MILLIS = 900L
     private const val SEEKER_BACK = 4.6
     private const val SEEKER_UP = 0.85
     private const val SEEKER_CLOSE_BACK = 2.9
     private const val SEEKER_CLOSE_UP = 1.05
     private const val SEEKER_LOOK_UP = 1.65
-    private const val INTRO_RETURN_MILLIS = 1300L
     private const val INTRO_END_EARLY_MILLIS = 200L
 
     private const val STAGE_WIDE_BACK = 12.0
@@ -77,6 +69,25 @@ object Cinema {
     private const val STAGE_PUSH_IN_MILLIS = 900L
     private const val STAGE_WINNER_MILLIS = 4000L
     private const val CAPTION_PADDING = 6f
+    private const val REVEAL_MILLIS = 3500L
+    private val SEEKER_LIGHT = org.joml.Vector3f(1f, 0.42f, 0.36f)
+    private const val REVEAL_DRUM_MILLIS = 2200L
+    private const val REVEAL_ARRIVE_EARLY_MILLIS = 150L
+    private const val REVEAL_PUSH_MILLIS = 900L
+    private const val REVEAL_WIDE_BACK = 13.0
+    private const val REVEAL_WIDE_UP = 4.5
+    private const val OPENING_CARD_MILLIS = 2600L
+    private const val OPENING_CARD_FADE_MILLIS = 700f
+    private const val OPENING_DARKEN_MILLIS = 900L
+    private const val OPENING_DEGREES = 150.0
+    private const val OPENING_FAR = 70.0
+    private const val OPENING_NEAR = 30.0
+    private const val OPENING_HIGH = 46.0
+    private const val OPENING_LOW = 10.0
+    private const val OPENING_LOOK_UP = 12.0
+    private const val CARD_TITLE = "ʜɪᴅᴇ & ꜱᴇᴇᴋ"
+    private const val CARD_LINE = "ᴡᴇɪʜɴᴀᴄʜᴛᴇɴ"
+    private const val CARD_SCALE = 4f
 
     private const val BLACK = 0xFF050608.toInt()
     private const val PLACE_GREY = 0xFF9AA4AE.toInt()
@@ -104,6 +115,8 @@ object Cinema {
         val length: Long,
         val moves: Boolean,
         val barShare: Float,
+        val cardMillis: Long = 0L,
+        val darkenMillis: Long = 0L,
     )
 
     @Volatile
@@ -239,35 +252,56 @@ object Cinema {
     }
 
     private fun intro(payload: IntroPayload) {
-        val centre = Vec3(payload.x, payload.y, payload.z)
+        if (payload.seeker.isEmpty()) {
+            opening(payload)
+            return
+        }
+        val spot = Vec3(payload.x, payload.y, payload.z)
         val facing = facing(payload.yaw)
-        val below = centre.add(0.0, -ORBIT_LOOK_DOWN, 0.0)
-        val startAngle = atan2(facing.z, facing.x) + Math.PI
+        val length = payload.lengthTicks * TICK_MILLIS - INTRO_END_EARLY_MILLIS
+        val reveal = (payload.lengthTicks * TICK_MILLIS - REVEAL_MILLIS).coerceAtLeast(0L)
+        val look = spot.add(0.0, SEEKER_LOOK_UP, 0.0)
 
-        fun orbit(angle: Double): Shot = Shot(
-            centre.add(cos(angle) * ORBIT_RADIUS, ORBIT_UP, sin(angle) * ORBIT_RADIUS),
-            below,
+        val wide = Shot(spot.add(facing.scale(REVEAL_WIDE_BACK)).add(0.0, REVEAL_WIDE_UP, 0.0), look)
+        val medium = Shot(spot.add(facing.scale(SEEKER_BACK)).add(0.0, SEEKER_UP, 0.0), look)
+        val close = Shot(spot.add(facing.scale(SEEKER_CLOSE_BACK)).add(0.0, SEEKER_CLOSE_UP, 0.0), look)
+
+        val drum = (reveal - REVEAL_DRUM_MILLIS).coerceAtLeast(1L)
+        val keys = mutableListOf(
+            Key(0L, wide),
+            Key(drum, wide),
+            Key(maxOf(drum + 1, reveal - REVEAL_ARRIVE_EARLY_MILLIS), medium),
+            Key(maxOf(reveal + 1, reveal + REVEAL_PUSH_MILLIS), close),
+            Key(maxOf(reveal + REVEAL_PUSH_MILLIS + 1, length), close),
         )
+        val captions = listOf(Caption(reveal, payload.seeker, SEEKS, SEEKER_RED, ShineText.Style.RED))
+        film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, keys.last().at, true, BAR_SHARE)
+        Stage.begin(listOf(spot), listOf(payload.yaw), longArrayOf(reveal), keys.last().at, spot, facing, reveal + REVEAL_PUSH_MILLIS,
+            gifts = false, tint = SEEKER_LIGHT)
+    }
 
-        val keys = mutableListOf(Key(0L, null))
-        val steps = (ORBIT_MILLIS / ORBIT_STEP_MILLIS).toInt()
-        for (index in 0..steps) {
-            val progress = smooth(index / steps.toDouble())
-            val angle = startAngle + Math.toRadians(ORBIT_DEGREES) * progress
-            keys += Key(ORBIT_FROM_MILLIS + index * ORBIT_STEP_MILLIS, orbit(angle), linear = index > 0)
+    private fun opening(payload: IntroPayload) {
+        val centre = Vec3(payload.x, payload.y, payload.z)
+        val length = payload.lengthTicks * TICK_MILLIS
+        val facing = facing(payload.yaw)
+        val startAngle = atan2(facing.z, facing.x) + Math.PI
+        val flight = (length - OPENING_CARD_MILLIS).coerceAtLeast(ORBIT_STEP_MILLIS)
+
+        fun spiral(progress: Double): Shot {
+            val angle = startAngle + Math.toRadians(OPENING_DEGREES) * progress
+            val radius = OPENING_FAR + (OPENING_NEAR - OPENING_FAR) * progress
+            val up = OPENING_HIGH + (OPENING_LOW - OPENING_HIGH) * progress
+            return Shot(centre.add(cos(angle) * radius, up, sin(angle) * radius), centre.add(0.0, OPENING_LOOK_UP, 0.0))
         }
 
-        val seeker = Shot(centre.add(facing.scale(SEEKER_BACK)).add(0.0, SEEKER_UP, 0.0), centre.add(0.0, SEEKER_LOOK_UP, 0.0))
-        val pushedIn = Shot(centre.add(facing.scale(SEEKER_CLOSE_BACK)).add(0.0, SEEKER_CLOSE_UP, 0.0), centre.add(0.0, SEEKER_LOOK_UP, 0.0))
-        val atSeeker = keys.last().at + TO_SEEKER_MILLIS
-        val length = payload.lengthTicks * TICK_MILLIS - INTRO_END_EARLY_MILLIS
-        val leaveSeeker = maxOf(atSeeker + 1, length - INTRO_RETURN_MILLIS)
-        keys += Key(atSeeker, seeker)
-        keys += Key(leaveSeeker, pushedIn)
-        keys += Key(maxOf(leaveSeeker + 1, length), null)
-
-        val captions = listOf(Caption(atSeeker - TO_SEEKER_MILLIS / 2, payload.seeker, SEEKS, SEEKER_RED, ShineText.Style.RED))
-        film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, keys.last().at, true, BAR_SHARE)
+        val keys = mutableListOf(Key(0L, spiral(0.0)), Key(OPENING_CARD_MILLIS, spiral(0.0)))
+        val steps = (flight / ORBIT_STEP_MILLIS).toInt().coerceAtLeast(1)
+        for (index in 1..steps) {
+            val progress = smooth(index / steps.toDouble())
+            keys += Key(OPENING_CARD_MILLIS + index * flight / steps, spiral(progress), linear = true)
+        }
+        film = Film(System.currentTimeMillis(), keys, emptyList(), ROUND_OPENS, length, true, BAR_SHARE,
+            cardMillis = OPENING_CARD_MILLIS, darkenMillis = OPENING_DARKEN_MILLIS)
     }
 
     private fun moment(payload: MomentPayload) {
@@ -339,6 +373,7 @@ object Cinema {
     fun drawBars(graphics: GuiGraphicsExtractor) {
         val playing = running() ?: return
         val now = System.currentTimeMillis() - playing.startedAt
+        drawCard(graphics, playing, now)
         val opening = (now / BARS_MILLIS).coerceIn(0f, 1f)
         val closing = ((playing.length - now) / BARS_MILLIS).coerceIn(0f, 1f)
         val amount = smoothF(minOf(opening, closing))
@@ -396,6 +431,26 @@ object Cinema {
     }
 
 
+
+    private fun drawCard(graphics: GuiGraphicsExtractor, playing: Film, now: Long) {
+        val width = graphics.guiWidth()
+        val height = graphics.guiHeight()
+        if (playing.darkenMillis > 0L) {
+            val dark = ((now - (playing.length - playing.darkenMillis)) / playing.darkenMillis.toFloat()).coerceIn(0f, 1f)
+            if (dark > 0f) graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, smoothF(dark)))
+        }
+        if (playing.cardMillis <= 0L || now >= playing.cardMillis) return
+        val shown = ((playing.cardMillis - now) / OPENING_CARD_FADE_MILLIS).coerceIn(0f, 1f)
+        graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, smoothF(shown)))
+        val font = Minecraft.getInstance().font
+        val textIn = (now / OPENING_CARD_FADE_MILLIS).coerceIn(0f, 1f) * shown
+        graphics.pose().pushMatrix()
+        graphics.pose().translate(width / 2f, height / 2f - font.lineHeight * CARD_SCALE * 0.6f)
+        graphics.pose().scale(CARD_SCALE, CARD_SCALE)
+        ShineText.drawCentred(graphics, font, CARD_TITLE, 0f, -font.lineHeight / 2f, ShineText.Style.XMAS, textIn, now, stagger = true, bounce = true)
+        graphics.pose().popMatrix()
+        drawScaled(graphics, CARD_LINE, height / 2f + font.lineHeight * 1.6f, 1.5f, Vignette.alpha(Palette.GOLD, textIn))
+    }
 
     private fun captionHeight(caption: Caption, scale: Float, line: Float): Float {
         val name = line * scale
