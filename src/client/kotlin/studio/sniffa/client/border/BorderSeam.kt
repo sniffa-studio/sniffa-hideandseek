@@ -243,7 +243,7 @@ class BorderSeam(private val rise: Float = 0f) {
         val z = worldZ - ring.centerZ
         var angle = atan2(z, x)
         angle += Math.PI * 2.0 * Math.round((arc.facing - angle) / (Math.PI * 2.0))
-        val across = (hypot(x, z) - ring.radius) / HALF_WIDTH * ACROSS
+        val across = ((hypot(x, z) - ring.radius) / HALF_WIDTH * ACROSS).coerceIn(-ACROSS.toDouble(), ACROSS.toDouble())
         quads.vertex(x, y, z, angle * ring.radius, across)
     }
 
