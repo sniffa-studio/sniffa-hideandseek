@@ -55,10 +55,8 @@ object Stage {
 
     private val FIREWORK_COLOURS = intArrayOf(0xF2C65A, 0xE8394A, 0x3FBF6E, 0xFFFFFF, 0x9FD3FF)
     private val FIREWORK_SHAPES = arrayOf(FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.STAR, FireworkExplosion.Shape.BURST, FireworkExplosion.Shape.SMALL_BALL)
-    private const val CLOSE_BURSTS = 8
-    private const val CLOSE_EVERY_MILLIS = 420L
-    private const val WIDE_BURSTS = 10
-    private const val WIDE_EVERY_MILLIS = 190L
+    private const val FINALE_BURSTS = 9
+    private const val FINALE_EVERY_MILLIS = 300L
 
     private class Burst(val at: Long, val x: Double, val y: Double, val z: Double, val explosion: FireworkExplosion) {
         var fired = false
@@ -101,12 +99,11 @@ object Stage {
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
     }
 
-    fun begin(spots: List<Vec3>, yaws: List<Float>, reveals: LongArray, length: Long, centre: Vec3, facing: Vec3, closeFinale: Long, wideFinale: Long) {
+    fun begin(spots: List<Vec3>, yaws: List<Float>, reveals: LongArray, length: Long, centre: Vec3, facing: Vec3, finale: Long) {
         stop()
         val side = Vec3(-facing.z, 0.0, facing.x)
         val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side)
-        plan(starting, spots[0], closeFinale, CLOSE_BURSTS, CLOSE_EVERY_MILLIS, 5.0, 8.0, 1.5, 6.0, 4.5, 7.5)
-        plan(starting, centre, wideFinale, WIDE_BURSTS, WIDE_EVERY_MILLIS, 6.0, 10.0, 2.0, 10.0, 8.0, 13.0)
+        plan(starting, spots[0], finale, FINALE_BURSTS, FINALE_EVERY_MILLIS, 5.0, 8.0, 1.5, 6.0, 4.5, 7.5)
         show = starting
         spots.forEachIndexed { place, spot ->
             Props.place(PropKind.GIFT, spot.x, spot.y + GIFT_ABOVE, spot.z, yaws[place], reveals[place] / 1000.0 + BURST_SECONDS)
