@@ -118,7 +118,14 @@ object Props {
             return
         }
 
-        standing.add(Prop(known, x, y, z, yaw, seconds))
+        place(known, x, y, z, yaw, seconds.toDouble())
+    }
+
+    fun place(kind: PropKind, x: Double, y: Double, z: Double, yaw: Float, seconds: Double): Prop =
+        Prop(kind, x, y, z, yaw, seconds).also { standing.add(it) }
+
+    fun clear(kind: PropKind) {
+        standing.removeIf { it.kind == kind }
     }
 
     fun wear(entityId: Int, kind: String, seconds: Int) {
@@ -131,7 +138,7 @@ object Props {
             LOGGER.warn("Server sent a disguise this jar does not know: {}. Ignored.", kind)
             return
         }
-        worn[entityId to kind] = Prop(known, 0.0, 0.0, 0.0, 0f, seconds)
+        worn[entityId to kind] = Prop(known, 0.0, 0.0, 0.0, 0f, seconds.toDouble())
     }
 
     fun radarNear(x: Double, y: Double, z: Double): Prop? =
