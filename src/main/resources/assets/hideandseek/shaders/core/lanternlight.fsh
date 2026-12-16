@@ -7,6 +7,7 @@ uniform sampler2D DepthSampler;
 
 in vec3 fromLight;
 in vec3 surfaceNormal;
+in float visible;
 
 out vec4 fragColor;
 
@@ -30,9 +31,8 @@ void main() {
     float facing = max(dot(normalize(surfaceNormal), toLight), 0.0);
     facing = mix(facing, sqrt(facing), 0.5);
 
-    float seconds = GameTime * 1200.0;
-    float flicker = 0.97 + 0.02 * sin(seconds * 1.7) + 0.012 * sin(seconds * 2.9 + 1.3);
+    float shadow = smoothstep(0.0, 1.0, visible);
 
-    float light = falloff * facing * flicker;
+    float light = falloff * facing * shadow;
     fragColor = vec4(ColorModulator.rgb * light * gain, 1.0);
 }
