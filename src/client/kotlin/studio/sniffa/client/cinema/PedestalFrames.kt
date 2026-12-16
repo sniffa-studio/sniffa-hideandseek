@@ -23,7 +23,7 @@ import studio.sniffa.Hideandseek
 import studio.sniffa.client.render.CameraSpace
 import studio.sniffa.client.render.QuadPass
 
-object SeekerFrame {
+object PedestalFrames {
 
     private const val HALF = 1.52f
     private const val BELOW = -0.01f
@@ -33,7 +33,12 @@ object SeekerFrame {
     private const val PULSE_MILLIS = 900L
     private const val FADE_MILLIS = 450L
 
-    private val RED = Vector4f(1f, 0.16f, 0.2f, 1f)
+    val SEEKER_RED = Vector4f(1f, 0.16f, 0.2f, 1f)
+    val PLACE_TINTS = listOf(
+        Vector4f(1f, 0.74f, 0.22f, 1f),
+        Vector4f(0.78f, 0.86f, 1f, 1f),
+        Vector4f(0.95f, 0.5f, 0.24f, 1f),
+    )
 
     private val PIPELINE: RenderPipeline = RenderPipeline.builder()
         .withLocation(Hideandseek.id("pipeline/seeker_frame"))
@@ -48,7 +53,9 @@ object SeekerFrame {
         .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
         .build()
 
-    private class Show(val centre: Vec3, val startedAt: Long, val reveal: Long, val length: Long)
+    class Frame(val centre: Vec3, val tint: Vector4f, val reveal: Long)
+
+    private class Show(val frames: List<Frame>, val startedAt: Long, val length: Long)
 
     @Volatile
     private var show: Show? = null
@@ -61,8 +68,12 @@ object SeekerFrame {
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
     }
 
-    fun begin(standing: Vec3, reveal: Long, length: Long) {
-        show = Show(standing, System.currentTimeMillis(), reveal, length)
+    fun begin(frames: List<Frame>, length: Long) {
+        show = Show(frames, System.currentTimeMillis(), length)
+    }
+
+    fun stop() {
+        show = null
     }
 
     private fun draw() {
@@ -72,27 +83,27 @@ object SeekerFrame {
             show = null
             return
         }
-        val bootFrom = current.reveal - BOOT_BEFORE_MILLIS
-        if (now < bootFrom) return
-        val boot = ((now - bootFrom) / BOOT_MILLIS.toFloat()).coerceIn(0f, 1f)
-        val pulse = if (now < current.reveal) 0f else (1f - (now - current.reveal) / PULSE_MILLIS.toFloat()).coerceIn(0f, 1f)
         val fade = ((current.length - now) / FADE_MILLIS.toFloat()).coerceIn(0f, 1f)
-
         val client = Minecraft.getInstance()
         val camera = client.gameRenderer.mainCamera().position()
         val target = client.levelRenderer.weatherTarget() ?: client.gameRenderer.mainRenderTarget()
         val colour = target.colorTextureView ?: return
         val depth = target.depthTextureView ?: return
-        val vertices = mesh ?: build().also { mesh = it }
-
-        val values = Matrix4f().zero()
-            .m00(boot)
-            .m01(pulse * pulse)
-            .m02(HALF * 8f)
-            .m03(fade)
-            .m10(BELOW + ABOVE)
-        val uniforms = QuadPass.uniforms(colour = RED, offset = CameraSpace.offset(current.centre, camera), values = values)
-        QuadPass.draw("sniffa seeker frame", PIPELINE, colour, depth, uniforms, vertices.slice(), 4 * 6)
+        for (frame in current.frames) {
+            val bootFrom = frame.reveal - BOOT_BEFORE_MILLIS
+            if (now < bootFrom) continue
+            val boot = ((now - bootFrom) / BOOT_MILLIS.toFloat()).coerceIn(0f, 1f)
+            val pulse = if (now < frame.reveal) 0f else (1f - (now - frame.reveal) / PULSE_MILLIS.toFloat()).coerceIn(0f, 1f)
+            val vertices = mesh ?: build().also { mesh = it }
+            val values = Matrix4f().zero()
+                .m00(boot)
+                .m01(pulse * pulse)
+                .m02(HALF * 8f)
+                .m03(fade)
+                .m10(BELOW + ABOVE)
+            val uniforms = QuadPass.uniforms(colour = frame.tint, offset = CameraSpace.offset(frame.centre, camera), values = values)
+            QuadPass.draw("sniffa pedestal frame", PIPELINE, colour, depth, uniforms, vertices.slice(), 4 * 6)
+        }
     }
 
     private fun build(): GpuBuffer {

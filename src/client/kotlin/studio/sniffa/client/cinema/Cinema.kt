@@ -141,7 +141,7 @@ object Cinema {
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> film = null }
         Stage.install()
         IntroMusic.install()
-        SeekerFrame.install()
+        PedestalFrames.install()
     }
 
     private fun ceremony(payload: CeremonyPayload) {
@@ -149,6 +149,7 @@ object Cinema {
         if (places.isEmpty()) {
             film = null
             Stage.stop()
+            PedestalFrames.stop()
             return
         }
 
@@ -198,8 +199,11 @@ object Cinema {
         keys += Key(reveals[0] + STAGE_WINNER_MILLIS, shot)
 
         val length = keys.last().at
-        film = Film(System.currentTimeMillis(), keys, captions, "", length, true, CEREMONY_BAR_SHARE)
+        film = Film(System.currentTimeMillis(), keys, captions, "", length, true, CEREMONY_BAR_SHARE, blur = false)
         Stage.begin(spots, places.map { it.yaw }, reveals, length, centre, facing, reveals[0] + STAGE_PUSH_IN_MILLIS)
+        PedestalFrames.begin(spots.indices.map { place ->
+            PedestalFrames.Frame(spots[place], PedestalFrames.PLACE_TINTS[place.coerceAtMost(PedestalFrames.PLACE_TINTS.size - 1)], reveals[place])
+        }, length)
     }
 
     private fun meanFacing(yaws: List<Float>): Vec3 {
@@ -261,7 +265,7 @@ object Cinema {
         keys += Key(held + PULL_BACK_MILLIS, wide)
         keys += Key(held + PULL_BACK_MILLIS + RETURN_MILLIS, null)
 
-        film = Film(System.currentTimeMillis(), keys, captions, "", keys.last().at, true, CEREMONY_BAR_SHARE)
+        film = Film(System.currentTimeMillis(), keys, captions, "", keys.last().at, true, CEREMONY_BAR_SHARE, blur = false)
     }
 
     private fun intro(payload: IntroPayload) {
@@ -290,7 +294,7 @@ object Cinema {
         Stage.begin(listOf(spot), listOf(payload.yaw), longArrayOf(reveal), keys.last().at, spot, facing, -1L,
             gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS, sweep = false, confetti = false)
         IntroMusic.land(reveal, keys.last().at)
-        SeekerFrame.begin(spot, reveal, keys.last().at)
+        PedestalFrames.begin(listOf(PedestalFrames.Frame(spot, PedestalFrames.SEEKER_RED, reveal)), keys.last().at)
     }
 
     private fun opening(payload: IntroPayload) {
