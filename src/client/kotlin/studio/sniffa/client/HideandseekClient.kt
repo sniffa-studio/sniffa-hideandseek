@@ -15,27 +15,18 @@ import studio.sniffa.client.net.RoundSync
 import studio.sniffa.client.net.SeekerSync
 import studio.sniffa.client.net.ShopSync
 import studio.sniffa.client.net.WorldSync
-import studio.sniffa.client.light.fire.Chimneys
 import studio.sniffa.client.light.lamp.HeldLantern
-import studio.sniffa.client.light.garland.FirRope
-import studio.sniffa.client.light.fire.Embers
 import studio.sniffa.client.winter.weather.Breath
-import studio.sniffa.client.winter.post.ColourGrade
 import studio.sniffa.client.winter.post.WinterPost
 import studio.sniffa.client.winter.deco.IceMirror
 import studio.sniffa.client.winter.sky.ShootingStars
 import studio.sniffa.client.winter.sky.WinterSky
-import studio.sniffa.client.light.garland.FairyLights
-import studio.sniffa.client.winter.deco.Icicles
-import studio.sniffa.client.light.lamp.LampGlow
-import studio.sniffa.client.ui.deko.DekoKatalog
 import studio.sniffa.client.light.beam.SkyBeams
 import studio.sniffa.client.light.lamp.Lanterns
 import studio.sniffa.client.light.beam.Spotlights
 import studio.sniffa.client.voucher.VoucherGlow
 import studio.sniffa.client.voucher.VoucherPop
 import studio.sniffa.client.ui.text.ChristmasTitle
-import studio.sniffa.client.prop.Crows
 import studio.sniffa.client.prop.Props
 import studio.sniffa.client.seeker.track.CompassRose
 import studio.sniffa.client.seeker.track.HeatMap
@@ -87,18 +78,10 @@ object HideandseekClient : ClientModInitializer {
 		Footprints.install()
 		MapOverlay.install()
 		Props.install()
-		Crows.install()
 		Spotlights.install()
-		FairyLights.install()
-		LampGlow.install()
-		DekoKatalog.install()
-		Chimneys.install()
-		Icicles.install()
-		FirRope.install()
 		ShootingStars.install()
 		WinterSky.install()
 		Breath.install()
-		Embers.install()
 		VoucherGlow.install()
 		VoucherPop.install()
 		SkyBeams.install()
@@ -106,7 +89,6 @@ object HideandseekClient : ClientModInitializer {
 		HeldLantern.install()
 		ChristmasTitle.install()
 		WinterPost.installGlow()
-		ColourGrade.install()
 		Cinema.install()
 		VideoIntro.install()
 	}

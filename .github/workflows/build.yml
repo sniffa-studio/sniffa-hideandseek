@@ -12,6 +12,7 @@ jobs:
       CDN_UPLOAD_KEY: ${{ secrets.CDN_UPLOAD_KEY }}
       CDN_UPLOAD_SECRET: ${{ secrets.CDN_UPLOAD_SECRET }}
       CDN_PREVIEW_FOLDER: ${{ secrets.CDN_PREVIEW_FOLDER }}
+      BUILDING_DOWNLOAD_FOLDER: ${{ secrets.BUILDING_DOWNLOAD_FOLDER }}
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -28,6 +29,11 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew build --build-cache
+      - name: check the bundled building mod
+        if: env.BUILDING_DOWNLOAD_FOLDER != ''
+        run: |
+          jar=$(ls build/libs/*.jar | grep -v -- '-sources\.jar$' | head -n 1)
+          unzip -l "$jar" | grep -q 'META-INF/jars/sniffa-building-' || { echo "::error::sniffa-building is not bundled in $jar"; exit 1; }
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -35,7 +41,7 @@ jobs:
           path: build/libs/
           retention-days: 14
       - name: publish to the cdn
-        if: github.event_name == 'push' && env.CDN_UPLOAD_KEY != '' && env.CDN_UPLOAD_SECRET != '' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/feat/christmas' && env.CDN_PREVIEW_FOLDER != ''))
+        if: github.event_name == 'push' && env.BUILDING_DOWNLOAD_FOLDER != '' && env.CDN_UPLOAD_KEY != '' && env.CDN_UPLOAD_SECRET != '' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/feat/christmas' && env.CDN_PREVIEW_FOLDER != ''))
         run: |
           set -euo pipefail
           jar=$(ls build/libs/*.jar | grep -v -- '-sources\.jar$' | head -n 1)

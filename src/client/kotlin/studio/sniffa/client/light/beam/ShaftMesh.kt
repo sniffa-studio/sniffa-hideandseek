@@ -6,11 +6,6 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import net.minecraft.world.level.ClipContext
-import net.minecraft.world.level.Level
-import net.minecraft.world.phys.HitResult
-import net.minecraft.world.phys.Vec3
-import net.minecraft.world.phys.shapes.CollisionContext
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.cos
@@ -28,16 +23,6 @@ class ShaftMesh(val beam: Beam, val vertices: GpuBuffer, val indexCount: Int) : 
         private const val SEGMENTS = 40
         private const val RINGS = 16
         private const val LENS_RADIUS = 0.2f
-        private const val SHORTEST = 3.0
-        private const val OPEN_SKY_SHARE = 0.6
-
-        fun length(level: Level, beam: Beam, reach: Double): Double {
-            val from = Vec3(beam.x, beam.y, beam.z)
-            val to = from.add(beam.axis.x * reach, beam.axis.y * reach, beam.axis.z * reach)
-            val hit = level.clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()))
-            val length = if (hit.type == HitResult.Type.MISS) reach * OPEN_SKY_SHARE else hit.location.distanceTo(from)
-            return length.coerceAtLeast(SHORTEST)
-        }
 
         fun build(beam: Beam, length: Double, degrees: Double): ShaftMesh {
             val (side, up) = beam.across()
