@@ -2,6 +2,8 @@
 
 #moj_import <minecraft:dynamictransforms.glsl>
 
+uniform sampler2D DepthSampler;
+
 in vec3 fromLight;
 in vec3 surfaceNormal;
 in float distanceToEye;
@@ -9,6 +11,12 @@ in float distanceToEye;
 out vec4 fragColor;
 
 void main() {
+    vec2 screen = gl_FragCoord.xy / vec2(textureSize(DepthSampler, 0));
+    float sceneDepth = texture(DepthSampler, screen).r;
+    if (abs(sceneDepth - gl_FragCoord.z) > gl_FragCoord.z * 0.012) {
+        discard;
+    }
+
     vec3 axis = normalize(TextureMat[0].xyz);
     float range = TextureMat[0].w;
     float cosOuter = TextureMat[1].x;
