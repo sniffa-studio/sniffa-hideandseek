@@ -15,13 +15,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-class LitFaces(private val beam: Beam, private val reach: Double, private val cosine: Double) {
+class LitFaces(private val beam: Beam, private val reach: Double, private val cosine: Double, private val rays: Int = RAYS) {
 
     val faces = HashMap<Long, Int>()
 
     private var next = 0
 
-    val done: Boolean get() = next >= RAYS
+    val done: Boolean get() = next >= rays
 
     private val side: Vector3f
     private val up: Vector3f
@@ -35,7 +35,7 @@ class LitFaces(private val beam: Beam, private val reach: Double, private val co
     fun trace(level: Level, budget: Int): Int {
         val from = Vec3(beam.x, beam.y, beam.z)
         var used = 0
-        while (used < budget && next < RAYS) {
+        while (used < budget && next < rays) {
             val ray = direction(next++)
             val to = from.add(ray.x * reach, ray.y * reach, ray.z * reach)
             val hit = level.clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()))
@@ -50,7 +50,7 @@ class LitFaces(private val beam: Beam, private val reach: Double, private val co
     }
 
     private fun direction(index: Int): Vec3 {
-        val cosTheta = 1.0 - (index + 0.5) / RAYS * (1.0 - cosine)
+        val cosTheta = 1.0 - (index + 0.5) / rays * (1.0 - cosine)
         val sinTheta = sqrt(maxOf(0.0, 1.0 - cosTheta * cosTheta))
         val phi = index * GOLDEN_ANGLE
         val a = cos(phi) * sinTheta
