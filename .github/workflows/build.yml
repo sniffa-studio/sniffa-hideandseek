@@ -17,14 +17,14 @@ jobs:
       - name: checkout repository
         uses: actions/checkout@v6
       - name: validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: setup jdk
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
       - name: setup gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
@@ -35,11 +35,16 @@ jobs:
           jar=$(ls build/libs/*.jar | grep -v -- '-sources\.jar$' | head -n 1)
           unzip -l "$jar" | grep -q 'META-INF/jars/sniffa-building-' || { echo "::error::sniffa-building is not bundled in $jar"; exit 1; }
       - name: capture build artifacts
-        uses: actions/upload-artifact@v7
+        uses: sniffa-studio/.github/actions/s3-artifact@main
         with:
-          name: Artifacts
+          mode: upload
+          name: jars
           path: build/libs/
-          retention-days: 14
+          archive: "false"
+          link: "true"
+          endpoint: ${{ vars.CI_S3_ENDPOINT }}
+          access-key: ${{ secrets.CI_S3_ACCESS_KEY }}
+          secret-key: ${{ secrets.CI_S3_SECRET_KEY }}
       - name: publish to the cdn
         if: github.event_name == 'push' && env.BUILDING_DOWNLOAD_FOLDER != '' && env.CDN_UPLOAD_KEY != '' && env.CDN_UPLOAD_SECRET != '' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/feat/christmas' && env.CDN_PREVIEW_FOLDER != ''))
         run: |
