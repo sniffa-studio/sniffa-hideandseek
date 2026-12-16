@@ -13,6 +13,7 @@ import studio.sniffa.client.winter.post.ColourGrade
 import studio.sniffa.client.winter.post.WinterPost
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.shop.AbilityShopScreen
+import studio.sniffa.client.ui.shop.HeldKeys
 
 object Keybindings {
 
@@ -71,6 +72,8 @@ object Keybindings {
             if (RoundState.running) "Du schaust nur zu." else "Es läuft keine Runde."
         else -> null
     }
+
+    fun shopHeld(): Boolean = HeldKeys.down(openShop)
 
     fun shopKey(): Component = openShop.translatedKeyMessage
 
