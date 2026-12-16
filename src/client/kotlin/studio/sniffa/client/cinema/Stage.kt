@@ -83,6 +83,7 @@ object Stage {
         val facing: Vec3,
         val side: Vec3,
         val tint: Vector3f?,
+        val brightness: Float,
     ) {
         var drumAt = 0L
         val burst = BooleanArray(spots.size)
@@ -102,11 +103,11 @@ object Stage {
 
     fun begin(
         spots: List<Vec3>, yaws: List<Float>, reveals: LongArray, length: Long, centre: Vec3, facing: Vec3, finale: Long,
-        gifts: Boolean = true, tint: Vector3f? = null,
+        gifts: Boolean = true, tint: Vector3f? = null, brightness: Float = 1f,
     ) {
         stop()
         val side = Vec3(-facing.z, 0.0, facing.x)
-        val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side, tint)
+        val starting = Show(System.currentTimeMillis(), length, spots, reveals, centre, facing, side, tint, brightness)
         plan(starting, spots[0], finale, FINALE_BURSTS, FINALE_EVERY_MILLIS, 5.0, 8.0, 1.5, 6.0, 4.5, 7.5)
         show = starting
         if (gifts) spots.forEachIndexed { place, spot ->
@@ -241,7 +242,7 @@ object Stage {
                 cos(Math.toRadians(CONE_INNER_DEGREES)).toFloat(),
                 CONE_REACH,
                 Vector4f(tint.x * fade, tint.y * fade, tint.z * fade, 1f),
-                CONE_LIFT, CONE_GLOW,
+                CONE_LIFT * current.brightness, CONE_GLOW * current.brightness,
             )
         }
     }
