@@ -10,7 +10,33 @@ base {
 	archivesName.set("marguhl-hideandseek")
 }
 
+val buildingVersion: String = providers.gradleProperty("building_version").get()
+val buildingFolder: String? = providers.environmentVariable("BUILDING_DOWNLOAD_FOLDER")
+	.orElse(providers.gradleProperty("building_download_folder"))
+	.orNull
+	?.trim()
+	?.ifEmpty { null }
+val buildingJar: File = layout.projectDirectory.file("libs/sniffa-building-$buildingVersion.jar").asFile
+
+if (!buildingJar.isFile && buildingFolder != null) {
+	val name = "sniffa-building-${buildingVersion.replace('+', '-')}.jar"
+	buildingJar.parentFile.mkdirs()
+	val partial = File(buildingJar.path + ".part")
+	uri("https://cdn.sniffa.studio/downloads/building/$buildingFolder/$name").toURL().openStream().use { input ->
+		partial.outputStream().use { input.copyTo(it) }
+	}
+	partial.renameTo(buildingJar)
+}
+
+val bundlesBuilding: Boolean = buildingJar.isFile
+if (!bundlesBuilding) {
+	logger.warn("sniffa-building $buildingVersion is not bundled: set BUILDING_DOWNLOAD_FOLDER or building_download_folder, deco will be missing")
+}
+
 repositories {
+	flatDir {
+		dirs("libs")
+	}
 	maven("https://maven.wispforest.io/releases/")
 	maven("https://jitpack.io")
 	maven("https://api.modrinth.com/maven")
@@ -70,6 +96,11 @@ dependencies {
     include("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 
     include("io.wispforest:owo-lib:${providers.gradleProperty("owo_version").get()}")
+
+    if (bundlesBuilding) {
+        include("studio.sniffa:sniffa-building:$buildingVersion")
+        localRuntime("studio.sniffa:sniffa-building:$buildingVersion")
+    }
 
     runtimeOnly("me.djtheredstoner:DevAuth-fabric:1.2.2")
 }

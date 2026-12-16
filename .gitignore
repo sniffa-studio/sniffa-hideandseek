@@ -27,3 +27,4 @@ replay_*.log
 *.hprof
 *.jfr
 tools/
+libs/
