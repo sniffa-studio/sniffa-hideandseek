@@ -10,7 +10,6 @@ import studio.sniffa.client.ui.hud.Vignette
 import studio.sniffa.client.ui.theme.Palette
 import studio.sniffa.net.payload.cinema.CameraPayload
 import studio.sniffa.net.payload.cinema.CeremonyPayload
-import studio.sniffa.net.payload.cinema.CinemaPayload
 import studio.sniffa.net.payload.cinema.IntroPayload
 import studio.sniffa.net.payload.round.MomentPayload
 import kotlin.math.atan2
@@ -20,18 +19,11 @@ import kotlin.math.sqrt
 
 object Cinema {
 
-    private const val STEP_SPACING = 1.75
-    private val HEIGHTS = doubleArrayOf(1.598, 1.148, 0.798)
     private val PLACE_COLOURS = intArrayOf(0xFFF2C65A.toInt(), 0xFFDDE6EF.toInt(), 0xFFD9884A.toInt())
     private const val SEEKER_RED = 0xFFE8394A.toInt()
 
     private const val TICK_MILLIS = 50L
     private const val LIFT_MILLIS = 1500L
-    private const val LEAVE_BEFORE_REVEAL_MILLIS = 350L
-    private const val ARRIVE_AFTER_REVEAL_MILLIS = 650L
-    private const val HOLD_WINNER_MILLIS = 2600L
-    private const val PULL_BACK_MILLIS = 1200L
-    private const val RETURN_MILLIS = 1500L
     private const val BARS_MILLIS = 600f
 
     private const val BAR_SHARE = 0.12f
@@ -42,18 +34,9 @@ object Cinema {
     private const val ROUND_OPENS = "ʀᴜɴᴅᴇ ʙᴇɢɪɴɴᴛ"
     private const val SEEKS = "ꜱᴜᴄʜᴛ ᴇᴜᴄʜ"
 
-    private const val WIDE_BACK = 10.5
-    private const val WIDE_UP = 3.2
-    private const val WIDE_LOOK_UP = 2.7
-    private const val CLOSE_BACK = 3.4
-    private const val CLOSE_UP = 1.8
-    private const val CLOSE_LOOK_UP = 1.4
-
-    private const val ORBIT_STEP_MILLIS = 100L
     private const val SEEKER_BACK = 4.6
     private const val SEEKER_UP = 0.85
     private const val SEEKER_CLOSE_BACK = 2.9
-    private const val SEEKER_CLOSE_UP = 1.05
     private const val SEEKER_LOOK_UP = 1.65
     private const val EYE_HEIGHT = 1.62
     private const val CAMERA_START_FRESH_MILLIS = 2000L
@@ -133,7 +116,6 @@ object Cinema {
     private var film: Film? = null
 
     fun install() {
-        ClientPlayNetworking.registerGlobalReceiver(CinemaPayload.TYPE) { payload, _ -> ceremony(payload) }
         ClientPlayNetworking.registerGlobalReceiver(CeremonyPayload.TYPE) { payload, _ -> ceremony(payload) }
         ClientPlayNetworking.registerGlobalReceiver(IntroPayload.TYPE) { payload, _ -> intro(payload) }
         ClientPlayNetworking.registerGlobalReceiver(CameraPayload.TYPE) { payload, _ -> cameraStart = CameraStart(Vec3(payload.x, payload.y + EYE_HEIGHT, payload.z), System.currentTimeMillis()) }
@@ -216,56 +198,6 @@ object Cinema {
         }
         val length = sqrt(x * x + z * z)
         return if (length < 1.0e-6) facing(yaws.first()) else Vec3(x / length, 0.0, z / length)
-    }
-
-    private fun ceremony(payload: CinemaPayload) {
-        val count = payload.names.size
-        if (count == 0) {
-            film = null
-            return
-        }
-
-        val origin = Vec3(payload.x, payload.y, payload.z)
-        val facing = facing(payload.yaw)
-        val side = Vec3(-facing.z, 0.0, facing.x)
-
-        fun step(place: Int): Vec3 = when (place) {
-            0 -> origin
-            1 -> origin.add(side.scale(STEP_SPACING))
-            else -> origin.subtract(side.scale(STEP_SPACING))
-        }
-
-        val wide = Shot(origin.add(facing.scale(WIDE_BACK)).add(0.0, WIDE_UP, 0.0), origin.add(0.0, WIDE_LOOK_UP, 0.0))
-        fun close(place: Int): Shot {
-            val height = HEIGHTS[place]
-            return Shot(
-                step(place).add(facing.scale(CLOSE_BACK)).add(0.0, height + CLOSE_UP, 0.0),
-                step(place).add(0.0, height + CLOSE_LOOK_UP, 0.0),
-            )
-        }
-
-        val first = payload.untilFirstTicks * TICK_MILLIS
-        val gap = payload.gapTicks * TICK_MILLIS
-
-        val keys = mutableListOf(Key(0L, null), Key(LIFT_MILLIS, wide))
-        val captions = mutableListOf<Caption>()
-        var shot = wide
-        for (order in 0 until count) {
-            val place = count - 1 - order
-            val reveal = first + order * gap
-            val leave = maxOf(keys.last().at, reveal - LEAVE_BEFORE_REVEAL_MILLIS)
-            keys += Key(leave, shot)
-            shot = close(place)
-            keys += Key(maxOf(leave + 1, reveal + ARRIVE_AFTER_REVEAL_MILLIS), shot)
-            captions += Caption(reveal, payload.names[place], payload.details.getOrElse(place) { "" }, WHITE,
-                above = "ᴘʟᴀᴛᴢ ${place + 1}", detailColour = PLACE_COLOURS[0])
-        }
-        val held = keys.last().at + HOLD_WINNER_MILLIS
-        keys += Key(held, shot)
-        keys += Key(held + PULL_BACK_MILLIS, wide)
-        keys += Key(held + PULL_BACK_MILLIS + RETURN_MILLIS, null)
-
-        film = Film(System.currentTimeMillis(), keys, captions, "", keys.last().at, true, CEREMONY_BAR_SHARE, blur = false)
     }
 
     private fun intro(payload: IntroPayload) {
@@ -433,8 +365,6 @@ object Cinema {
             caption.shine, shown, since)
         drawScaled(graphics, caption.detail, centreY + font.lineHeight * 0.55f * scale, 1f, Vignette.alpha(Palette.TEXT, shown))
     }
-
-
 
     private fun drawCard(graphics: GuiGraphicsExtractor, playing: Film, now: Long) {
         val width = graphics.guiWidth()

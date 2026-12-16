@@ -15,7 +15,6 @@ object SpottedWarning {
     private const val RISE_MILLIS = 140f
     private const val FALL_MILLIS = 900f
 
-    private const val EDGE_SHARE = 0.18f
 
     @Volatile
     private var range = 0
