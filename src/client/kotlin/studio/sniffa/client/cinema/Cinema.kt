@@ -76,6 +76,7 @@ object Cinema {
     private const val REVEAL_LOW = 0.5
     private const val REVEAL_WIDE_BACK = 13.0
     private const val OPENING_CARD_FADE_MILLIS = 700f
+    private const val OPENING_HOLD_MILLIS = 1500L
     private const val FLASH_DIM = 0.6f
     private const val FLASH_DIM_IN_MILLIS = 600f
     private const val FLASH_MILLIS = 450f
@@ -280,7 +281,8 @@ object Cinema {
 
     private fun opening(payload: IntroPayload) {
         val length = payload.lengthTicks * TICK_MILLIS
-        film = Film(System.currentTimeMillis(), listOf(Key(0L, null), Key(length, null)), emptyList(), "", length, false, 0f,
+        val held = length + OPENING_HOLD_MILLIS
+        film = Film(System.currentTimeMillis(), listOf(Key(0L, null), Key(held, null)), emptyList(), "", held, false, 0f,
             cardMillis = length, blur = false)
         IntroMusic.play()
     }
@@ -421,16 +423,18 @@ object Cinema {
         val height = graphics.guiHeight()
         if (playing.flashAt >= 0L) {
             if (now < playing.flashAt) {
-                val dim = (now / FLASH_DIM_IN_MILLIS).coerceIn(0f, 1f) * FLASH_DIM
+                val dim = FLASH_DIM + (1f - FLASH_DIM) * (1f - smoothF((now / FLASH_DIM_IN_MILLIS).coerceIn(0f, 1f)))
                 graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, dim))
             } else {
                 val after = (now - playing.flashAt) / FLASH_MILLIS
                 if (after < 1f) graphics.fill(0, 0, width, height, Vignette.alpha(WHITE, (1f - after) * FLASH_PEAK))
             }
         }
-        if (playing.cardMillis <= 0L || now >= playing.cardMillis) return
+        if (playing.cardMillis <= 0L) return
+        val backdrop = ((playing.length - now) / OPENING_CARD_FADE_MILLIS).coerceIn(0f, 1f)
+        graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, smoothF(backdrop)))
+        if (now >= playing.cardMillis) return
         val shown = ((playing.cardMillis - now) / OPENING_CARD_FADE_MILLIS).coerceIn(0f, 1f)
-        graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, smoothF(shown)))
         val font = Minecraft.getInstance().font
         val textIn = (now / OPENING_CARD_FADE_MILLIS).coerceIn(0f, 1f) * shown
         graphics.pose().pushMatrix()
