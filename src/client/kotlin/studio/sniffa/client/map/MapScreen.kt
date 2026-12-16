@@ -149,7 +149,7 @@ class MapScreen(
     }
 
     private fun drawSelf(graphics: GuiGraphicsExtractor) {
-        val player = minecraft?.player ?: return
+        val player = minecraft.player ?: return
         val x = toScreenX(player.x).toInt()
         val z = toScreenZ(player.z).toInt()
 

@@ -120,7 +120,7 @@ object BorderRenderer {
     private fun auroraTint(): Int {
         val client = Minecraft.getInstance()
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
-        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
+        val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         val night = (stars * AURORA_NIGHT_GAIN).coerceIn(0f, 1f)
         val level = (255f * (AURORA_DAY + (1f - AURORA_DAY) * night)).toInt()
         return ARGB.color(255, level, level, level)

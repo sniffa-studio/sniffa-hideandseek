@@ -88,7 +88,7 @@ object WinterSky {
 
     private fun night(camera: Camera, partial: Float): Float {
         if (BorderZone.current() == null) return 0f
-        val stars = camera.attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial) as Float
+        val stars = camera.attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         return (stars * NIGHT_GAIN).coerceIn(0f, 1f)
     }
 
