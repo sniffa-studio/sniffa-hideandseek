@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component as McText
 import org.lwjgl.glfw.GLFW
 import studio.sniffa.ability.Ability
 import studio.sniffa.ability.AbilityCatalog
+import studio.sniffa.client.setup.Keybindings
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.state.ShopSession
 import studio.sniffa.client.ui.shop.component.AbilityWheel
@@ -56,7 +57,7 @@ class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
         }
 
         root.apply {
-            surface(Surface.blur(BLUR_QUALITY, BLUR_SIZE).and(Surface.flat(Palette.SCRIM)))
+            surface(Surface.flat(Palette.SCRIM))
             alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER)
             child(column)
         }
@@ -124,13 +125,22 @@ class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
         return super.mouseClicked(event, doubled)
     }
 
+    override fun tick() {
+        super.tick()
+        if (Keybindings.shopHeld()) {
+            HeldKeys.walk()
+            return
+        }
+        val chosen = wheel?.focused
+        if (chosen != null && ShopSession.available(chosen)) buy(chosen)
+        onClose()
+    }
+
+    override fun isPauseScreen(): Boolean = false
+
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
 
     private companion object {
-        const val BLUR_QUALITY = 4f
-
-        const val BLUR_SIZE = 9f
-
-        const val HINT = "Maus auf eine Fähigkeit  ·  Klick kauft  ·  Esc schließt"
+        const val HINT = "Taste halten und laufen  ·  Maus auf eine Fähigkeit  ·  Loslassen kauft"
     }
 }
