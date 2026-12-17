@@ -66,6 +66,18 @@ object AbilityCatalog {
         sprite = Hideandseek.id("ability/dangerzone"),
     )
 
+    val REINFORCEMENT = Ability(
+        id = "reinforcement",
+        displayName = "Verstärkung",
+        description = "Nur für den Hauptsucher: Du suchst dir einen Verstecker aus, der ab sofort mitsucht. Schließt du die Auswahl, bekommst du die Punkte zurück. Einmal pro Runde.",
+        side = Side.SEEKER,
+        cost = 30,
+        cooldownSeconds = 3600,
+        icon = Items.PLAYER_HEAD,
+        plannedModel = "Spielerkopf mit Plus",
+        sprite = Hideandseek.id("ability/verstaerkung"),
+    )
+
     val JAMMER = Ability(
         id = "jammer",
         displayName = "Geschenkpapier",
@@ -308,6 +320,7 @@ object AbilityCatalog {
         SWAP,
         ELYTRA,
         DANGER_ZONE,
+        REINFORCEMENT,
     )
 
     val HIDER_ABILITIES: List<Ability> = listOf(
