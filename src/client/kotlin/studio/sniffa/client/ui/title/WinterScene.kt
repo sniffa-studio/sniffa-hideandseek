@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Util
 import studio.sniffa.Hideandseek
@@ -36,6 +37,7 @@ object WinterScene {
 
     private const val GIFT_MIN_WIDTH = 60
     private const val RIBBON_INSET = 14
+    private const val PRIMARY_KEY = "menu.hideandseek.join_event"
 
     private class Wrap(val base: Int, val light: Int, val dark: Int, val outline: Int)
 
@@ -89,9 +91,10 @@ object WinterScene {
     fun front(graphics: GuiGraphicsExtractor, width: Int, height: Int, widgets: List<AbstractWidget>) {
         val now = Util.getMillis()
         val gifts = widgets.filter { it.visible && it is AbstractButton && it.width >= GIFT_MIN_WIDTH }
-        gifts.forEachIndexed { i, button -> wrap(graphics, button, WRAPS[i % WRAPS.size]) }
+        val main = gifts.filter { primary(it) }
+        gifts.forEach { button -> wrap(graphics, button, if (primary(button)) WRAPS[0] else WRAPS[1], primary(button)) }
         widgets.filter { it.visible && it is AbstractButton }.forEach { cap(graphics, it) }
-        gifts.forEach { bow(graphics, it, now) }
+        main.forEach { bow(graphics, it, now) }
         garland(graphics, width, now)
         snow(graphics, width, height, now, NEAR)
     }
@@ -274,7 +277,10 @@ object WinterScene {
         }
     }
 
-    private fun wrap(graphics: GuiGraphicsExtractor, button: AbstractWidget, paper: Wrap) {
+    private fun primary(button: AbstractWidget): Boolean =
+        (button.message.contents as? TranslatableContents)?.key == PRIMARY_KEY
+
+    private fun wrap(graphics: GuiGraphicsExtractor, button: AbstractWidget, paper: Wrap, ribbon: Boolean) {
         val x = button.x
         val y = button.y
         val r = x + button.width
@@ -287,29 +293,20 @@ object WinterScene {
         graphics.fill(x + 1, y + 1, r - 1, b - 1, if (hot) paper.light else paper.base)
         graphics.fill(x + 1, y + 1, r - 1, y + 2, paper.light)
         graphics.fill(x + 1, b - 3, r - 1, b - 1, paper.dark)
-        var row = 0
-        var dy = y + 5
-        while (dy < b - 4) {
-            var dx = x + 5 + (row % 2) * 4
-            while (dx < r - 3) {
-                graphics.fill(dx, dy, dx + 1, dy + 1, argb(0x60, 0xFFFFFF))
-                dx += 8
-            }
-            dy += 6
-            row++
-        }
         val rx = x + RIBBON_INSET
-        graphics.fill(rx, y + 1, rx + 4, b - 1, RIBBON)
-        graphics.fill(rx, y + 1, rx + 1, b - 1, RIBBON_DARK)
-        graphics.fill(rx + 3, y + 1, rx + 4, b - 1, RIBBON_DARK)
-        graphics.fill(rx + 1, y + 1, rx + 2, b - 1, RIBBON_LIGHT)
+        if (ribbon) {
+            graphics.fill(rx, y + 1, rx + 4, b - 1, RIBBON)
+            graphics.fill(rx, y + 1, rx + 1, b - 1, RIBBON_DARK)
+            graphics.fill(rx + 3, y + 1, rx + 4, b - 1, RIBBON_DARK)
+            graphics.fill(rx + 1, y + 1, rx + 2, b - 1, RIBBON_LIGHT)
+        }
         val font = Minecraft.getInstance().font
         val colour = when {
             !button.active -> 0xFFA0A0A0.toInt()
             hot -> RIBBON_LIGHT
             else -> 0xFFFFFFFF.toInt()
         }
-        val textX = rx + 4 + (r - rx - 4) / 2
+        val textX = if (ribbon) rx + 4 + (r - rx - 4) / 2 else x + button.width / 2
         graphics.centeredText(font, button.message, textX, y + (button.height - 8) / 2, colour)
     }
 
