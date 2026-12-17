@@ -50,4 +50,14 @@ public abstract class TitleWinterMixin {
     )
     private void hideandseek$noSplash(SplashRenderer splash, GuiGraphicsExtractor graphics, int width, Font font, float alpha) {
     }
+
+    @Redirect(
+            method = "extractRenderState",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"
+            )
+    )
+    private void hideandseek$noVersion(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int colour) {
+    }
 }
