@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.level.GameType
 import org.lwjgl.glfw.GLFW
 import studio.sniffa.client.setup.Keybindings
+import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.hud.Vignette
 import studio.sniffa.client.ui.theme.Palette
 import kotlin.math.max
@@ -190,8 +191,9 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         graphics: GuiGraphicsExtractor, left: Int, top: Int, right: Int, bottom: Int, mouseX: Int, mouseY: Int, appear: Float,
     ) {
         graphics.text(font, "Spieler", left, top, Vignette.alpha(Palette.TEXT, appear), false)
-        graphics.text(font, "Sucher startet die Runde.", left, top + font.lineHeight + 3,
-            Vignette.alpha(Palette.MUTED, appear), false)
+        val running = RoundState.phase == RoundState.Phase.HIDING || RoundState.phase == RoundState.Phase.HUNT
+        graphics.text(font, if (running) "Dazuholen macht ihn sofort zum Sucher." else "Sucher startet die Runde.",
+            left, top + font.lineHeight + 3, Vignette.alpha(Palette.MUTED, appear), false)
         val listTop = top + font.lineHeight * 2 + 10
         val rows = rows()
         val visible = max(1, (bottom - listTop) / (ROW_HEIGHT + 1))
@@ -209,9 +211,15 @@ class AdminScreen : Screen(Component.literal("Admin")) {
                 graphics.text(font, "zuschauer", left + 14 + font.width(row.name), textY, Vignette.alpha(Palette.MUTED, appear), false)
             }
             var x1 = right - 4
-            x1 = chip(graphics, "Sucher", x1, y0, mouseX, mouseY, appear, Palette.ACCENT, bottom) {
-                run("hsround start ${row.name}", "Runde mit ${row.name} als Sucher", true)
-            } - 4
+            x1 = if (running) {
+                chip(graphics, "Dazuholen", x1, y0, mouseX, mouseY, appear, Palette.ACCENT, bottom) {
+                    run("hsround seeker ${row.name}", "${row.name} sucht jetzt mit", false)
+                } - 4
+            } else {
+                chip(graphics, "Sucher", x1, y0, mouseX, mouseY, appear, Palette.ACCENT, bottom) {
+                    run("hsround start ${row.name}", "Runde mit ${row.name} als Sucher", true)
+                } - 4
+            }
             chip(graphics, "TP", x1, y0, mouseX, mouseY, appear, Palette.LABEL, bottom) {
                 run("tp ${row.name}", "Zu ${row.name}", true)
             }
