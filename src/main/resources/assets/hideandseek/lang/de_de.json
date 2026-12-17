@@ -2,6 +2,9 @@
   "menu.hideandseek.join_event": "Event beitreten",
   "menu.hideandseek.discord": "Discord",
   "menu.hideandseek.back_to_event": "Zurück zum Event",
+  "menu.hideandseek.event_in_days": "Noch %s Tage · Sonntag, 27.12.",
+  "menu.hideandseek.event_tomorrow": "Morgen ist Event · Sonntag, 27.12.",
+  "menu.hideandseek.event_today": "Heute ist Event!",
 
   "key.category.hideandseek.main": "Hide & Seek",
   "key.hideandseek.open_shop": "Fähigkeiten-Rad öffnen",
