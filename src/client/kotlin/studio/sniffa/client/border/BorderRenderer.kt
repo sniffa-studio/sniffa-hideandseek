@@ -28,7 +28,7 @@ object BorderRenderer {
 
     private class Shell(val scale: Double, val alpha: Float)
 
-    private val ZONE_SHELLS = listOf(Shell(1.08, 0.35f), Shell(1.0, 0.55f), Shell(0.93, 0.35f))
+    private val ZONE_SHELLS = listOf(Shell(1.0, 0.8f))
 
     private const val FROST_RISE = 4f
 
