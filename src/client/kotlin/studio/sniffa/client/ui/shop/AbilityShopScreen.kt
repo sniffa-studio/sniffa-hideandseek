@@ -131,8 +131,6 @@ class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
             HeldKeys.walk()
             return
         }
-        val chosen = wheel?.focused
-        if (chosen != null && ShopSession.available(chosen)) buy(chosen)
         onClose()
     }
 
@@ -141,6 +139,6 @@ class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
 
     private companion object {
-        const val HINT = "Taste halten und laufen  ·  Maus auf eine Fähigkeit  ·  Loslassen kauft"
+        const val HINT = "Taste halten und laufen  ·  Fähigkeit anklicken kauft  ·  Loslassen schließt"
     }
 }
