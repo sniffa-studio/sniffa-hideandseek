@@ -74,7 +74,7 @@ object AbilityCatalog {
         cost = 30,
         cooldownSeconds = 3600,
         icon = Items.PLAYER_HEAD,
-        plannedModel = "Spielerkopf mit Plus",
+        plannedModel = "Wichtel mit Glöckchen",
         sprite = Hideandseek.id("ability/verstaerkung"),
     )
 
