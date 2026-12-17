@@ -1,6 +1,8 @@
 package studio.sniffa.client.border
 
 import net.minecraft.client.Minecraft
+import net.minecraft.resources.ResourceKey
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.border.BorderStatus
 
 object BorderZone {
@@ -16,18 +18,25 @@ object BorderZone {
         val to: Double,
         val durationMillis: Int,
         val startedAt: Long,
+        val dimension: ResourceKey<Level>?,
     )
 
     fun accept(centerX: Double, centerZ: Double, from: Double, to: Double, durationMillis: Int) {
-        move = Move(centerX, centerZ, from, to, durationMillis, System.currentTimeMillis())
+        move = Move(centerX, centerZ, from, to, durationMillis, System.currentTimeMillis(),
+            Minecraft.getInstance().level?.dimension())
     }
 
     fun forget() {
         move = null
     }
 
+    private fun here(): Move? {
+        val current = move ?: return null
+        return if (current.dimension == Minecraft.getInstance().level?.dimension()) current else null
+    }
+
     fun current(): Ring? {
-        move?.let { return Ring(it.centerX, it.centerZ, radiusOf(it)) }
+        here()?.let { return Ring(it.centerX, it.centerZ, radiusOf(it)) }
         return fromVanilla()
     }
 
@@ -52,7 +61,7 @@ object BorderZone {
     enum class Motion { STATIONARY, SHRINKING, GROWING }
 
     fun motion(): Motion {
-        move?.let {
+        here()?.let {
             val running = System.currentTimeMillis() - it.startedAt < it.durationMillis
             return when {
                 !running -> Motion.STATIONARY
