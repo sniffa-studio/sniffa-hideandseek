@@ -1,6 +1,7 @@
 package studio.sniffa.client.setup
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
@@ -16,27 +17,45 @@ object ShaderGuard {
     private const val API = "net.irisshaders.iris.api.v0.IrisApi"
     private const val CONFIG = "net.irisshaders.iris.api.v0.IrisApiConfig"
 
+    private const val CHECK_EVERY_TICKS = 100
+
     @Volatile
     private var turnedOff = false
 
+    @Volatile
+    private var guarding = false
+
+    private var ticks = 0
+
     fun install() {
-        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { restore() } }
-        ClientLifecycleEvents.CLIENT_STOPPING.register { restore() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { leave() } }
+        ClientLifecycleEvents.CLIENT_STOPPING.register { leave() }
+        ClientTickEvents.END_CLIENT_TICK.register { recheck() }
     }
 
     fun onEventJoined() {
-        if (turnedOff || !FabricLoader.getInstance().isModLoaded("iris")) return
-        val client = Minecraft.getInstance()
-        client.execute {
-            if (turnedOff || !shadersOn()) return@execute
-            if (!switchShaders(false)) return@execute
-            turnedOff = true
-            LOGGER.info("Turned shaders off for the event.")
-            client.player?.sendSystemMessage(
-                Component.literal("Shader sind während des Events aus. Danach gehen sie wieder an.")
-                    .withStyle(ChatFormatting.YELLOW),
-            )
-        }
+        if (!FabricLoader.getInstance().isModLoaded("iris")) return
+        guarding = true
+        Minecraft.getInstance().execute { switchOff("Shader sind während des Events aus. Danach gehen sie wieder an.") }
+    }
+
+    private fun recheck() {
+        if (!guarding || ++ticks < CHECK_EVERY_TICKS) return
+        ticks = 0
+        switchOff("Shader bleiben während des Events aus.")
+    }
+
+    private fun switchOff(message: String) {
+        if (!shadersOn() || !switchShaders(false)) return
+        turnedOff = true
+        LOGGER.info("Turned shaders off for the event.")
+        Minecraft.getInstance().player?.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.YELLOW))
+    }
+
+    private fun leave() {
+        guarding = false
+        ticks = 0
+        restore()
     }
 
     private fun restore() {
