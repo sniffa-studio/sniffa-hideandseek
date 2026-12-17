@@ -7,6 +7,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.client.border.BorderZone
+import studio.sniffa.client.ui.title.WinterScene
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import studio.sniffa.net.payload.map.MapTeleportPayload
 import studio.sniffa.net.payload.round.ZonePickPayload
@@ -44,6 +45,7 @@ class MapScreen(
         val inside = ScreenRectangle(INSET, INSET, width - 2 * INSET, height - 2 * INSET)
 
         MapOverlay.panel(graphics, MapOverlay.SHEET, sheet, OPAQUE)
+        WinterScene.drift(graphics, width, height)
 
         graphics.enableScissor(inside.left(), inside.top(), inside.right(), inside.bottom())
         drawTerrain(graphics)
@@ -52,6 +54,7 @@ class MapScreen(
         drawPick(graphics, mouseX, mouseY, inside)
         graphics.disableScissor()
 
+        WinterScene.lights(graphics, width)
         drawRose(graphics, sheet)
         drawReadout(graphics, mouseX, mouseY, sheet)
     }
@@ -80,7 +83,7 @@ class MapScreen(
             MapOverlay.ROSE,
             MapOverlay.boxAround(centreX, centreY, ROSE_RADIUS * 1.6),
             centreX, centreY, ROSE_RADIUS,
-            INK,
+            GOLD,
         )
 
         val letters = ROSE_RADIUS.toInt() + 7
@@ -95,7 +98,7 @@ class MapScreen(
             font, letter,
             (atX - font.width(letter) / 2.0).toInt(),
             (atY - font.lineHeight / 2.0).toInt(),
-            INK, false,
+            if (letter == "N") HOLLY else SNOW, true,
         )
     }
 
@@ -153,7 +156,7 @@ class MapScreen(
         val x = toScreenX(player.x).toInt()
         val z = toScreenZ(player.z).toInt()
 
-        graphics.fill(x - 3, z - 3, x + 3, z + 3, INK)
+        graphics.fill(x - 3, z - 3, x + 3, z + 3, SNOW)
         graphics.fill(x - 2, z - 2, x + 2, z + 2, SELF)
     }
 
@@ -174,7 +177,7 @@ class MapScreen(
             font, line,
             (width - font.width(line)) / 2,
             sheet.bottom() - INSET - font.lineHeight,
-            INK, false,
+            SNOW, true,
         )
     }
 
@@ -267,8 +270,10 @@ class MapScreen(
         private const val ROSE_RADIUS = 20.0
         private const val ROSE_INSET = 46
 
-        private const val INK = 0xFF32231A.toInt()
-        private const val SELF = 0xFFB3402B.toInt()
+        private const val GOLD = 0xFFE8B33A.toInt()
+        private const val SNOW = 0xFFF2F6FF.toInt()
+        private const val HOLLY = 0xFFE0384F.toInt()
+        private const val SELF = 0xFFD62A47.toInt()
 
         private const val OPAQUE = 0xFFFFFFFF.toInt()
 
