@@ -33,15 +33,20 @@ public abstract class EntityGlowMixin {
         }
         GlowSight glow = GlowSight.INSTANCE;
         if (glow.active() && glow.glowing(self)) {
-            answer.setReturnValue(FROST_BLUE);
+            answer.setReturnValue(glow.getBlinking() ? hideandseek$flicker() : FROST_BLUE);
             return;
         }
         ScanTags tags = ScanTags.INSTANCE;
         if (!tags.any() || !tags.ready() || !tags.glowing(self)) {
             return;
         }
+        answer.setReturnValue(hideandseek$flicker());
+    }
+
+    @Unique
+    private static int hideandseek$flicker() {
         boolean gold = (System.currentTimeMillis() / FLICKER_MILLIS) % 2 == 0;
-        answer.setReturnValue(gold ? NOSE_GOLD : NOSE_RED);
+        return gold ? NOSE_GOLD : NOSE_RED;
     }
 
     @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
