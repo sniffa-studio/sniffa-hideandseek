@@ -19,6 +19,8 @@ import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.Identifier
 import studio.sniffa.Hideandseek
 import studio.sniffa.client.ui.theme.Textures
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 object TitleScreenSkin {
 
@@ -36,8 +38,13 @@ object TitleScreenSkin {
     private const val HALF_WIDTH = (FULL_WIDTH - GAP) / 2
     private const val ROW_HEIGHT = 28
     private const val ROW_GAP = 6
+    private const val QUIT_HEIGHT = 20
+    private const val NOTE_GAP = 8
 
-    private const val LOCKUP_HEIGHT = 14
+    private val EVENT_DAY: LocalDate = LocalDate.of(2026, 12, 27)
+    private const val EVENT_GOLD = 0xFFE8B33A.toInt()
+
+    private const val LOCKUP_HEIGHT = 11
     private const val LOCKUP_GAP = 4
     private const val MARGIN = 8
 
@@ -53,6 +60,7 @@ object TitleScreenSkin {
 
             ScreenEvents.afterExtract(screen).register { _, graphics, _, _, _ ->
                 WinterScene.front(graphics, screen.width, screen.height, Screens.getWidgets(screen))
+                note(graphics, screen)
                 sign(graphics)
             }
         }
@@ -79,11 +87,11 @@ object TitleScreenSkin {
 
         buttons.add(
             Button.builder(Component.translatable("menu.hideandseek.join_event")) { connect(screen) }
-                .bounds(anchorX, anchorY, HALF_WIDTH, ROW_HEIGHT)
+                .bounds(anchorX, anchorY, FULL_WIDTH, ROW_HEIGHT)
                 .build()
         )
-        place(quit, anchorX + HALF_WIDTH + GAP, anchorY, HALF_WIDTH)
-        place(options, anchorX, anchorY + ROW_HEIGHT + ROW_GAP, HALF_WIDTH)
+        place(options, anchorX, anchorY + ROW_HEIGHT + ROW_GAP, HALF_WIDTH, ROW_HEIGHT)
+        place(quit, anchorX + FULL_WIDTH / 2 - HALF_WIDTH / 2, quitTop(screen), HALF_WIDTH, QUIT_HEIGHT)
         buttons.add(
             Button.builder(Component.translatable("menu.hideandseek.discord")) {
                 ConfirmLinkScreen.confirmLinkNow(screen, DISCORD, true)
@@ -120,14 +128,28 @@ object TitleScreenSkin {
         )
     }
 
-    private fun place(widget: AbstractWidget?, x: Int, y: Int, width: Int) {
+    private fun quitTop(screen: Screen): Int = screen.height / 4 + 48 + 2 * (ROW_HEIGHT + ROW_GAP)
+
+    private fun note(graphics: GuiGraphicsExtractor, screen: Screen) {
+        val days = ChronoUnit.DAYS.between(LocalDate.now(), EVENT_DAY)
+        val text = when {
+            days < 0 -> return
+            days == 0L -> Component.translatable("menu.hideandseek.event_today")
+            days == 1L -> Component.translatable("menu.hideandseek.event_tomorrow")
+            else -> Component.translatable("menu.hideandseek.event_in_days", days)
+        }
+        val font = Minecraft.getInstance().font
+        graphics.centeredText(font, text, screen.width / 2, quitTop(screen) + QUIT_HEIGHT + NOTE_GAP, EVENT_GOLD)
+    }
+
+    private fun place(widget: AbstractWidget?, x: Int, y: Int, width: Int, height: Int) {
         if (widget == null) {
             return
         }
         widget.setX(x)
         widget.setY(y)
         widget.setWidth(width)
-        widget.setHeight(ROW_HEIGHT)
+        widget.setHeight(height)
         widget.visible = true
     }
 
