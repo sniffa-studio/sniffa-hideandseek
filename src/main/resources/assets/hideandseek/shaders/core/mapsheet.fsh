@@ -5,28 +5,24 @@ in vec4 tint;
 
 out vec4 fragColor;
 
-const vec3 PAPER_LIT = vec3(0.898, 0.827, 0.671);
-const vec3 PAPER_SHADE = vec3(0.706, 0.604, 0.427);
-const vec3 PAPER_BURN = vec3(0.482, 0.376, 0.243);
-const vec3 INK = vec3(0.196, 0.137, 0.090);
+const vec3 NIGHT_TOP = vec3(0.039, 0.071, 0.137);
+const vec3 NIGHT_LOW = vec3(0.078, 0.133, 0.231);
+const vec3 HAZE = vec3(0.180, 0.260, 0.420);
+const vec3 FROST = vec3(0.860, 0.925, 1.000);
+const vec3 GOLD = vec3(0.910, 0.702, 0.227);
 
-const float GRAIN_SCALE = 260.0;
-const float GRAIN_STRENGTH = 0.13;
+const float HAZE_SCALE = 5.0;
+const float HAZE_STRENGTH = 0.35;
 
-const float BLOTCH_SCALE = 7.0;
-const float BLOTCH_STRENGTH = 0.22;
+const float FROST_PIXELS = 70.0;
+const float FROST_STRENGTH = 0.55;
 
-const float FIBRE_SCALE = 900.0;
-const float FIBRE_STRENGTH = 0.05;
-
-const float BURN_PIXELS = 64.0;
-const float BURN_STRENGTH = 0.32;
+const float STAR_CELL = 3.0;
+const float STAR_CHANCE = 0.9965;
 
 const float RULE_OUTER_PIXELS = 9.0;
 const float RULE_INNER_PIXELS = 14.0;
-const float RULE_WEIGHT = 1.3;
-
-const float CORNER_PIXELS = 26.0;
+const float RULE_WEIGHT = 1.2;
 
 float hash(vec2 at) {
     vec3 p = fract(vec3(at.xyx) * 0.1031);
@@ -72,35 +68,23 @@ void main() {
     float edge = min(toEdge.x, toEdge.y);
     vec2 even = vec2(shapeCoord.x * perY / perX, shapeCoord.y);
 
-    float blotch = fbm(even * BLOTCH_SCALE);
-    float grain = noise(pixel / GRAIN_SCALE * 40.0);
-    float fibre = noise(vec2(pixel.x * 0.04, pixel.y * 0.9));
+    float haze = fbm(even * HAZE_SCALE);
+    vec3 sky = mix(NIGHT_TOP, NIGHT_LOW, shapeCoord.y);
+    sky = mix(sky, HAZE, smoothstep(0.45, 0.95, haze) * HAZE_STRENGTH);
 
-    vec3 paper = mix(PAPER_SHADE, PAPER_LIT, smoothstep(0.25, 0.80, blotch));
-    paper += (grain - 0.5) * GRAIN_STRENGTH;
-    paper += (fibre - 0.5) * FIBRE_STRENGTH;
+    float star = step(STAR_CHANCE, hash(floor(pixel / STAR_CELL)));
+    sky += star * (0.45 + 0.55 * hash(floor(pixel / STAR_CELL) + 7.0));
 
-    if (edge < BURN_PIXELS) {
-        float burn = (1.0 - smoothstep(0.0, BURN_PIXELS, edge)) * BURN_STRENGTH;
-        burn *= 0.65 + 0.35 * fbm(even * 11.0 + 4.0);
-        paper = mix(paper, PAPER_BURN, clamp(burn, 0.0, 1.0));
-    }
+    float crystals = fbm(even * 24.0) - 0.5;
+    float frost = 1.0 - smoothstep(0.0, FROST_PIXELS, edge + crystals * 46.0);
+    frost *= 0.75 + 0.25 * noise(pixel * 0.35);
+    sky = mix(sky, FROST, clamp(frost * FROST_STRENGTH, 0.0, 1.0));
 
-    float rule = 0.0;
-    if (edge < RULE_INNER_PIXELS + 4.0) {
-        float wobble = (fbm(even * 30.0) - 0.5) * 1.6;
-        float outerRule = 1.0 - smoothstep(0.0, RULE_WEIGHT, abs(edge - (RULE_OUTER_PIXELS + wobble)));
-        float innerRule = 1.0 - smoothstep(0.0, RULE_WEIGHT * 0.8,
-                                           abs(edge - (RULE_INNER_PIXELS + wobble)));
-        rule = max(outerRule, innerRule * 0.55);
+    float outerRule = 1.0 - smoothstep(0.0, RULE_WEIGHT, abs(edge - RULE_OUTER_PIXELS));
+    float innerRule = 1.0 - smoothstep(0.0, RULE_WEIGHT * 0.8, abs(edge - RULE_INNER_PIXELS));
+    float rule = max(outerRule, innerRule * 0.6);
 
-        float corner = step(toEdge.x, CORNER_PIXELS) * step(toEdge.y, CORNER_PIXELS);
-        float diagonal = 1.0 - smoothstep(0.0, RULE_WEIGHT, abs(toEdge.x - toEdge.y) * 0.7071068);
-        float within = 1.0 - smoothstep(RULE_INNER_PIXELS + 2.0, RULE_INNER_PIXELS + 3.0, edge);
-        rule = max(rule, corner * diagonal * within * 0.8);
-    }
-
-    vec3 colour = mix(paper, INK, clamp(rule, 0.0, 1.0) * 0.85);
+    vec3 colour = mix(sky, GOLD, clamp(rule, 0.0, 1.0) * 0.9);
 
     fragColor = vec4(colour, tint.a);
 }
