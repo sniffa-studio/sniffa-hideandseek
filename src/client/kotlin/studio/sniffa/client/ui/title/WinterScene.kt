@@ -99,6 +99,14 @@ object WinterScene {
         snow(graphics, width, height, now, NEAR)
     }
 
+    fun drift(graphics: GuiGraphicsExtractor, width: Int, height: Int) {
+        snow(graphics, width, height, Util.getMillis(), FAR)
+    }
+
+    fun lights(graphics: GuiGraphicsExtractor, width: Int) {
+        garland(graphics, width, Util.getMillis())
+    }
+
     @JvmStatic
     fun logo(graphics: GuiGraphicsExtractor, width: Int, height: Int, alpha: Float) {
         val w = minOf(LOGO_SHOWN_W, width - LOGO_EDGE * 2)
