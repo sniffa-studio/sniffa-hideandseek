@@ -3,6 +3,7 @@ package studio.sniffa.client.cinema
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
@@ -54,6 +55,15 @@ object SeekerScene {
     private const val HERO_LOOK = 1.65
     private const val FLASH_AT = 1.4
     private const val CLOSE_AT = 4.0
+    private val JINGLE = intArrayOf(
+        -2, 6, -2, 6, -2, 12, -2, 6, -2, 6, -2, 12, -2, 6, 1, 6, -6, 9, -4, 3, -2, 24,
+        -1, 6, -1, 6, -1, 9, -1, 3, -1, 6, -2, 6, -2, 6, -2, 3, -2, 3, -2, 6, -4, 6, -4, 6, -2, 6, -4, 12, 1, 12,
+        -2, 6, -2, 6, -2, 12, -2, 6, -2, 6, -2, 12, -2, 6, 1, 6, -6, 9, -4, 3, -2, 24,
+        -1, 6, -1, 6, -1, 9, -1, 3, -1, 6, -2, 6, -2, 6, -2, 3, -2, 3, 1, 6, 1, 6, -1, 6, -4, 6, -6, 24,
+    )
+    private const val JINGLE_REST = 8L
+    private const val JINGLE_VOLUME = 0.75f
+    private val RESOLVE = intArrayOf(-6, -2, 1)
     private const val CLOSE_FROM = 0.95
     private const val CLOSE_TO = 0.78
     private const val CLOSE_EYE = 1.62
@@ -110,6 +120,9 @@ object SeekerScene {
         var revealFrom: Vec3? = null
         var revealClip: Clip? = null
         var cues: Int = 0
+        var note: Int = 0
+        var noteAt: Long = 4L
+        var resolved: Boolean = false
         var lastNanos: Long = 0L
     }
 
@@ -120,6 +133,7 @@ object SeekerScene {
         ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE) { payload, _ -> start(payload) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> playing.clear() }
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { glowPhones() })
+        ClientTickEvents.END_CLIENT_TICK.register { music() }
     }
 
     private fun glowPhones() {
@@ -182,6 +196,49 @@ object SeekerScene {
         scene.reach = Double.NaN
         Cinema.sceneReveal(figure.position(), figure.yBodyRot, payload.scene.removePrefix("reveal:"), REVEAL_MILLIS)
     }
+
+    private fun music() {
+        if (playing.isEmpty()) {
+            return
+        }
+        val level = Minecraft.getInstance().level ?: return
+        val sounds = Minecraft.getInstance().soundManager
+        for ((entityId, scene) in playing) {
+            if (level.getEntity(entityId) == null) {
+                continue
+            }
+            if (scene.revealAt != 0L) {
+                if (!scene.resolved) {
+                    scene.resolved = true
+                    for (semitone in RESOLVE) {
+                        sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), pitch(semitone), 0.55f))
+                    }
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), pitch(-6), 0.35f))
+                }
+                continue
+            }
+            val ticks = (System.nanoTime() - scene.startedAt) / TICK_NANOS
+            if (ticks - scene.noteAt > 20) {
+                scene.noteAt = ticks
+            }
+            while (ticks >= scene.noteAt) {
+                val semitone = JINGLE[scene.note * 2]
+                val length = JINGLE[scene.note * 2 + 1]
+                sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), pitch(semitone), JINGLE_VOLUME))
+                if (scene.note % 4 == 0 || length >= 12) {
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), pitch(semitone), JINGLE_VOLUME * 0.45f))
+                }
+                scene.note++
+                scene.noteAt += length
+                if (scene.note * 2 >= JINGLE.size) {
+                    scene.note = 0
+                    scene.noteAt += JINGLE_REST
+                }
+            }
+        }
+    }
+
+    private fun pitch(semitone: Int): Float = Math.pow(2.0, semitone / 12.0).toFloat()
 
     private fun hold(payload: ScenePayload) {
         val seconds = payload.scene.removePrefix("hold:").toLongOrNull() ?: return
