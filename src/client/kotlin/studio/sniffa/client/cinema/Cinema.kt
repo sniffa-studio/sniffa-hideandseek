@@ -111,6 +111,7 @@ object Cinema {
         val cardMillis: Long = 0L,
         val blur: Boolean = true,
         val flashAt: Long = -1L,
+        val scene: Boolean = false,
     )
 
     @Volatile
@@ -232,11 +233,19 @@ object Cinema {
 
     private const val SCENE_REVEAL_AT = 1400L
 
+    private const val SCENE_BARS_MILLIS = 600_000L
+
+    @JvmStatic
+    fun sceneBars() {
+        film = Film(System.currentTimeMillis(), listOf(Key(0L, null), Key(SCENE_BARS_MILLIS, null)), emptyList(), "",
+            SCENE_BARS_MILLIS, false, BAR_SHARE, blur = false, scene = true)
+    }
+
     @JvmStatic
     fun sceneReveal(spot: Vec3, yaw: Float, seeker: String, millis: Long) {
         val keys = listOf(Key(0L, null), Key(millis, null))
         val captions = listOf(Caption(SCENE_REVEAL_AT, seeker, SEEKS, SEEKER_RED, ShineText.Style.RED, above = SEEKER_ABOVE))
-        film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, millis, false, BAR_SHARE, blur = false, flashAt = SCENE_REVEAL_AT)
+        film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, millis, false, BAR_SHARE, blur = false, flashAt = SCENE_REVEAL_AT, scene = true)
         Stage.begin(listOf(spot), listOf(yaw), longArrayOf(SCENE_REVEAL_AT), millis, spot, facing(yaw), -1L,
             gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS, sweep = false, confetti = false)
         PedestalFrames.begin(listOf(PedestalFrames.Frame(spot, PedestalFrames.SEEKER_RED, SCENE_REVEAL_AT)), millis)
@@ -269,6 +278,10 @@ object Cinema {
 
     private fun running(): Film? {
         val playing = film ?: return null
+        if (playing.scene && !SeekerScene.filming()) {
+            film = null
+            return null
+        }
         if (System.currentTimeMillis() - playing.startedAt > playing.length) {
             film = null
             return null
