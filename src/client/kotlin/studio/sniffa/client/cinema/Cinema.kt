@@ -33,6 +33,7 @@ object Cinema {
     private const val CEREMONY_BAR_SHARE = 0.13f
     private const val ROUND_OPENS = "ʀᴜɴᴅᴇ ʙᴇɢɪɴɴᴛ"
     private const val SEEKS = "ꜱᴜᴄʜᴛ ᴇᴜᴄʜ"
+    private const val SEEKER_ABOVE = "ᴅᴇʀ ꜱᴜᴄʜᴇʀ"
 
     private const val SEEKER_BACK = 4.6
     private const val SEEKER_UP = 0.85
@@ -227,6 +228,18 @@ object Cinema {
             gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS, sweep = false, confetti = false)
         IntroMusic.land(reveal, keys.last().at)
         PedestalFrames.begin(listOf(PedestalFrames.Frame(spot, PedestalFrames.SEEKER_RED, reveal)), keys.last().at)
+    }
+
+    private const val SCENE_REVEAL_AT = 1400L
+
+    @JvmStatic
+    fun sceneReveal(spot: Vec3, yaw: Float, seeker: String, millis: Long) {
+        val keys = listOf(Key(0L, null), Key(millis, null))
+        val captions = listOf(Caption(SCENE_REVEAL_AT, seeker, SEEKS, SEEKER_RED, ShineText.Style.RED, above = SEEKER_ABOVE))
+        film = Film(System.currentTimeMillis(), keys, captions, ROUND_OPENS, millis, false, BAR_SHARE, blur = false, flashAt = SCENE_REVEAL_AT)
+        Stage.begin(listOf(spot), listOf(yaw), longArrayOf(SCENE_REVEAL_AT), millis, spot, facing(yaw), -1L,
+            gifts = false, tint = SEEKER_LIGHT, brightness = SEEKER_BRIGHTNESS, sweep = false, confetti = false)
+        PedestalFrames.begin(listOf(PedestalFrames.Frame(spot, PedestalFrames.SEEKER_RED, SCENE_REVEAL_AT)), millis)
     }
 
     private fun opening(payload: IntroPayload) {
