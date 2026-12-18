@@ -7,6 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import studio.sniffa.net.payload.cinema.CameraPayload
 import studio.sniffa.net.payload.round.TipsyPayload
 import studio.sniffa.net.payload.cinema.CeremonyPayload
+import studio.sniffa.net.payload.cinema.ScenePayload
 import studio.sniffa.net.payload.cinema.IntroPayload
 import studio.sniffa.net.payload.cinema.VideoPayload
 import studio.sniffa.net.payload.map.MapMetaPayload
@@ -93,6 +94,7 @@ object Payloads {
         toClient(MomentPayload.TYPE, MomentPayload.CODEC)
         toClient(BeamPayload.TYPE, BeamPayload.CODEC)
         toClient(LanternPayload.TYPE, LanternPayload.CODEC)
+        toClient(ScenePayload.TYPE, ScenePayload.CODEC)
     }
 
     private fun <T : CustomPacketPayload> toServer(type: CustomPacketPayload.Type<T>, codec: StreamCodec<in RegistryFriendlyByteBuf, T>) {

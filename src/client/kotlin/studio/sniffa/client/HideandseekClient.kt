@@ -49,6 +49,7 @@ import studio.sniffa.client.ui.title.TitleScreenSkin
 object HideandseekClient : ClientModInitializer {
 	override fun onInitializeClient() {
 		Handshake.install()
+		studio.sniffa.client.cinema.SeekerScene.install()
 		ShaderGuard.install()
 		RoleHud.install()
 		QuestLine.install()
