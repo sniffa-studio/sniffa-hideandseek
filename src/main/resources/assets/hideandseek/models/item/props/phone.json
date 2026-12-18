@@ -165,16 +165,16 @@
       }
     },
     {
-      "name": "holo_rim",
+      "name": "screen_glow_0",
       "from": [
-        4.5,
-        1.0,
-        7.98
+        5.6,
+        2.1,
+        7.15
       ],
       "to": [
-        11.5,
-        13.0,
-        8.02
+        10.4,
+        11.9,
+        7.2
       ],
       "light_emission": 15,
       "shade": false,
@@ -184,7 +184,7 @@
             8,
             0,
             16,
-            16
+            8
           ],
           "texture": "#0"
         },
@@ -193,6 +193,76 @@
             16,
             0,
             8,
+            8
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "screen_glow_1",
+      "from": [
+        5.2,
+        1.6,
+        6.75
+      ],
+      "to": [
+        10.8,
+        12.4,
+        6.8
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            16,
+            8,
+            8,
+            16
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "screen_glow_2",
+      "from": [
+        4.7,
+        1.0,
+        6.25
+      ],
+      "to": [
+        11.3,
+        13.0,
+        6.3
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            0,
             16
           ],
           "texture": "#0"
