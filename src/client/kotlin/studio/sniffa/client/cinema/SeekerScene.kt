@@ -15,6 +15,8 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.client.light.lamp.Lanterns
 import net.minecraft.client.model.HumanoidModel
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.sounds.SoundEvents
 import net.minecraft.client.model.geom.ModelPart
 import studio.sniffa.net.payload.cinema.ScenePayload
 import java.io.InputStreamReader
@@ -51,6 +53,10 @@ object SeekerScene {
     private const val HERO_DRIFT = 8.0
     private const val HERO_LOOK = 1.65
     private const val FLASH_AT = 1.4
+    private const val CLOSE_AT = 4.0
+    private const val CLOSE_FROM = 0.95
+    private const val CLOSE_TO = 0.78
+    private const val CLOSE_EYE = 1.62
     private const val WALL_MARGIN = 0.3
     private const val CAMERA_RADIUS = 0.22
     private const val REACH_BACK_RATE = 1.2
@@ -103,6 +109,7 @@ object SeekerScene {
         var revealAt: Long = 0L
         var revealFrom: Vec3? = null
         var revealClip: Clip? = null
+        var cues: Int = 0
         var lastNanos: Long = 0L
     }
 
@@ -157,6 +164,10 @@ object SeekerScene {
             reveal(payload)
             return
         }
+        if (payload.scene.startsWith("hold:")) {
+            hold(payload)
+            return
+        }
         val clip = clips.getOrPut(payload.scene) { load(payload.scene) } ?: return
         playing[payload.entityId] = Playing(clip, System.nanoTime() - payload.elapsedTicks * TICK_NANOS, payload.cameraStart)
         Cinema.sceneBars()
@@ -170,6 +181,36 @@ object SeekerScene {
         scene.revealClip = clips.getOrPut("seeker_reveal") { load("seeker_reveal") }
         scene.reach = Double.NaN
         Cinema.sceneReveal(figure.position(), figure.yBodyRot, payload.scene.removePrefix("reveal:"), REVEAL_MILLIS)
+    }
+
+    private fun hold(payload: ScenePayload) {
+        val seconds = payload.scene.removePrefix("hold:").toLongOrNull() ?: return
+        val seeker = Minecraft.getInstance().level?.getEntity(payload.entityId) ?: return
+        PedestalFrames.begin(listOf(PedestalFrames.Frame(seeker.position(), PedestalFrames.SEEKER_RED, 0L)), seconds * 1000L)
+    }
+
+    private fun cue(scene: Playing, shot: Double) {
+        fun once(bit: Int, at: Double, play: () -> Unit) {
+            if (shot >= at && scene.cues and bit == 0) {
+                scene.cues = scene.cues or bit
+                play()
+            }
+        }
+        val sounds = Minecraft.getInstance().soundManager
+        once(1, 0.0) { sounds.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_POWER_SELECT, 0.6f, 0.5f)) }
+        once(2, SWOOP_AT) {
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_ATTACK_SWEEP, 0.55f, 1f))
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.7f, 0.5f))
+        }
+        once(4, FLASH_AT) {
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_SONIC_BOOM, 1.3f, 0.35f))
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.5f, 1f))
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_ACTIVATE, 0.8f, 0.8f))
+        }
+        once(8, CLOSE_AT) {
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, 1f))
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.ILLUSIONER_CAST_SPELL, 1.3f, 0.4f))
+        }
     }
 
     private fun load(name: String): Clip? {
@@ -228,7 +269,12 @@ object SeekerScene {
             val startOffset = revealFrom.subtract(at)
             val startAngle = Math.toDegrees(Math.atan2(-startOffset.x, startOffset.z))
             val pushed = revealFrom.lerp(head, OPEN_PUSH * smooth((shot / SWOOP_AT).coerceIn(0.0, 1.0)))
-            val eye = if (shot < SWOOP_AT) {
+            cue(scene, shot)
+            val eye = if (shot >= CLOSE_AT) {
+                val facing = Math.toRadians(figure.getPreciseBodyRotation(partial).toDouble())
+                val close = CLOSE_FROM + (CLOSE_TO - CLOSE_FROM) * smooth(((shot - CLOSE_AT) / (REVEAL_MILLIS / 1000.0 - CLOSE_AT)).coerceIn(0.0, 1.0))
+                at.add(-Math.sin(facing) * close, CLOSE_EYE, Math.cos(facing) * close)
+            } else if (shot < SWOOP_AT) {
                 pushed
             } else {
                 val from = revealFrom.lerp(head, OPEN_PUSH).subtract(at)
@@ -244,6 +290,10 @@ object SeekerScene {
                 at.add(-Math.sin(radians) * distance, height, Math.cos(radians) * distance)
             }
             fovShift = heroFov(shot).toFloat()
+            if (shot >= CLOSE_AT && scene.cues and 16 == 0) {
+                scene.cues = scene.cues or 16
+                scene.reach = Double.NaN
+            }
             val safe = steady(scene, figure, head, eye, dt)
             val towards = head.subtract(safe)
             val flat = Math.sqrt(towards.x * towards.x + towards.z * towards.z)
@@ -325,8 +375,9 @@ object SeekerScene {
             shot < FLASH_AT -> 12.0 * smooth((shot - SWOOP_AT) / (FLASH_AT - SWOOP_AT))
             shot < FLASH_AT + 0.12 -> 12.0 + (-14.0 - 12.0) * smooth((shot - FLASH_AT) / 0.12)
             shot < FLASH_AT + 1.2 -> -14.0 + 8.0 * smooth((shot - FLASH_AT - 0.12) / 1.08)
-            shot < end - 0.5 -> -6.0
-            else -> -6.0 * (1.0 - smooth(((shot - end + 0.5) / 0.5).coerceIn(0.0, 1.0)))
+            shot < CLOSE_AT -> -6.0
+            shot < end - 0.5 -> -10.0
+            else -> -10.0 * (1.0 - smooth(((shot - end + 0.5) / 0.5).coerceIn(0.0, 1.0)))
         }
     }
 
