@@ -77,7 +77,7 @@ object SeekerScene {
 
     private class Clip(val length: Float, val phoneGone: Float, val tracks: Map<String, Track>)
 
-    private class Playing(val clip: Clip, val startedAt: Long) {
+    private class Playing(val clip: Clip, val startedAt: Long, val cameraStart: Vec3?) {
         var chair: Vec3? = null
         var facing: Float = 0f
         var anchor: Vec3? = null
@@ -136,7 +136,7 @@ object SeekerScene {
 
     private fun start(payload: ScenePayload) {
         val clip = clips.getOrPut(payload.scene) { load(payload.scene) } ?: return
-        playing[payload.entityId] = Playing(clip, System.nanoTime() - payload.elapsedTicks * TICK_NANOS)
+        playing[payload.entityId] = Playing(clip, System.nanoTime() - payload.elapsedTicks * TICK_NANOS, payload.cameraStart)
     }
 
     private fun load(name: String): Clip? {
@@ -234,7 +234,13 @@ object SeekerScene {
         }
         val anchor = scene.anchor!!
         val radians = Math.toRadians(scene.angle)
-        val eye = anchor.add(-Math.sin(radians) * scene.distance, scene.height, Math.cos(radians) * scene.distance)
+        val orbit = anchor.add(-Math.sin(radians) * scene.distance, scene.height, Math.cos(radians) * scene.distance)
+        val start = scene.cameraStart
+        val eye = if (seated && start != null) {
+            start.lerp(orbit, smooth(smooth((time / length).coerceIn(0.0, 1.0))))
+        } else {
+            orbit
+        }
         val target = (if (seated) at else anchor).add(0.0, scene.look, 0.0)
         val safe = clear(figure, target, eye)
         val towards = target.subtract(safe)
@@ -249,7 +255,7 @@ object SeekerScene {
     private fun ease(dt: Double, rate: Double): Double = 1.0 - Math.exp(-dt * rate)
 
     private fun clear(figure: LivingEntity, from: Vec3, to: Vec3): Vec3 {
-        val hit = figure.level().clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, figure))
+        val hit = figure.level().clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, figure))
         if (hit.type == HitResult.Type.MISS) {
             return to
         }
