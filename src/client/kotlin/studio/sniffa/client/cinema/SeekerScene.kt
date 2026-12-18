@@ -5,6 +5,13 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.phys.Vec3
+import org.joml.Vector3f
+import org.joml.Vector4f
+import studio.sniffa.client.light.lamp.Lanterns
 import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.model.geom.ModelPart
 import studio.sniffa.net.payload.cinema.ScenePayload
@@ -15,6 +22,18 @@ object SeekerScene {
     private const val TICK_NANOS = 50_000_000L
     private const val KEEP_AFTER_SECONDS = 60f
     private const val DEGREES = (Math.PI / 180.0).toFloat()
+    private const val GLOW_IN_SECONDS = 0.6f
+    private const val GLOW_OUT_SECONDS = 0.3f
+    private const val PHONE_UP = 1.25
+    private const val PHONE_AHEAD = 0.42
+    private const val GLOW_RANGE = 4.5f
+    private const val GLOW_REACH = 3.2f
+    private const val GLOW_OUTER = 0.25f
+    private const val GLOW_INNER = 0.7f
+    private const val GLOW_LIFT = 0.9f
+    private const val GLOW_HAZE = 0.08f
+    private val SCREEN = Vector3f(0.62f, 0.78f, 1f)
+    private val CLIP = Vector3f(1f, 0.45f, 0.7f)
 
     private class Track(val times: FloatArray, val values: Array<FloatArray>) {
         fun at(time: Float): FloatArray {
@@ -48,6 +67,44 @@ object SeekerScene {
     fun install() {
         ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE) { payload, _ -> start(payload) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> playing.clear() }
+        LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { glowPhones() })
+    }
+
+    private fun glowPhones() {
+        if (playing.isEmpty()) {
+            return
+        }
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return
+        val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
+        for (entityId in playing.keys.toList()) {
+            val (clip, time) = seconds(entityId) ?: continue
+            val strength = phoneLight(time, clip.phoneGone)
+            if (strength <= 0f) {
+                continue
+            }
+            val figure = level.getEntity(entityId) as? LivingEntity ?: continue
+            val yaw = Math.toRadians(figure.getPreciseBodyRotation(partial).toDouble())
+            val aheadX = -Math.sin(yaw)
+            val aheadZ = Math.cos(yaw)
+            val at = figure.getPosition(partial)
+            val phone = Vec3(at.x + aheadX * PHONE_AHEAD, at.y + PHONE_UP, at.z + aheadZ * PHONE_AHEAD)
+            val axis = Vector3f((-aheadX * 0.55).toFloat(), 0.83f, (-aheadZ * 0.55).toFloat()).normalize()
+            val clipMix = (0.5f + 0.5f * kotlin.math.sin(time * 2.3f)) * 0.35f
+            val flicker = 0.88f + 0.12f * kotlin.math.sin(time * 11f) * kotlin.math.sin(time * 3.7f)
+            val tint = Vector3f(SCREEN).lerp(CLIP, clipMix).mul(strength * flicker)
+            Lanterns.spot(phone, axis, GLOW_RANGE, GLOW_OUTER, GLOW_INNER, GLOW_REACH,
+                Vector4f(tint.x, tint.y, tint.z, 1f), GLOW_LIFT * strength, GLOW_HAZE * strength)
+        }
+    }
+
+    private fun phoneLight(time: Float, gone: Float): Float {
+        if (time >= gone) {
+            return 0f
+        }
+        val fadeIn = (time / GLOW_IN_SECONDS).coerceIn(0f, 1f)
+        val fadeOut = ((gone - time) / GLOW_OUT_SECONDS).coerceIn(0f, 1f)
+        return fadeIn * fadeOut
     }
 
     private fun start(payload: ScenePayload) {
