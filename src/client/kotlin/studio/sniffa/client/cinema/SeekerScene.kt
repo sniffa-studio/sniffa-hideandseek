@@ -26,12 +26,12 @@ object SeekerScene {
     private const val GLOW_OUT_SECONDS = 0.3f
     private const val PHONE_UP = 1.25
     private const val PHONE_AHEAD = 0.42
-    private const val GLOW_RANGE = 6f
-    private const val GLOW_REACH = 4.5f
-    private const val GLOW_OUTER = 0.05f
-    private const val GLOW_INNER = 0.6f
-    private const val GLOW_LIFT = 1.8f
-    private const val GLOW_HAZE = 0.35f
+    private const val GLOW_RANGE = 1.4f
+    private const val GLOW_REACH = 0.9f
+    private const val GLOW_OUTER = -0.2f
+    private const val GLOW_INNER = 0.5f
+    private const val GLOW_LIFT = 0.35f
+    private const val GLOW_HAZE = 0.5f
     private val SCREEN = Vector3f(0.62f, 0.78f, 1f)
     private val CLIP = Vector3f(1f, 0.45f, 0.7f)
 
