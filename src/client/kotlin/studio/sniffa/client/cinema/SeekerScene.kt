@@ -40,6 +40,8 @@ object SeekerScene {
     private const val ANCHOR_RATE = 7.0
     private const val LOOK_RATE = 4.0
     private const val WALL_MARGIN = 0.3
+    private const val CAMERA_RADIUS = 0.22
+    private const val REACH_BACK_RATE = 1.2
     private const val GLOW_IN_SECONDS = 0.6f
     private const val GLOW_OUT_SECONDS = 0.3f
     private const val PHONE_UP = 1.25
@@ -85,6 +87,7 @@ object SeekerScene {
         var distance: Double = 0.0
         var height: Double = 0.0
         var look: Double = 0.0
+        var reach: Double = Double.NaN
         var lastNanos: Long = 0L
     }
 
@@ -242,7 +245,7 @@ object SeekerScene {
             orbit
         }
         val target = (if (seated) at else anchor).add(0.0, scene.look, 0.0)
-        val safe = clear(figure, target, eye)
+        val safe = steady(scene, figure, target, eye, dt)
         val towards = target.subtract(safe)
         val flat = Math.sqrt(towards.x * towards.x + towards.z * towards.z)
         val yaw = Math.toDegrees(Math.atan2(-towards.x, towards.z))
@@ -253,6 +256,32 @@ object SeekerScene {
     private fun wrap(degrees: Double): Double = ((degrees % 360.0) + 540.0) % 360.0 - 180.0
 
     private fun ease(dt: Double, rate: Double): Double = 1.0 - Math.exp(-dt * rate)
+
+    private fun steady(scene: Playing, figure: LivingEntity, target: Vec3, eye: Vec3, dt: Double): Vec3 {
+        val offset = eye.subtract(target)
+        val wanted = offset.length()
+        if (wanted < 1.0e-3) {
+            return eye
+        }
+        val direction = offset.scale(1.0 / wanted)
+        val side = direction.cross(Vec3(0.0, 1.0, 0.0)).let { if (it.lengthSqr() < 1.0e-6) Vec3(1.0, 0.0, 0.0) else it.normalize() }
+        val up = side.cross(direction).normalize()
+        var free = wanted
+        for (shift in listOf(Vec3.ZERO, side.scale(CAMERA_RADIUS), side.scale(-CAMERA_RADIUS), up.scale(CAMERA_RADIUS), up.scale(-CAMERA_RADIUS))) {
+            val from = target.add(shift)
+            val reached = clear(figure, from, from.add(offset)).subtract(from).length()
+            if (shift != Vec3.ZERO && reached < 0.05) {
+                continue
+            }
+            free = Math.min(free, reached)
+        }
+        val reach = scene.reach
+        scene.reach = when {
+            reach.isNaN() || free < reach -> free
+            else -> reach + (free - reach) * ease(dt, REACH_BACK_RATE)
+        }
+        return target.add(direction.scale(Math.min(wanted, scene.reach)))
+    }
 
     private fun clear(figure: LivingEntity, from: Vec3, to: Vec3): Vec3 {
         val hit = figure.level().clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, figure))
