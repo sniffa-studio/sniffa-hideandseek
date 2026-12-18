@@ -40,7 +40,17 @@ object SeekerScene {
     private const val ANCHOR_RATE = 7.0
     private const val LOOK_RATE = 4.0
     private const val REVEAL_MILLIS = 6500L
-    private const val REVEAL_PUSH = 0.45
+    private const val OPEN_PUSH = 0.12
+    private const val SWOOP_AT = 1.15
+    private const val SWOOP_SECONDS = 0.95
+    private const val HERO_TURN = 35.0
+    private const val HERO_DISTANCE = 2.3
+    private const val HERO_CLOSE = 1.8
+    private const val HERO_HEIGHT = 0.55
+    private const val HERO_RISE = 0.15
+    private const val HERO_DRIFT = 8.0
+    private const val HERO_LOOK = 1.65
+    private const val FLASH_AT = 1.4
     private const val WALL_MARGIN = 0.3
     private const val CAMERA_RADIUS = 0.22
     private const val REACH_BACK_RATE = 1.2
@@ -92,6 +102,7 @@ object SeekerScene {
         var reach: Double = Double.NaN
         var revealAt: Long = 0L
         var revealFrom: Vec3? = null
+        var revealClip: Clip? = null
         var lastNanos: Long = 0L
     }
 
@@ -156,6 +167,7 @@ object SeekerScene {
         val figure = Minecraft.getInstance().level?.getEntity(payload.entityId) as? LivingEntity ?: return
         scene.revealAt = System.nanoTime()
         scene.revealFrom = payload.cameraStart
+        scene.revealClip = clips.getOrPut("seeker_reveal") { load("seeker_reveal") }
         scene.reach = Double.NaN
         Cinema.sceneReveal(figure.position(), figure.yBodyRot, payload.scene.removePrefix("reveal:"), REVEAL_MILLIS)
     }
@@ -192,7 +204,7 @@ object SeekerScene {
 
     @JvmStatic
     fun filming(): Boolean {
-        val level = Minecraft.getInstance().level ?: return false
+        val level = Minecraft.getInstance().level ?: return false.also { fovShift = 0f }
         playing.keys.removeIf { level.getEntity(it) == null && System.nanoTime() - playing[it]!!.startedAt > 2_000_000_000L }
         return playing.entries.any { level.getEntity(it.key) != null && !revealDone(it.value) }
     }
@@ -208,17 +220,36 @@ object SeekerScene {
         val at = figure.getPosition(partial)
         val revealFrom = scene.revealFrom
         if (scene.revealAt != 0L && revealFrom != null) {
-            val progress = smooth(((System.nanoTime() - scene.revealAt) / (REVEAL_MILLIS * 1.0e6)).coerceIn(0.0, 1.0))
-            val head = at.add(0.0, STANDING_LOOK, 0.0)
-            val eye = revealFrom.lerp(head, REVEAL_PUSH * progress)
             val now = System.nanoTime()
             val dt = if (scene.lastNanos == 0L) 0.0 else ((now - scene.lastNanos) / 1.0e9).coerceIn(0.0, 0.1)
             scene.lastNanos = now
+            val shot = (now - scene.revealAt) / 1.0e9
+            val head = at.add(0.0, HERO_LOOK, 0.0)
+            val startOffset = revealFrom.subtract(at)
+            val startAngle = Math.toDegrees(Math.atan2(-startOffset.x, startOffset.z))
+            val pushed = revealFrom.lerp(head, OPEN_PUSH * smooth((shot / SWOOP_AT).coerceIn(0.0, 1.0)))
+            val eye = if (shot < SWOOP_AT) {
+                pushed
+            } else {
+                val from = revealFrom.lerp(head, OPEN_PUSH).subtract(at)
+                val fromAngle = Math.toDegrees(Math.atan2(-from.x, from.z))
+                val fromDistance = Math.sqrt(from.x * from.x + from.z * from.z)
+                val heroAngle = startAngle + HERO_TURN
+                val swoop = cubic(((shot - SWOOP_AT) / SWOOP_SECONDS).coerceIn(0.0, 1.0))
+                val settle = smooth(((shot - SWOOP_AT - SWOOP_SECONDS) / (REVEAL_MILLIS / 1000.0 - SWOOP_AT - SWOOP_SECONDS)).coerceIn(0.0, 1.0))
+                val angle = fromAngle + wrap(heroAngle - fromAngle) * swoop + HERO_DRIFT * settle
+                val distance = fromDistance + (HERO_DISTANCE - fromDistance) * swoop + (HERO_CLOSE - HERO_DISTANCE) * settle
+                val height = from.y + (HERO_HEIGHT - from.y) * swoop + HERO_RISE * settle
+                val radians = Math.toRadians(angle)
+                at.add(-Math.sin(radians) * distance, height, Math.cos(radians) * distance)
+            }
+            fovShift = heroFov(shot).toFloat()
             val safe = steady(scene, figure, head, eye, dt)
             val towards = head.subtract(safe)
             val flat = Math.sqrt(towards.x * towards.x + towards.z * towards.z)
             return doubleArrayOf(safe.x, safe.y, safe.z, Math.toDegrees(Math.atan2(-towards.x, towards.z)), -Math.toDegrees(Math.atan2(towards.y, flat)))
         }
+        fovShift = 0f
         val chair = scene.chair ?: at.also {
             scene.chair = it
             scene.facing = figure.getPreciseBodyRotation(partial)
@@ -284,6 +315,21 @@ object SeekerScene {
         return doubleArrayOf(safe.x, safe.y, safe.z, yaw, pitch)
     }
 
+    private fun cubic(value: Double): Double =
+        if (value < 0.5) 4.0 * value * value * value else 1.0 - Math.pow(-2.0 * value + 2.0, 3.0) / 2.0
+
+    private fun heroFov(shot: Double): Double {
+        val end = REVEAL_MILLIS / 1000.0
+        return when {
+            shot < SWOOP_AT -> 0.0
+            shot < FLASH_AT -> 12.0 * smooth((shot - SWOOP_AT) / (FLASH_AT - SWOOP_AT))
+            shot < FLASH_AT + 0.12 -> 12.0 + (-14.0 - 12.0) * smooth((shot - FLASH_AT) / 0.12)
+            shot < FLASH_AT + 1.2 -> -14.0 + 8.0 * smooth((shot - FLASH_AT - 0.12) / 1.08)
+            shot < end - 0.5 -> -6.0
+            else -> -6.0 * (1.0 - smooth(((shot - end + 0.5) / 0.5).coerceIn(0.0, 1.0)))
+        }
+    }
+
     private fun revealDone(scene: Playing): Boolean =
         scene.revealAt != 0L && System.nanoTime() - scene.revealAt > REVEAL_MILLIS * 1_000_000L
 
@@ -332,9 +378,25 @@ object SeekerScene {
 
     private fun smooth(value: Double): Double = value * value * (3.0 - 2.0 * value)
 
+    private fun posing(entityId: Int): Pair<Clip, Float>? {
+        val scene = playing[entityId] ?: return null
+        val reveal = scene.revealClip
+        if (scene.revealAt != 0L && reveal != null) {
+            val time = ((System.nanoTime() - scene.revealAt) / 1.0e9f).coerceIn(0f, reveal.length)
+            return reveal to time
+        }
+        return seconds(entityId)
+    }
+
+    @JvmStatic
+    fun fovOffset(): Float = fovShift
+
+    @Volatile
+    private var fovShift = 0f
+
     @JvmStatic
     fun pose(model: HumanoidModel<*>, entityId: Int) {
-        val (clip, time) = seconds(entityId) ?: return
+        val (clip, time) = posing(entityId) ?: return
         turn(model.head, clip, "bipedHead", time)
         turn(model.body, clip, "bipedBody", time)
         turn(model.rightArm, clip, "bipedRightArm", time)

@@ -21,6 +21,7 @@
 		"cinema.ScenePoseMixin",
 		"cinema.SceneRootMixin",
 		"cinema.ScenePhoneMixin",
+		"cinema.SceneFovMixin",
 		"winter.StormCloudsMixin",
 		"hud.VoucherTitleMixin",
 		"winter.ChristmasTitleMixin",
