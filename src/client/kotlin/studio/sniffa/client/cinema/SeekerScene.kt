@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -21,6 +23,17 @@ object SeekerScene {
 
     private const val TICK_NANOS = 50_000_000L
     private const val DEGREES = (Math.PI / 180.0).toFloat()
+    private const val CAMERA_FAR = 3.6
+    private const val CAMERA_NEAR = 2.3
+    private const val CAMERA_SIDE_DEGREES = 22.0
+    private const val CAMERA_HEIGHT = 1.35
+    private const val SEATED_LOOK = 1.15
+    private const val STANDING_LOOK = 1.55
+    private const val FOLLOW_BEHIND = 3.0
+    private const val FOLLOW_ABOVE = 1.9
+    private const val FOLLOW_EYE_RATE = 1.8
+    private const val FOLLOW_LOOK_RATE = 3.5
+    private const val WALL_MARGIN = 0.3
     private const val GLOW_IN_SECONDS = 0.6f
     private const val GLOW_OUT_SECONDS = 0.3f
     private const val PHONE_UP = 1.25
@@ -58,7 +71,13 @@ object SeekerScene {
 
     private class Clip(val length: Float, val phoneGone: Float, val tracks: Map<String, Track>)
 
-    private class Playing(val clip: Clip, val startedAt: Long)
+    private class Playing(val clip: Clip, val startedAt: Long) {
+        var chair: Vec3? = null
+        var facing: Float = 0f
+        var eye: Vec3? = null
+        var look: Vec3? = null
+        var lastNanos: Long = 0L
+    }
 
     private val clips = HashMap<String, Clip?>()
     private val playing = HashMap<Int, Playing>()
@@ -136,11 +155,77 @@ object SeekerScene {
         val scene = playing[entityId] ?: return null
         val time = (System.nanoTime() - scene.startedAt) / 1.0e9f
         if (time > scene.clip.length) {
-            playing.remove(entityId)
             return null
         }
         return scene.clip to time.coerceAtLeast(0f)
     }
+
+    @JvmStatic
+    fun filming(): Boolean {
+        val level = Minecraft.getInstance().level ?: return false
+        playing.keys.removeIf { level.getEntity(it) == null && System.nanoTime() - playing[it]!!.startedAt > 2_000_000_000L }
+        return playing.keys.any { level.getEntity(it) != null }
+    }
+
+    @JvmStatic
+    fun camera(): DoubleArray? {
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return null
+        val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
+        val entry = playing.entries.firstOrNull { level.getEntity(it.key) != null } ?: return null
+        val scene = entry.value
+        val figure = level.getEntity(entry.key) as? LivingEntity ?: return null
+        val at = figure.getPosition(partial)
+        val chair = scene.chair ?: at.also {
+            scene.chair = it
+            scene.facing = figure.getPreciseBodyRotation(partial)
+        }
+        val now = System.nanoTime()
+        val dt = if (scene.lastNanos == 0L) 0.0 else ((now - scene.lastNanos) / 1.0e9).coerceIn(0.0, 0.1)
+        scene.lastNanos = now
+        val time = (now - scene.startedAt) / 1.0e9
+        val length = scene.clip.length.toDouble()
+        val wantEye: Vec3
+        val wantLook: Vec3
+        if (time <= length) {
+            val progress = smooth((time / length).coerceIn(0.0, 1.0))
+            val distance = CAMERA_FAR + (CAMERA_NEAR - CAMERA_FAR) * progress
+            val angle = Math.toRadians(scene.facing + CAMERA_SIDE_DEGREES)
+            wantEye = chair.add(-Math.sin(angle) * distance, CAMERA_HEIGHT, Math.cos(angle) * distance)
+            val rise = smooth(((time - 6.4) / 1.4).coerceIn(0.0, 1.0))
+            wantLook = at.add(0.0, SEATED_LOOK + (STANDING_LOOK - SEATED_LOOK) * rise, 0.0)
+        } else {
+            val heading = Math.toRadians(figure.getPreciseBodyRotation(partial).toDouble())
+            wantEye = at.add(Math.sin(heading) * FOLLOW_BEHIND, FOLLOW_ABOVE, -Math.cos(heading) * FOLLOW_BEHIND)
+            wantLook = at.add(0.0, STANDING_LOOK, 0.0)
+        }
+        val following = time > length
+        val eye = scene.eye?.let { if (following) it.lerp(wantEye, 1.0 - Math.exp(-dt * FOLLOW_EYE_RATE)) else wantEye } ?: wantEye
+        val look = scene.look?.let { if (following) it.lerp(wantLook, 1.0 - Math.exp(-dt * FOLLOW_LOOK_RATE)) else wantLook } ?: wantLook
+        scene.eye = eye
+        scene.look = look
+        val safe = clear(figure, look, eye)
+        val towards = look.subtract(safe)
+        val flat = Math.sqrt(towards.x * towards.x + towards.z * towards.z)
+        val yaw = Math.toDegrees(Math.atan2(-towards.x, towards.z))
+        val pitch = -Math.toDegrees(Math.atan2(towards.y, flat))
+        return doubleArrayOf(safe.x, safe.y, safe.z, yaw, pitch)
+    }
+
+    private fun clear(figure: LivingEntity, from: Vec3, to: Vec3): Vec3 {
+        val hit = figure.level().clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, figure))
+        if (hit.type == HitResult.Type.MISS) {
+            return to
+        }
+        val back = from.subtract(hit.location)
+        val length = back.length()
+        if (length < 1.0e-3) {
+            return from
+        }
+        return hit.location.add(back.scale(Math.min(WALL_MARGIN, length) / length))
+    }
+
+    private fun smooth(value: Double): Double = value * value * (3.0 - 2.0 * value)
 
     @JvmStatic
     fun pose(model: HumanoidModel<*>, entityId: Int) {
