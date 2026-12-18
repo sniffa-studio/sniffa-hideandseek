@@ -148,6 +148,7 @@ object SeekerScene {
         }
         val clip = clips.getOrPut(payload.scene) { load(payload.scene) } ?: return
         playing[payload.entityId] = Playing(clip, System.nanoTime() - payload.elapsedTicks * TICK_NANOS, payload.cameraStart)
+        Cinema.sceneBars()
     }
 
     private fun reveal(payload: ScenePayload) {
