@@ -23,16 +23,22 @@ object SeekerScene {
 
     private const val TICK_NANOS = 50_000_000L
     private const val DEGREES = (Math.PI / 180.0).toFloat()
-    private const val CAMERA_FAR = 3.6
-    private const val CAMERA_NEAR = 2.3
-    private const val CAMERA_SIDE_DEGREES = 22.0
-    private const val CAMERA_HEIGHT = 1.35
+    private const val OPEN_DISTANCE = 9.0
+    private const val CLOSE_DISTANCE = 2.6
+    private const val OPEN_HEIGHT = 2.8
+    private const val CLOSE_HEIGHT = 1.4
+    private const val OPEN_SIDE = 38.0
+    private const val CLOSE_SIDE = 18.0
     private const val SEATED_LOOK = 1.15
     private const val STANDING_LOOK = 1.55
-    private const val FOLLOW_BEHIND = 3.0
-    private const val FOLLOW_ABOVE = 1.9
-    private const val FOLLOW_EYE_RATE = 1.8
-    private const val FOLLOW_LOOK_RATE = 3.5
+    private const val FOLLOW_DISTANCE = 3.4
+    private const val FOLLOW_HEIGHT = 1.85
+    private const val FOLLOW_SHOULDER = 14.0
+    private const val ANGLE_RATE = 1.4
+    private const val DISTANCE_RATE = 1.1
+    private const val HEIGHT_RATE = 1.3
+    private const val ANCHOR_RATE = 7.0
+    private const val LOOK_RATE = 4.0
     private const val WALL_MARGIN = 0.3
     private const val GLOW_IN_SECONDS = 0.6f
     private const val GLOW_OUT_SECONDS = 0.3f
@@ -74,8 +80,11 @@ object SeekerScene {
     private class Playing(val clip: Clip, val startedAt: Long) {
         var chair: Vec3? = null
         var facing: Float = 0f
-        var eye: Vec3? = null
-        var look: Vec3? = null
+        var anchor: Vec3? = null
+        var angle: Double = Double.NaN
+        var distance: Double = 0.0
+        var height: Double = 0.0
+        var look: Double = 0.0
         var lastNanos: Long = 0L
     }
 
@@ -185,32 +194,59 @@ object SeekerScene {
         scene.lastNanos = now
         val time = (now - scene.startedAt) / 1.0e9
         val length = scene.clip.length.toDouble()
-        val wantEye: Vec3
-        val wantLook: Vec3
-        if (time <= length) {
+        val seated = time <= length
+        val wantAngle: Double
+        val wantDistance: Double
+        val wantHeight: Double
+        val wantLook: Double
+        if (seated) {
             val progress = smooth((time / length).coerceIn(0.0, 1.0))
-            val distance = CAMERA_FAR + (CAMERA_NEAR - CAMERA_FAR) * progress
-            val angle = Math.toRadians(scene.facing + CAMERA_SIDE_DEGREES)
-            wantEye = chair.add(-Math.sin(angle) * distance, CAMERA_HEIGHT, Math.cos(angle) * distance)
+            wantAngle = scene.facing + OPEN_SIDE + (CLOSE_SIDE - OPEN_SIDE) * progress
+            wantDistance = OPEN_DISTANCE + (CLOSE_DISTANCE - OPEN_DISTANCE) * progress
+            wantHeight = OPEN_HEIGHT + (CLOSE_HEIGHT - OPEN_HEIGHT) * progress
             val rise = smooth(((time - 6.4) / 1.4).coerceIn(0.0, 1.0))
-            wantLook = at.add(0.0, SEATED_LOOK + (STANDING_LOOK - SEATED_LOOK) * rise, 0.0)
+            wantLook = SEATED_LOOK + (STANDING_LOOK - SEATED_LOOK) * rise
         } else {
-            val heading = Math.toRadians(figure.getPreciseBodyRotation(partial).toDouble())
-            wantEye = at.add(Math.sin(heading) * FOLLOW_BEHIND, FOLLOW_ABOVE, -Math.cos(heading) * FOLLOW_BEHIND)
-            wantLook = at.add(0.0, STANDING_LOOK, 0.0)
+            wantAngle = figure.getPreciseBodyRotation(partial) + 180.0 + FOLLOW_SHOULDER
+            wantDistance = FOLLOW_DISTANCE
+            wantHeight = FOLLOW_HEIGHT
+            wantLook = STANDING_LOOK
         }
-        val following = time > length
-        val eye = scene.eye?.let { if (following) it.lerp(wantEye, 1.0 - Math.exp(-dt * FOLLOW_EYE_RATE)) else wantEye } ?: wantEye
-        val look = scene.look?.let { if (following) it.lerp(wantLook, 1.0 - Math.exp(-dt * FOLLOW_LOOK_RATE)) else wantLook } ?: wantLook
-        scene.eye = eye
-        scene.look = look
-        val safe = clear(figure, look, eye)
-        val towards = look.subtract(safe)
+        val wantAnchor = if (seated) chair else at
+        if (scene.angle.isNaN()) {
+            scene.angle = wantAngle
+            scene.distance = wantDistance
+            scene.height = wantHeight
+            scene.look = wantLook
+            scene.anchor = wantAnchor
+        } else if (seated) {
+            scene.angle = wantAngle
+            scene.distance = wantDistance
+            scene.height = wantHeight
+            scene.look = wantLook
+            scene.anchor = wantAnchor
+        } else {
+            scene.angle += wrap(wantAngle - scene.angle) * ease(dt, ANGLE_RATE)
+            scene.distance += (wantDistance - scene.distance) * ease(dt, DISTANCE_RATE)
+            scene.height += (wantHeight - scene.height) * ease(dt, HEIGHT_RATE)
+            scene.look += (wantLook - scene.look) * ease(dt, LOOK_RATE)
+            scene.anchor = scene.anchor!!.lerp(wantAnchor, ease(dt, ANCHOR_RATE))
+        }
+        val anchor = scene.anchor!!
+        val radians = Math.toRadians(scene.angle)
+        val eye = anchor.add(-Math.sin(radians) * scene.distance, scene.height, Math.cos(radians) * scene.distance)
+        val target = (if (seated) at else anchor).add(0.0, scene.look, 0.0)
+        val safe = clear(figure, target, eye)
+        val towards = target.subtract(safe)
         val flat = Math.sqrt(towards.x * towards.x + towards.z * towards.z)
         val yaw = Math.toDegrees(Math.atan2(-towards.x, towards.z))
         val pitch = -Math.toDegrees(Math.atan2(towards.y, flat))
         return doubleArrayOf(safe.x, safe.y, safe.z, yaw, pitch)
     }
+
+    private fun wrap(degrees: Double): Double = ((degrees % 360.0) + 540.0) % 360.0 - 180.0
+
+    private fun ease(dt: Double, rate: Double): Double = 1.0 - Math.exp(-dt * rate)
 
     private fun clear(figure: LivingEntity, from: Vec3, to: Vec3): Vec3 {
         val hit = figure.level().clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, figure))
