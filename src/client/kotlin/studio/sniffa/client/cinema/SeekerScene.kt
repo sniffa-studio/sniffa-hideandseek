@@ -20,7 +20,6 @@ import java.io.InputStreamReader
 object SeekerScene {
 
     private const val TICK_NANOS = 50_000_000L
-    private const val KEEP_AFTER_SECONDS = 60f
     private const val DEGREES = (Math.PI / 180.0).toFloat()
     private const val GLOW_IN_SECONDS = 0.6f
     private const val GLOW_OUT_SECONDS = 0.3f
@@ -136,11 +135,11 @@ object SeekerScene {
     private fun seconds(entityId: Int): Pair<Clip, Float>? {
         val scene = playing[entityId] ?: return null
         val time = (System.nanoTime() - scene.startedAt) / 1.0e9f
-        if (time > scene.clip.length + KEEP_AFTER_SECONDS) {
+        if (time > scene.clip.length) {
             playing.remove(entityId)
             return null
         }
-        return scene.clip to time.coerceIn(0f, scene.clip.length)
+        return scene.clip to time.coerceAtLeast(0f)
     }
 
     @JvmStatic
