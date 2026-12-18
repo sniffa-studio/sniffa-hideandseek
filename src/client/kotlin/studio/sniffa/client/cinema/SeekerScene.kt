@@ -39,6 +39,8 @@ object SeekerScene {
     private const val HEIGHT_RATE = 1.3
     private const val ANCHOR_RATE = 7.0
     private const val LOOK_RATE = 4.0
+    private const val REVEAL_MILLIS = 6500L
+    private const val REVEAL_PUSH = 0.45
     private const val WALL_MARGIN = 0.3
     private const val CAMERA_RADIUS = 0.22
     private const val REACH_BACK_RATE = 1.2
@@ -88,6 +90,8 @@ object SeekerScene {
         var height: Double = 0.0
         var look: Double = 0.0
         var reach: Double = Double.NaN
+        var revealAt: Long = 0L
+        var revealFrom: Vec3? = null
         var lastNanos: Long = 0L
     }
 
@@ -138,8 +142,21 @@ object SeekerScene {
     }
 
     private fun start(payload: ScenePayload) {
+        if (payload.scene.startsWith("reveal:")) {
+            reveal(payload)
+            return
+        }
         val clip = clips.getOrPut(payload.scene) { load(payload.scene) } ?: return
         playing[payload.entityId] = Playing(clip, System.nanoTime() - payload.elapsedTicks * TICK_NANOS, payload.cameraStart)
+    }
+
+    private fun reveal(payload: ScenePayload) {
+        val scene = playing[payload.entityId] ?: return
+        val figure = Minecraft.getInstance().level?.getEntity(payload.entityId) as? LivingEntity ?: return
+        scene.revealAt = System.nanoTime()
+        scene.revealFrom = payload.cameraStart
+        scene.reach = Double.NaN
+        Cinema.sceneReveal(figure.position(), figure.yBodyRot, payload.scene.removePrefix("reveal:"), REVEAL_MILLIS)
     }
 
     private fun load(name: String): Clip? {
@@ -176,7 +193,7 @@ object SeekerScene {
     fun filming(): Boolean {
         val level = Minecraft.getInstance().level ?: return false
         playing.keys.removeIf { level.getEntity(it) == null && System.nanoTime() - playing[it]!!.startedAt > 2_000_000_000L }
-        return playing.keys.any { level.getEntity(it) != null }
+        return playing.entries.any { level.getEntity(it.key) != null && !revealDone(it.value) }
     }
 
     @JvmStatic
@@ -184,10 +201,23 @@ object SeekerScene {
         val client = Minecraft.getInstance()
         val level = client.level ?: return null
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
-        val entry = playing.entries.firstOrNull { level.getEntity(it.key) != null } ?: return null
+        val entry = playing.entries.firstOrNull { level.getEntity(it.key) != null && !revealDone(it.value) } ?: return null
         val scene = entry.value
         val figure = level.getEntity(entry.key) as? LivingEntity ?: return null
         val at = figure.getPosition(partial)
+        val revealFrom = scene.revealFrom
+        if (scene.revealAt != 0L && revealFrom != null) {
+            val progress = smooth(((System.nanoTime() - scene.revealAt) / (REVEAL_MILLIS * 1.0e6)).coerceIn(0.0, 1.0))
+            val head = at.add(0.0, STANDING_LOOK, 0.0)
+            val eye = revealFrom.lerp(head, REVEAL_PUSH * progress)
+            val now = System.nanoTime()
+            val dt = if (scene.lastNanos == 0L) 0.0 else ((now - scene.lastNanos) / 1.0e9).coerceIn(0.0, 0.1)
+            scene.lastNanos = now
+            val safe = steady(scene, figure, head, eye, dt)
+            val towards = head.subtract(safe)
+            val flat = Math.sqrt(towards.x * towards.x + towards.z * towards.z)
+            return doubleArrayOf(safe.x, safe.y, safe.z, Math.toDegrees(Math.atan2(-towards.x, towards.z)), -Math.toDegrees(Math.atan2(towards.y, flat)))
+        }
         val chair = scene.chair ?: at.also {
             scene.chair = it
             scene.facing = figure.getPreciseBodyRotation(partial)
@@ -252,6 +282,9 @@ object SeekerScene {
         val pitch = -Math.toDegrees(Math.atan2(towards.y, flat))
         return doubleArrayOf(safe.x, safe.y, safe.z, yaw, pitch)
     }
+
+    private fun revealDone(scene: Playing): Boolean =
+        scene.revealAt != 0L && System.nanoTime() - scene.revealAt > REVEAL_MILLIS * 1_000_000L
 
     private fun wrap(degrees: Double): Double = ((degrees % 360.0) + 540.0) % 360.0 - 180.0
 
