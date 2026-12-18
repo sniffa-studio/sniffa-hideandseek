@@ -63,7 +63,11 @@ object SeekerScene {
     )
     private const val JINGLE_REST = 8L
     private const val JINGLE_VOLUME = 0.75f
-    private val RESOLVE = intArrayOf(-6, -2, 1)
+    private const val RISER_SILENCE = 0.93
+    private const val TAPE_FROM = 0.55
+    private const val TAPE_DROP = 0.45
+    private const val RISER_SLOW_NANOS = 220_000_000.0
+    private const val RISER_FAST_NANOS = 45_000_000.0
     private const val CLOSE_FROM = 0.95
     private const val CLOSE_TO = 0.78
     private const val CLOSE_EYE = 1.62
@@ -123,6 +127,10 @@ object SeekerScene {
         var note: Int = 0
         var noteAt: Long = 4L
         var resolved: Boolean = false
+        var riserAt: Long = 0L
+        var riserNanos: Long = 0L
+        var riserStep: Long = 0L
+        var hummed: Boolean = false
         var lastNanos: Long = 0L
     }
 
@@ -178,6 +186,13 @@ object SeekerScene {
             reveal(payload)
             return
         }
+        if (payload.scene.startsWith("riser:")) {
+            val scene = playing[payload.entityId] ?: return
+            val ticks = payload.scene.removePrefix("riser:").toLongOrNull() ?: return
+            scene.riserAt = System.nanoTime()
+            scene.riserNanos = ticks.coerceAtLeast(10L) * TICK_NANOS
+            return
+        }
         if (payload.scene.startsWith("hold:")) {
             hold(payload)
             return
@@ -210,13 +225,21 @@ object SeekerScene {
             if (scene.revealAt != 0L) {
                 if (!scene.resolved) {
                     scene.resolved = true
-                    for (semitone in RESOLVE) {
-                        sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), pitch(semitone), 0.55f))
-                    }
-                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), pitch(-6), 0.35f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.55f, 1f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.5f, 1f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.75f, 0.7f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_ACTIVATE, 1.4f, 0.6f))
                 }
                 continue
             }
+            val rise = if (scene.riserAt == 0L) -1.0 else ((System.nanoTime() - scene.riserAt).toDouble() / scene.riserNanos).coerceIn(0.0, 1.0)
+            if (rise >= 0.0) {
+                riser(scene, rise, sounds)
+            }
+            if (rise >= RISER_SILENCE) {
+                continue
+            }
+            val tape = if (rise < TAPE_FROM) 1.0 else 1.0 - TAPE_DROP * smooth((rise - TAPE_FROM) / (RISER_SILENCE - TAPE_FROM))
             val ticks = (System.nanoTime() - scene.startedAt) / TICK_NANOS
             if (ticks - scene.noteAt > 20) {
                 scene.noteAt = ticks
@@ -224,17 +247,40 @@ object SeekerScene {
             while (ticks >= scene.noteAt) {
                 val semitone = JINGLE[scene.note * 2]
                 val length = JINGLE[scene.note * 2 + 1]
-                sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), pitch(semitone), JINGLE_VOLUME))
+                val volume = (JINGLE_VOLUME * tape).toFloat()
+                sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), (pitch(semitone) * tape).toFloat(), volume))
                 if (scene.note % 4 == 0 || length >= 12) {
-                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), pitch(semitone), JINGLE_VOLUME * 0.45f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), (pitch(semitone) * tape).toFloat(), volume * 0.45f))
                 }
                 scene.note++
-                scene.noteAt += length
+                scene.noteAt += Math.round(length / tape)
                 if (scene.note * 2 >= JINGLE.size) {
                     scene.note = 0
                     scene.noteAt += JINGLE_REST
                 }
             }
+        }
+    }
+
+    private fun riser(scene: Playing, rise: Double, sounds: net.minecraft.client.sounds.SoundManager) {
+        if (rise >= RISER_SILENCE) {
+            return
+        }
+        if (!scene.hummed && rise >= 0.35) {
+            scene.hummed = true
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_AMBIENT, 0.5f, 0.9f))
+        }
+        val now = System.nanoTime()
+        val gap = (RISER_SLOW_NANOS + (RISER_FAST_NANOS - RISER_SLOW_NANOS) * rise).toLong()
+        if (now - scene.riserStep < gap) {
+            return
+        }
+        scene.riserStep = now
+        val pitch = (0.5 + 1.5 * rise * rise).toFloat()
+        val volume = (0.12 + 0.5 * rise).toFloat()
+        sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), pitch, volume))
+        if (rise > 0.6) {
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), pitch, volume * 0.5f))
         }
     }
 
