@@ -267,13 +267,16 @@ object Cinema {
     fun showing(): Boolean = running() != null
 
     @JvmStatic
-    fun takesOver(): Boolean = running()?.moves == true
+    fun takesOver(): Boolean = running()?.moves == true || SeekerScene.filming()
 
     @JvmStatic
     fun blurs(): Boolean = running()?.let { it.moves && it.blur } == true
 
     @JvmStatic
     fun frame(homeX: Double, homeY: Double, homeZ: Double, homeYaw: Float, homePitch: Float): DoubleArray? {
+        if (SeekerScene.filming()) {
+            SeekerScene.camera()?.let { return it }
+        }
         val playing = running() ?: return null
         if (!playing.moves) {
             return null
