@@ -79,11 +79,10 @@ object SeekerScene {
     private const val PHONE_VOLUME = 0.6f
     private const val TEARS_FROM = 1.5f
     private const val TEARS_UNTIL_BEFORE_PHONE = 0.3f
-    private const val TEAR_EVERY_TICKS = 7L
     private const val SNIFF_EVERY_TICKS = 52L
-    private const val FACE_AHEAD = 0.2
-    private const val EYE_APART = 0.09
-    private const val EYE_DROP = 0.14
+    private const val STREAK_GROW_SECONDS = 1.8f
+    private const val DROP_EVERY_SECONDS = 1.3f
+    private const val DROP_FALL_SECONDS = 0.55f
     private const val SOB_RATE = 15f
     private const val SOB_SHAKE = 0.035f
     private const val SAD_HEAD = 0.52f
@@ -648,20 +647,32 @@ object SeekerScene {
             if (phoneGone == Float.MAX_VALUE) continue
             val time = ((System.nanoTime() - scene.startedAt) / 1.0e9).toFloat()
             if (time < TEARS_FROM || time > phoneGone - TEARS_UNTIL_BEFORE_PHONE) continue
-            val figure = level.getEntity(entityId) as? LivingEntity ?: continue
+            if (level.getEntity(entityId) == null) continue
             val tick = level.gameTime
-            if (tick % TEAR_EVERY_TICKS == 0L) {
-                val side = if ((tick / TEAR_EVERY_TICKS) % 2L == 0L) 1.0 else -1.0
-                val yaw = Math.toRadians(figure.yBodyRot.toDouble())
-                val eyes = figure.getEyePosition(1f)
-                val x = eyes.x - Math.sin(yaw) * FACE_AHEAD + Math.cos(yaw) * EYE_APART * side
-                val z = eyes.z + Math.cos(yaw) * FACE_AHEAD + Math.sin(yaw) * EYE_APART * side
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.DRIPPING_WATER, x, eyes.y - EYE_DROP, z, 0.0, 0.0, 0.0)
-            }
             if (tick % SNIFF_EVERY_TICKS == 0L) {
                 client.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.FOX_SNIFF, 1.25f, 0.3f))
             }
         }
+    }
+
+    class Tears(val streak: Float, val dropSide: Int, val drop: Float)
+
+    @JvmStatic
+    fun tears(entityId: Int): Tears? {
+        val scene = playing[entityId] ?: return null
+        if (scene.revealAt != 0L) return null
+        val phoneGone = scene.clip.phoneGone
+        if (phoneGone == Float.MAX_VALUE) return null
+        val time = ((System.nanoTime() - scene.startedAt) / 1.0e9).toFloat()
+        val until = phoneGone - TEARS_UNTIL_BEFORE_PHONE
+        if (time < TEARS_FROM || time > until) return null
+        val crying = time - TEARS_FROM
+        val streak = (crying / STREAK_GROW_SECONDS).coerceIn(0f, 1f)
+        val cycle = crying / DROP_EVERY_SECONDS
+        val side = if (cycle.toInt() % 2 == 0) 1 else -1
+        val fall = ((cycle - cycle.toInt()) * DROP_EVERY_SECONDS / DROP_FALL_SECONDS)
+        val drop = if (streak >= 1f && fall < 1f) fall else -1f
+        return Tears(streak, side, drop)
     }
 
     private fun sadWalk(model: HumanoidModel<*>, entityId: Int) {
