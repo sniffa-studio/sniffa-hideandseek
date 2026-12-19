@@ -86,6 +86,7 @@ object HideandseekClient : ClientModInitializer {
 		Breath.install()
 		studio.sniffa.client.cinema.HeartBubble.install()
 		studio.sniffa.client.cinema.TearLayer.install()
+		studio.sniffa.client.cinema.CreditsRoll.install()
 		VoucherGlow.install()
 		VoucherPop.install()
 		SkyBeams.install()
