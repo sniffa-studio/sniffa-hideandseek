@@ -34,10 +34,11 @@ import kotlin.math.sqrt
 
 object VoucherGlow {
 
-    enum class Card(val euros: Int, val model: Identifier, val glow: Int, val halo: Float, val sparkle: Float, val dust: Float, val orbiters: Int, val bright: Float) {
-        FIVE(5, Hideandseek.id("props/gutschein_5"), 0x5AA8FF, 0.6f, 0.05f, 0.4f, 3, 0.8f),
-        TEN(10, Hideandseek.id("props/gutschein_10"), 0x4F8DFF, 0.6f, 0.05f, 0.4f, 3, 0.8f),
-        FIFTEEN(15, Hideandseek.id("props/gutschein_15"), 0xFF3B4E, 0.7f, 0.12f, 0.5f, 4, 1.1f),
+    enum class Card(val code: Int, val title: String, val model: Identifier, val glow: Int, val halo: Float, val sparkle: Float, val dust: Float, val orbiters: Int, val bright: Float) {
+        FIVE(5, "5 €-Gutschein", Hideandseek.id("props/gutschein_5"), 0x5AA8FF, 0.6f, 0.05f, 0.4f, 3, 0.8f),
+        TEN(10, "10 €-Gutschein", Hideandseek.id("props/gutschein_10"), 0x4F8DFF, 0.6f, 0.05f, 0.4f, 3, 0.8f),
+        FIFTEEN(15, "15 €-Gutschein", Hideandseek.id("props/gutschein_15"), 0xFF3B4E, 0.7f, 0.12f, 0.5f, 4, 1.1f),
+        PLUS(100, "NoRiskClient+ · 1 Monat", Hideandseek.id("props/gutschein_plus"), 0x3D7BFF, 0.7f, 0.12f, 0.5f, 4, 1.1f),
     }
 
     private const val SCAN_EVERY_TICKS = 10
@@ -106,7 +107,7 @@ object VoucherGlow {
         .build()
 
     fun flash(euros: Int, x: Double, y: Double, z: Double) {
-        val card = Card.entries.firstOrNull { it.euros == euros } ?: return
+        val card = Card.entries.firstOrNull { it.code == euros } ?: return
         val level = Minecraft.getInstance().level ?: return
         flashes += Flash(x, y, z, card, level.gameTime)
     }
