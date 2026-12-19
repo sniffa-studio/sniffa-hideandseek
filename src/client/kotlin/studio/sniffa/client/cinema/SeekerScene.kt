@@ -17,7 +17,9 @@ import org.joml.Vector4f
 import studio.sniffa.client.light.lamp.Lanterns
 import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
+import studio.sniffa.Hideandseek
 import net.minecraft.client.model.geom.ModelPart
 import studio.sniffa.net.payload.cinema.ScenePayload
 import java.io.InputStreamReader
@@ -25,6 +27,7 @@ import java.io.InputStreamReader
 object SeekerScene {
 
     private const val TICK_NANOS = 50_000_000L
+    private const val TICK_SECONDS = 0.05f
     private const val DEGREES = (Math.PI / 180.0).toFloat()
     private const val OPEN_DISTANCE = 9.0
     private const val CLOSE_DISTANCE = 2.6
@@ -63,6 +66,9 @@ object SeekerScene {
     )
     private const val JINGLE_REST = 8L
     private const val JINGLE_VOLUME = 0.75f
+    private const val PHONE_VOLUME = 0.35f
+    private const val STAND_AFTER_PHONE = 0.2
+    private val PHONE_SOUND: SoundEvent = SoundEvent.createVariableRangeEvent(Hideandseek.id("intro.phone"))
     private const val RISER_SILENCE = 0.93
     private const val TAPE_FROM = 0.55
     private const val TAPE_DROP = 0.45
@@ -202,6 +208,9 @@ object SeekerScene {
         val clip = clips.getOrPut(payload.scene) { load(payload.scene) } ?: return
         playing[payload.entityId] = Playing(clip, System.nanoTime() - payload.elapsedTicks * TICK_NANOS, payload.cameraStart)
         Cinema.sceneBars()
+        if (clip.phoneGone < Float.MAX_VALUE && payload.elapsedTicks * TICK_SECONDS < clip.phoneGone) {
+            Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(PHONE_SOUND, 1f, PHONE_VOLUME))
+        }
     }
 
     private fun reveal(payload: ScenePayload) {
@@ -239,6 +248,9 @@ object SeekerScene {
                 riser(scene, rise, sounds)
             }
             if (rise >= RISER_SILENCE) {
+                continue
+            }
+            if ((System.nanoTime() - scene.startedAt) / 1.0e9 < scene.clip.phoneGone) {
                 continue
             }
             val tape = if (rise < TAPE_FROM) 1.0 else 1.0 - TAPE_DROP * smooth((rise - TAPE_FROM) / (RISER_SILENCE - TAPE_FROM))
@@ -424,7 +436,7 @@ object SeekerScene {
             wantAngle = scene.facing + OPEN_SIDE + (CLOSE_SIDE - OPEN_SIDE) * progress
             wantDistance = OPEN_DISTANCE + (CLOSE_DISTANCE - OPEN_DISTANCE) * progress
             wantHeight = OPEN_HEIGHT + (CLOSE_HEIGHT - OPEN_HEIGHT) * progress
-            val rise = smooth(((time - 6.4) / 1.4).coerceIn(0.0, 1.0))
+            val rise = smooth(((time - scene.clip.phoneGone - STAND_AFTER_PHONE) / 1.4).coerceIn(0.0, 1.0))
             wantLook = SEATED_LOOK + (STANDING_LOOK - SEATED_LOOK) * rise
         } else {
             wantAngle = figure.getPreciseBodyRotation(partial) + 180.0 + FOLLOW_SHOULDER
