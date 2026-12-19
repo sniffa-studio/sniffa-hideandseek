@@ -72,6 +72,10 @@ object SeekerScene {
     private const val FLUTE_VOLUME = 0.14f
     private const val SCORE_FADE_SECONDS = 1.6
     private const val F_MINOR = -1
+    private val ECHO_SECONDS = doubleArrayOf(0.42, 0.84, 1.3, 1.85)
+    private val ECHO_VOLUMES = floatArrayOf(0.6f, 0.4f, 0.26f, 0.15f)
+    private const val HEART_SLOW_NANOS = 900_000_000.0
+    private const val HEART_FAST_NANOS = 330_000_000.0
     private const val PHONE_VOLUME = 0.35f
     private const val STAND_AFTER_PHONE = 0.2
     private const val BUBBLE_FROM = 1.2f
@@ -79,7 +83,7 @@ object SeekerScene {
     private const val BUBBLE_FADE_SECONDS = 0.35f
     private const val BUBBLE_FADE_IN_SECONDS = 0.12f
     private val PHONE_SOUND: SoundEvent = SoundEvent.createVariableRangeEvent(Hideandseek.id("intro.phone"))
-    private const val RISER_SILENCE = 0.93
+    private const val RISER_SILENCE = 0.88
     private const val TAPE_FROM = 0.55
     private const val TAPE_DROP = 0.45
     private const val RISER_SLOW_NANOS = 220_000_000.0
@@ -149,6 +153,8 @@ object SeekerScene {
         var riserNanos: Long = 0L
         var riserStep: Long = 0L
         var hummed: Boolean = false
+        var echoes: Int = 0
+        var heartStep: Long = 0L
         var lastNanos: Long = 0L
     }
 
@@ -244,9 +250,17 @@ object SeekerScene {
                 continue
             }
             if (scene.revealAt != 0L) {
+                val after = (System.nanoTime() - scene.revealAt) / 1.0e9
+                while (scene.echoes < ECHO_SECONDS.size && after >= ECHO_SECONDS[scene.echoes]) {
+                    val level = ECHO_VOLUMES[scene.echoes]
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.5f, level))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), pitch(F_MINOR), level))
+                    scene.echoes++
+                }
                 if (!scene.resolved) {
                     scene.resolved = true
-                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.5f, 0.9f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 0.35f))
+                    sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.5f, 1f))
                     sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), pitch(F_MINOR), 0.9f))
                     sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), pitch(F_MINOR + 7), 0.5f))
                     for (tone in intArrayOf(F_MINOR, 2, 6)) {
@@ -293,11 +307,18 @@ object SeekerScene {
         if (rise >= RISER_SILENCE) {
             return
         }
-        if (!scene.hummed && rise >= 0.35) {
+        if (!scene.hummed && rise >= 0.2) {
             scene.hummed = true
             sounds.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_AMBIENT, 0.5f, 0.9f))
         }
         val now = System.nanoTime()
+        val beat = (HEART_SLOW_NANOS + (HEART_FAST_NANOS - HEART_SLOW_NANOS) * rise).toLong()
+        if (now - scene.heartStep >= beat) {
+            scene.heartStep = now
+            val thump = (0.25 + 0.45 * rise).toFloat()
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.5f, thump))
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), pitch(F_MINOR), thump * 0.6f))
+        }
         val gap = (RISER_SLOW_NANOS + (RISER_FAST_NANOS - RISER_SLOW_NANOS) * rise).toLong()
         if (now - scene.riserStep < gap) {
             return

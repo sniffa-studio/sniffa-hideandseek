@@ -27,7 +27,7 @@ import kotlin.math.sin
 object HeartBubble {
 
     private const val SIZE = 0.9f
-    private const val ABOVE_EYES = 0.85
+    private const val ABOVE_EYES = 1.15
     private const val SIDE = 0.35
     private const val POP_SECONDS = 0.35f
     private const val OVERSHOOT = 0.18f
