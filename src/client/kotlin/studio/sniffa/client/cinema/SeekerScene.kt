@@ -74,6 +74,10 @@ object SeekerScene {
     private const val F_MINOR = -1
     private const val PHONE_VOLUME = 0.35f
     private const val STAND_AFTER_PHONE = 0.2
+    private const val BUBBLE_FROM = 1.2f
+    private const val BUBBLE_GONE_BEFORE = 0.4f
+    private const val BUBBLE_FADE_SECONDS = 0.35f
+    private const val BUBBLE_FADE_IN_SECONDS = 0.12f
     private val PHONE_SOUND: SoundEvent = SoundEvent.createVariableRangeEvent(Hideandseek.id("intro.phone"))
     private const val RISER_SILENCE = 0.93
     private const val TAPE_FROM = 0.55
@@ -374,6 +378,30 @@ object SeekerScene {
         val level = Minecraft.getInstance().level ?: return false.also { fovShift = 0f }
         playing.keys.removeIf { level.getEntity(it) == null && System.nanoTime() - playing[it]!!.startedAt > FIGURE_LOAD_NANOS }
         return playing.entries.any { level.getEntity(it.key) != null && !revealDone(it.value) }
+    }
+
+    class Bubble(val x: Double, val y: Double, val z: Double, val shown: Float, val fade: Float)
+
+    fun bubbles(): List<Bubble> {
+        if (playing.isEmpty()) return emptyList()
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return emptyList()
+        val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
+        val now = System.nanoTime()
+        val found = ArrayList<Bubble>()
+        for ((entityId, scene) in playing) {
+            val phoneGone = scene.clip.phoneGone
+            if (phoneGone == Float.MAX_VALUE) continue
+            val time = ((now - scene.startedAt) / 1.0e9).toFloat()
+            val shown = time - BUBBLE_FROM
+            val until = phoneGone - BUBBLE_GONE_BEFORE
+            if (shown <= 0f || time >= until) continue
+            val figure = level.getEntity(entityId) as? LivingEntity ?: continue
+            val eyes = figure.getEyePosition(partial)
+            val fade = minOf(1f, (until - time) / BUBBLE_FADE_SECONDS, shown / BUBBLE_FADE_IN_SECONDS)
+            found.add(Bubble(eyes.x, eyes.y, eyes.z, shown, fade.coerceIn(0f, 1f)))
+        }
+        return found
     }
 
     @JvmStatic

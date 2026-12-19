@@ -84,6 +84,7 @@ object HideandseekClient : ClientModInitializer {
 		ShootingStars.install()
 		WinterSky.install()
 		Breath.install()
+		studio.sniffa.client.cinema.HeartBubble.install()
 		VoucherGlow.install()
 		VoucherPop.install()
 		SkyBeams.install()
