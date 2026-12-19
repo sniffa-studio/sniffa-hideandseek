@@ -122,30 +122,30 @@ const vec3 ICE_DEEP = vec3(0.38, 0.66, 0.95);
 const vec3 FROST = vec3(0.93, 0.97, 1.0);
 const float TINT_SHARE = 0.22;
 
-float hash(vec2 id) {
+float borderHash(vec2 id) {
     vec3 p = fract(vec3(id.xyx) * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yzx + 33.33);
     return fract((p.x + p.y) * p.z);
 }
 
-float hash3(vec3 id) {
+float borderHash3(vec3 id) {
     vec3 p = fract(id * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yzx + 33.33);
     return fract((p.x + p.y) * p.z);
 }
 
-vec3 hash33(vec3 id) {
-    return vec3(hash3(id), hash3(id + vec3(17.13, 41.71, 7.37)), hash3(id + vec3(63.7, 11.3, 29.9)));
+vec3 borderHash33(vec3 id) {
+    return vec3(borderHash3(id), borderHash3(id + vec3(17.13, 41.71, 7.37)), borderHash3(id + vec3(63.7, 11.3, 29.9)));
 }
 
-float noise3(vec3 p) {
+float borderNoise3(vec3 p) {
     vec3 i = floor(p);
     vec3 f = fract(p);
     vec3 u = f * f * (3.0 - 2.0 * f);
-    float a = mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), u.x);
-    float b = mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), u.x);
-    float c = mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), u.x);
-    float d = mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), u.x);
+    float a = mix(borderHash3(i), borderHash3(i + vec3(1.0, 0.0, 0.0)), u.x);
+    float b = mix(borderHash3(i + vec3(0.0, 1.0, 0.0)), borderHash3(i + vec3(1.0, 1.0, 0.0)), u.x);
+    float c = mix(borderHash3(i + vec3(0.0, 0.0, 1.0)), borderHash3(i + vec3(1.0, 0.0, 1.0)), u.x);
+    float d = mix(borderHash3(i + vec3(0.0, 1.0, 1.0)), borderHash3(i + vec3(1.0, 1.0, 1.0)), u.x);
     return mix(mix(a, b, u.y), mix(c, d, u.y), u.z);
 }
 
@@ -153,7 +153,7 @@ float frostNoise(vec3 p) {
     float total = 0.0;
     float weight = 0.5;
     for (int octave = 0; octave < 3; octave++) {
-        total += noise3(p) * weight;
+        total += borderNoise3(p) * weight;
         p *= 2.0;
         weight *= 0.5;
     }
@@ -161,7 +161,7 @@ float frostNoise(vec3 p) {
 }
 
 vec3 site(vec3 id, float time, float creep) {
-    vec3 base = hash33(id);
+    vec3 base = borderHash33(id);
     vec3 drift = creep * vec3(sin(TAU * (time * CREEP_CYCLES + base.x)),
                               cos(TAU * (time * CREEP_CYCLES + base.y)),
                               sin(TAU * (time * CREEP_CYCLES + base.z)));
@@ -213,7 +213,7 @@ vec4 shards(vec3 p, float time, float creep, out vec3 fromSite, out vec3 edgeNor
     }
 
     fromSite = nearestOffset;
-    return vec4(toEdge, hash3(nearestId), 0.0, 0.0);
+    return vec4(toEdge, borderHash3(nearestId), 0.0, 0.0);
 }
 
 float cracks(vec2 point, float around, float perPixel) {
@@ -232,7 +232,7 @@ float cracks(vec2 point, float around, float perPixel) {
         float grown = min(ripple.z * CRACK_SPEED, CRACK_REACH);
         float fade = 1.0 - ripple.z / CRACK_SECONDS;
 
-        float seed = hash(ripple.xy);
+        float seed = borderHash(ripple.xy);
         float angle = atan(delta.y, delta.x) / TAU * CRACK_ARMS + seed * 7.0;
         float wobble = 0.04 * sin(reach * 6.0 + seed * 20.0);
         float off = 0.5 - abs(fract(angle + wobble) - 0.5);
@@ -278,7 +278,7 @@ void main() {
     vec3 light = normalize(LIGHT);
     float edgeWidth = min(EDGE_PIXELS, EDGE_CELLS / max(perPixel, 1.0e-6));
     float bevel = mix(BEVEL_DARK, BEVEL_BRIGHT, 0.5 + 0.5 * dot(edgeNormal, light));
-    float edgeVary = 0.55 + 0.45 * noise3(shardPos * 1.5);
+    float edgeVary = 0.55 + 0.45 * borderNoise3(shardPos * 1.5);
 
     float edge = (1.0 - smoothstep(0.0, edgeWidth, pixelsToEdge)) * EDGE_STRENGTH * bevel * edgeVary;
     float edgeGlow = (1.0 - smoothstep(0.0, EDGE_GLOW_CELLS, toEdge)) * EDGE_GLOW_STRENGTH * bevel;
@@ -292,7 +292,7 @@ void main() {
     float frostAmount = clamp(nearEdge * 0.5 * drawn + below + HOT_FROST * hot, 0.0, 1.0) * mix(0.55, 1.0, nearEdge * drawn);
     float frost = smoothstep(1.0 - frostAmount, 1.0 - frostAmount * 0.4, frostField) * FROST_STRENGTH * legible;
 
-    float seedMilky = hash(vec2(seed * 57.3, 3.7));
+    float seedMilky = borderHash(vec2(seed * 57.3, 3.7));
     float milky = smoothstep(1.0 - MILKY_SHARE, 1.0, seedMilky) * MILKY_STRENGTH * (0.6 + 0.4 * frostField) * legible;
 
     float thickness = smoothstep(0.0, DEPTH_CELLS, toEdge);
@@ -303,7 +303,7 @@ void main() {
     float band = fract(dot(shardPos, normalize(SHIMMER_DIRECTION)) / SHIMMER_CELLS - time * SHIMMER_CYCLES);
     float shimmer = exp(-pow((band - 0.5) / SHIMMER_WIDTH, 2.0)) * SHIMMER_STRENGTH * facet * legible;
 
-    float twinkleSeed = hash(vec2(seed * 91.7, floor(time * SPARKLE_CYCLES + seed * 13.0)));
+    float twinkleSeed = borderHash(vec2(seed * 91.7, floor(time * SPARKLE_CYCLES + seed * 13.0)));
     float twinkle = step(1.0 - SPARKLE_SHARE, twinkleSeed);
     float twinklePhase = fract(time * SPARKLE_CYCLES + seed * 13.0);
     float twinkleSize = SPARKLE_PIXELS * sin(3.1415927 * twinklePhase);
@@ -312,9 +312,9 @@ void main() {
 
     vec3 snowGrid = shardPos / SNOW_CELLS + vec3(0.0, time * SNOW_CYCLES, 0.0);
     vec3 snowId = floor(snowGrid);
-    vec3 snowFrom = (fract(snowGrid) - hash33(snowId + 5.0)) * SNOW_CELLS;
+    vec3 snowFrom = (fract(snowGrid) - borderHash33(snowId + 5.0)) * SNOW_CELLS;
     float snowPerPixel = perPixel * SHARD_CELLS;
-    float flake = step(hash3(snowId + 23.0), SNOW_SHARE) * (1.0 - smoothstep(0.0, SNOW_PIXELS, length(snowFrom) / max(snowPerPixel, 1.0e-6)));
+    float flake = step(borderHash3(snowId + 23.0), SNOW_SHARE) * (1.0 - smoothstep(0.0, SNOW_PIXELS, length(snowFrom) / max(snowPerPixel, 1.0e-6)));
     flake *= SNOW_STRENGTH * legible * close;
 
     float crack = cracks(vec2(wallCoord.x, wallCoord.y), around, snowPerPixel) * legible;
