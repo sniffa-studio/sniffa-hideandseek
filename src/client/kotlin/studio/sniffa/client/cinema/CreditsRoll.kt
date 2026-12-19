@@ -39,6 +39,17 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
     }
     private var ticks = 0
     private var step = 0
+    private var hudWasHidden = false
+
+    override fun init() {
+        val options = Minecraft.getInstance().options
+        hudWasHidden = options.hideGui
+        options.hideGui = true
+    }
+
+    override fun removed() {
+        Minecraft.getInstance().options.hideGui = hudWasHidden
+    }
 
     override fun isPauseScreen(): Boolean = false
 
@@ -79,24 +90,30 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val fade = fade()
-        graphics.fill(0, 0, width, height, Vignette.alpha(SHADE, fade))
+        graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, blackness()))
         val seconds = seconds()
         for (flake in flakes) {
             val y = ((flake.y + seconds * FALL_PER_SECOND * flake.speed) % 1f) * height
             val x = flake.x * width + sin(seconds * 1.4f + flake.sway) * 6f
-            graphics.fill(x.toInt(), y.toInt(), x.toInt() + flake.size, y.toInt() + flake.size, Vignette.alpha(SNOW, flake.alpha * fade))
+            graphics.fill(x.toInt(), y.toInt(), x.toInt() + flake.size, y.toInt() + flake.size, Vignette.alpha(SNOW, flake.alpha * fade * SNOW_STRENGTH))
         }
     }
 
-    private fun fade(): Float {
+    private fun blackness(): Float {
         val seconds = seconds()
-        return minOf((seconds / FADE_IN_SECONDS).coerceIn(0f, 1f), ((lengthSeconds() - seconds) / FADE_OUT_SECONDS).coerceIn(0f, 1f))
+        return minOf((seconds / BLACK_FADE_SECONDS).coerceIn(0f, 1f), ((lengthSeconds() - seconds) / BLACK_FADE_SECONDS).coerceIn(0f, 1f))
+    }
+
+    private fun fade(): Float {
+        val seconds = seconds() - BLACK_FADE_SECONDS
+        val left = lengthSeconds() - BLACK_FADE_SECONDS - seconds()
+        return minOf((seconds / FADE_IN_SECONDS).coerceIn(0f, 1f), (left / FADE_OUT_SECONDS).coerceIn(0f, 1f))
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val fade = fade()
         val centre = width / 2
-        val scrolled = (seconds() * SPEED).coerceAtMost(height / 2f + contentHeight() / 2f).toInt()
+        val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(height / 2f + contentHeight() / 2f).toInt()
         var y = height - scrolled
         centred(graphics, "Danke!", centre, y, TITLE_SCALE, Vignette.alpha(GOLD, fade))
         centred(graphics, "Mitgewirkt haben", centre, y + 30, 1f, Vignette.alpha(GREY, fade))
@@ -133,7 +150,9 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val LOGO_H = 330
         const val LOGO_SHOWN_W = 220
 
-        const val SHADE = 0xC8060B1A.toInt()
+        const val BLACK = 0xFF000000.toInt()
+        const val BLACK_FADE_SECONDS = 0.6f
+        const val SNOW_STRENGTH = 0.35f
         const val WHITE = 0xFFFFFFFF.toInt()
         const val GOLD = 0xFFF2C65A.toInt()
         const val GREY = 0xFFB8C0D0.toInt()
