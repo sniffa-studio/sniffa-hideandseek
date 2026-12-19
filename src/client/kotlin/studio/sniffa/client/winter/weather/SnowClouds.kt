@@ -34,7 +34,7 @@ import kotlin.math.sqrt
 
 object SnowClouds {
 
-    private const val PUFFS = 260
+    private const val PUFFS = 340
     private const val SMALLEST = 2.4f
     private const val LARGEST = 4.4f
     private const val SWAY = 0.35
