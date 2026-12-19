@@ -64,10 +64,10 @@ object SeekerScene {
         intArrayOf(2, -10, -6, -3, 2),
         intArrayOf(-3, -3, 1, 4, 9),
     )
-    private val ARPEGGIO = intArrayOf(1, 2, 3, 2)
+    private val ARPEGGIO = intArrayOf(1, 3, 2, 4)
     private val RISER_SCALE = intArrayOf(-11, -10, -8, -6, -5, -3, -1, 1, 2, 4, 6, 7, 9, 11)
-    private const val STEP_TICKS = 8L
-    private const val SCORE_VOLUME = 0.5f
+    private const val STEP_TICKS = 14L
+    private const val SCORE_VOLUME = 0.42f
     private const val BASS_VOLUME = 0.55f
     private const val FLUTE_VOLUME = 0.14f
     private const val SCORE_FADE_SECONDS = 1.6
@@ -81,9 +81,9 @@ object SeekerScene {
     private const val TEARS_UNTIL_BEFORE_PHONE = 0.3f
     private const val TEAR_EVERY_TICKS = 7L
     private const val SNIFF_EVERY_TICKS = 52L
-    private const val FACE_AHEAD = 0.27
-    private const val EYE_APART = 0.11
-    private const val EYE_DROP = 0.08
+    private const val FACE_AHEAD = 0.2
+    private const val EYE_APART = 0.09
+    private const val EYE_DROP = 0.14
     private const val SOB_RATE = 15f
     private const val SOB_SHAKE = 0.035f
     private const val SAD_HEAD = 0.52f
@@ -298,8 +298,9 @@ object SeekerScene {
                 continue
             }
             val tape = if (rise < TAPE_FROM) 1.0 else 1.0 - TAPE_DROP * smooth((rise - TAPE_FROM) / (RISER_SILENCE - TAPE_FROM))
+            val outro = if (rise <= 0.0) 1.0 else 1.0 - smooth((rise / (RISER_SILENCE - 0.08)).coerceIn(0.0, 1.0))
             val since = (System.nanoTime() - scene.startedAt) / 1.0e9 - scene.clip.phoneGone
-            val fade = smooth((since / SCORE_FADE_SECONDS).coerceIn(0.0, 1.0))
+            val fade = smooth((since / SCORE_FADE_SECONDS).coerceIn(0.0, 1.0)) * outro
             val ticks = (System.nanoTime() - scene.startedAt) / TICK_NANOS
             if (ticks - scene.noteAt > 20) {
                 scene.noteAt = ticks
@@ -418,7 +419,7 @@ object SeekerScene {
         return playing.entries.any { level.getEntity(it.key) != null && !revealDone(it.value) }
     }
 
-    class Bubble(val x: Double, val y: Double, val z: Double, val shown: Float, val fade: Float)
+    class Bubble(val x: Double, val y: Double, val z: Double, val yaw: Float, val shown: Float, val fade: Float)
 
     fun bubbles(): List<Bubble> {
         if (playing.isEmpty()) return emptyList()
@@ -437,7 +438,7 @@ object SeekerScene {
             val figure = level.getEntity(entityId) as? LivingEntity ?: continue
             val eyes = figure.getEyePosition(partial)
             val fade = minOf(1f, (until - time) / BUBBLE_FADE_SECONDS, shown / BUBBLE_FADE_IN_SECONDS)
-            found.add(Bubble(eyes.x, eyes.y, eyes.z, shown, fade.coerceIn(0f, 1f)))
+            found.add(Bubble(eyes.x, eyes.y, eyes.z, figure.yBodyRot, shown, fade.coerceIn(0f, 1f)))
         }
         return found
     }

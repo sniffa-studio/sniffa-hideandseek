@@ -26,9 +26,10 @@ import kotlin.math.sin
 
 object HeartBubble {
 
-    private const val SIZE = 0.9f
+    private const val SIZE = 0.75f
     private const val ABOVE_EYES = 1.15
-    private const val SIDE = 0.35
+    private const val SIDE = 0.5
+    private const val BEHIND = 0.35
     private const val POP_SECONDS = 0.35f
     private const val OVERSHOOT = 0.18f
     private const val PULSE = 0.05f
@@ -70,9 +71,12 @@ object HeartBubble {
                 val grow = if (pop < 1f) pop * (1f + OVERSHOOT * sin(pop * Math.PI.toFloat())) else 1f
                 val beat = 1f + PULSE * sin(bubble.shown * PULSE_RATE)
                 val h = SIZE * grow * beat / 2f
-                val x = (bubble.x - camera.x + left.x() * -SIDE).toFloat()
+                val yaw = Math.toRadians(bubble.yaw.toDouble())
+                val forwardX = -Math.sin(yaw)
+                val forwardZ = Math.cos(yaw)
+                val x = (bubble.x - camera.x - forwardX * BEHIND - forwardZ * SIDE).toFloat()
                 val y = (bubble.y + ABOVE_EYES - camera.y).toFloat()
-                val z = (bubble.z - camera.z + left.z() * -SIDE).toFloat()
+                val z = (bubble.z - camera.z - forwardZ * BEHIND + forwardX * SIDE).toFloat()
                 val lx = left.x() * h; val ly = left.y() * h; val lz = left.z() * h
                 val ux = up.x() * h; val uy = up.y() * h; val uz = up.z() * h
                 builder.addVertex(x + lx - ux, y + ly - uy, z + lz - uz).setUv(0f, 1f).setColor(1f, 1f, 1f, bubble.fade)
