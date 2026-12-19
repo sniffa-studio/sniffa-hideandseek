@@ -43,7 +43,7 @@ float hash1(float n) {
     return fract(sin(n * 127.1) * 43758.5453);
 }
 
-float noise1(float x) {
+float auroraNoise1(float x) {
     float i = floor(x);
     float f = fract(x);
     float u = f * f * (3.0 - 2.0 * f);
@@ -55,8 +55,8 @@ void main() {
     float u = bandCoord.x;
     float v = bandCoord.y;
 
-    float wide = noise1(u * RAY_WIDE + time * RAY_DRIFT_WIDE + bandSeed * 7.0);
-    float fine = noise1(u * RAY_FINE - time * RAY_DRIFT_FINE + bandSeed * 3.0);
+    float wide = auroraNoise1(u * RAY_WIDE + time * RAY_DRIFT_WIDE + bandSeed * 7.0);
+    float fine = auroraNoise1(u * RAY_FINE - time * RAY_DRIFT_FINE + bandSeed * 3.0);
     float rays = pow(wide, 2.2) * 0.6 + pow(fine, 4.0) * 0.4;
 
     float reach = 0.55 + 0.45 * wide;
