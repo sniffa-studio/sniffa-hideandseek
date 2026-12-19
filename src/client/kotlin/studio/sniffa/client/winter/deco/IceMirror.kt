@@ -29,7 +29,6 @@ import studio.sniffa.client.render.CameraSpace
 import studio.sniffa.client.render.QuadPass
 import studio.sniffa.client.render.Samplers
 import studio.sniffa.client.render.SceneCopy
-import studio.sniffa.client.winter.post.WinterPost
 
 object IceMirror {
 
@@ -83,7 +82,7 @@ object IceMirror {
 
     private fun tick(client: Minecraft) {
         val level = client.level
-        if (level == null || WinterPost.quality == WinterPost.Quality.OFF) {
+        if (level == null) {
             forget()
             return
         }
@@ -146,7 +145,6 @@ object IceMirror {
 
     private fun draw() {
         val current = batch ?: return
-        if (WinterPost.quality == WinterPost.Quality.OFF) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
         val target = client.gameRenderer.mainRenderTarget()

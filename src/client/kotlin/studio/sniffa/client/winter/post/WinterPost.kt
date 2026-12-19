@@ -26,10 +26,6 @@ import studio.sniffa.client.render.Samplers
 
 object WinterPost {
 
-    enum class Quality(val label: String) { OFF("aus"), LOW("niedrig"), HIGH("hoch") }
-
-    var quality = Quality.HIGH
-
     private const val FOG_BASE = -18f
     private const val FOG_DENSITY = 0.0075f
     private const val FOG_FALLOFF = 0.045f
@@ -88,14 +84,8 @@ object WinterPost {
     private val focusA = Target("sniffa winter focus a")
     private val focusB = Target("sniffa winter focus b")
 
-    private const val SLOW_FPS = 40.0
-    private const val VERY_SLOW_FPS = 26.0
-    private const val SLOW_SECONDS = 6.0
     private const val FOCUS_FADE_MILLIS = 700f
 
-    private var lastFrame = 0L
-    private var averageFrame = 1.0 / 60.0
-    private var slowFor = 0.0
     private var focus = 0f
     private var focusAt = 0L
 
@@ -112,11 +102,6 @@ object WinterPost {
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw(fog = false) })
     }
 
-    fun cycle(): Quality {
-        quality = Quality.entries[(quality.ordinal + 1) % Quality.entries.size]
-        return quality
-    }
-
     private fun quad(): GpuBuffer = quad ?: ByteBufferBuilder(DefaultVertexFormat.POSITION.vertexSize * 4).use { storage ->
         val builder = BufferBuilder(storage, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION)
         builder.addVertex(-1f, -1f, 0f)
@@ -125,24 +110,6 @@ object WinterPost {
         builder.addVertex(-1f, 1f, 0f)
         builder.buildOrThrow().use { RenderSystem.getDevice().createBuffer({ "sniffa winter quad" }, GpuBuffer.USAGE_VERTEX, it.vertexBuffer()) }
     }.also { quad = it }
-
-    private fun watchSpeed() {
-        val now = System.nanoTime()
-        val last = lastFrame
-        lastFrame = now
-        if (last == 0L) return
-        val seconds = ((now - last) / 1.0e9).coerceIn(0.0, 0.5)
-        averageFrame += (seconds - averageFrame) * 0.05
-        val fps = 1.0 / averageFrame
-        val limit = if (quality == Quality.HIGH) SLOW_FPS else VERY_SLOW_FPS
-        slowFor = if (fps < limit) slowFor + seconds else 0.0
-        if (slowFor < SLOW_SECONDS) return
-        slowFor = 0.0
-        quality = if (quality == Quality.HIGH) Quality.LOW else Quality.OFF
-        Minecraft.getInstance().player?.sendOverlayMessage(
-            net.minecraft.network.chat.Component.literal("Wenig FPS: Nebel und Leuchten jetzt " + quality.label + " (Taste M)"),
-        )
-    }
 
     private fun focusAmount(): Float {
         val now = System.currentTimeMillis()
@@ -155,11 +122,8 @@ object WinterPost {
     }
 
     private fun draw(fog: Boolean) {
-        if (quality == Quality.OFF) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
-        if (!fog) watchSpeed()
-        if (quality == Quality.OFF) return
         val target = client.gameRenderer.mainRenderTarget()
         val source = target.colorTexture ?: return
         val colour = target.colorTextureView ?: return
@@ -199,10 +163,8 @@ object WinterPost {
             pass(BLUR, nearBView, mapOf("SourceSampler" to nearAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
             pass(BLUR, wideAView, mapOf("SourceSampler" to nearBView), Vector4f(1f / quarterW, 0f, 0f, 0f))
             pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 1f / eighthH, 0f, 0f))
-            if (quality == Quality.HIGH) {
-                pass(BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
-                pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
-            }
+            pass(BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
+            pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
             if (blurred > 0f) {
                 pass(BLUR, focusAView, mapOf("SourceSampler" to sceneView), Vector4f(2f / width, 0f, 0f, 0f))
                 pass(BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1f / quarterH, 0f, 0f))

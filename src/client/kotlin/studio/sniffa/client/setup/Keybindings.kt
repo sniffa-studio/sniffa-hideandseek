@@ -9,7 +9,6 @@ import org.lwjgl.glfw.GLFW
 import net.minecraft.network.chat.Component
 import net.minecraft.client.gui.screens.Screen
 import studio.sniffa.ability.AbilityCatalog
-import studio.sniffa.client.winter.post.WinterPost
 import studio.sniffa.client.state.RoundState
 import studio.sniffa.client.ui.shop.AbilityShopScreen
 import studio.sniffa.client.ui.admin.AdminScreen
@@ -23,7 +22,6 @@ object Keybindings {
 
     private lateinit var openShop: KeyMapping
     private lateinit var openWatch: KeyMapping
-    private lateinit var cycleWinter: KeyMapping
     private lateinit var openAdmin: KeyMapping
 
     fun install() {
@@ -35,10 +33,6 @@ object Keybindings {
             KeyMapping("key.hideandseek.open_watch", GLFW.GLFW_KEY_R, CATEGORY)
         )
 
-        cycleWinter = KeyMappingHelper.registerKeyMapping(
-            KeyMapping("key.hideandseek.winter_fx", GLFW.GLFW_KEY_M, CATEGORY)
-        )
-
         openAdmin = KeyMappingHelper.registerKeyMapping(
             KeyMapping("key.hideandseek.open_admin", GLFW.GLFW_KEY_H, CATEGORY)
         )
@@ -48,9 +42,6 @@ object Keybindings {
                 if (client.player?.permissions()?.hasPermission(Permissions.COMMANDS_GAMEMASTER) == true) {
                     open(client, AdminScreen())
                 }
-            }
-            while (cycleWinter.consumeClick()) {
-                client.player?.sendOverlayMessage(Component.literal("Nebel und Leuchten: " + WinterPost.cycle().label))
             }
             while (openWatch.consumeClick()) {
                 watch(client)
