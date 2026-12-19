@@ -65,7 +65,7 @@ object VoucherPop {
         ShineText.drawCentred(graphics, font, HEADLINE, 0f, -10f, style, fade, since, stagger = true, wave = true)
         graphics.pose().popMatrix()
 
-        val value = "${popped.card.euros} €-Gutschein"
+        val value = popped.card.title
         val rest = " · $TEAM" + if (popped.practice) " (Debug)" else ""
         val width = font.width(value) + font.width(rest)
         val alpha = ((fade * 255f).toInt().coerceIn(0, 255)) shl 24
@@ -79,7 +79,7 @@ object VoucherPop {
     }
 
     fun show(euros: Int, practice: Boolean = false) {
-        val card = VoucherGlow.Card.entries.firstOrNull { it.euros == euros } ?: return
+        val card = VoucherGlow.Card.entries.firstOrNull { it.code == euros } ?: return
         val client = Minecraft.getInstance()
         val player = client.player ?: return
         val level = client.level ?: return
