@@ -42,13 +42,20 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
     private var hudWasHidden = false
 
     override fun init() {
-        val options = Minecraft.getInstance().options
-        hudWasHidden = options.hideGui
-        options.hideGui = true
+        val hud = Minecraft.getInstance().gui.hud
+        if (!hud.isHidden) {
+            hud.toggle()
+            hudWasHidden = false
+        } else {
+            hudWasHidden = true
+        }
     }
 
     override fun removed() {
-        Minecraft.getInstance().options.hideGui = hudWasHidden
+        val hud = Minecraft.getInstance().gui.hud
+        if (!hudWasHidden && hud.isHidden) {
+            hud.toggle()
+        }
     }
 
     override fun isPauseScreen(): Boolean = false
