@@ -137,7 +137,8 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val h = w * LOGO_H / LOGO_W
         graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, centre - w / 2, y + 30, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H,
             Vignette.alpha(WHITE, fade))
-        centred(graphics, "ESC zum Ausblenden", centre, height - 14, 1f, Vignette.alpha(QUIET, fade * 0.7f))
+        val hint = "ESC zum Ausblenden"
+        graphics.text(font, hint, width - HINT_EDGE - font.width(hint), height - HINT_EDGE - font.lineHeight, Vignette.alpha(QUIET, fade * 0.7f), false)
         super.extractRenderState(graphics, mouseX, mouseY, delta)
     }
 
@@ -158,6 +159,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
         const val BLACK = 0xFF000000.toInt()
         const val BLACK_FADE_SECONDS = 0.6f
+        const val HINT_EDGE = 8
         const val SNOW_STRENGTH = 0.35f
         const val WHITE = 0xFFFFFFFF.toInt()
         const val GOLD = 0xFFF2C65A.toInt()
