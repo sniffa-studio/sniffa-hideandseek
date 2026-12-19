@@ -109,6 +109,8 @@ object SeekerScene {
         }
     }
 
+    private const val FIGURE_LOAD_NANOS = 40_000_000_000L
+
     private class Clip(val length: Float, val phoneGone: Float, val tracks: Map<String, Track>)
 
     private class Playing(val clip: Clip, val startedAt: Long, val cameraStart: Vec3?) {
@@ -349,7 +351,7 @@ object SeekerScene {
     @JvmStatic
     fun filming(): Boolean {
         val level = Minecraft.getInstance().level ?: return false.also { fovShift = 0f }
-        playing.keys.removeIf { level.getEntity(it) == null && System.nanoTime() - playing[it]!!.startedAt > 2_000_000_000L }
+        playing.keys.removeIf { level.getEntity(it) == null && System.nanoTime() - playing[it]!!.startedAt > FIGURE_LOAD_NANOS }
         return playing.entries.any { level.getEntity(it.key) != null && !revealDone(it.value) }
     }
 
