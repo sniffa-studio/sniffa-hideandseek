@@ -67,7 +67,7 @@ object SeekerScene {
     private val ARPEGGIO = intArrayOf(1, 2, 3, 2)
     private val RISER_SCALE = intArrayOf(-11, -10, -8, -6, -5, -3, -1, 1, 2, 4, 6, 7, 9, 11)
     private const val STEP_TICKS = 8L
-    private const val SCORE_VOLUME = 0.42f
+    private const val SCORE_VOLUME = 0.5f
     private const val BASS_VOLUME = 0.55f
     private const val FLUTE_VOLUME = 0.14f
     private const val SCORE_FADE_SECONDS = 1.6
@@ -76,7 +76,21 @@ object SeekerScene {
     private val ECHO_VOLUMES = floatArrayOf(0.6f, 0.4f, 0.26f, 0.15f)
     private const val HEART_SLOW_NANOS = 900_000_000.0
     private const val HEART_FAST_NANOS = 330_000_000.0
-    private const val PHONE_VOLUME = 0.35f
+    private const val PHONE_VOLUME = 0.6f
+    private const val TEARS_FROM = 1.5f
+    private const val TEARS_UNTIL_BEFORE_PHONE = 0.3f
+    private const val TEAR_EVERY_TICKS = 7L
+    private const val SNIFF_EVERY_TICKS = 52L
+    private const val FACE_AHEAD = 0.27
+    private const val EYE_APART = 0.11
+    private const val EYE_DROP = 0.08
+    private const val SOB_RATE = 15f
+    private const val SOB_SHAKE = 0.035f
+    private const val SAD_HEAD = 0.52f
+    private const val SAD_BODY = 0.1f
+    private const val SAD_ARMS = 0.35f
+    private const val SAD_LEGS = 0.7f
+    private const val LOOK_UP_FROM = 0.55
     private const val STAND_AFTER_PHONE = 0.2
     private const val BUBBLE_FROM = 1.2f
     private const val BUBBLE_GONE_BEFORE = 0.4f
@@ -165,7 +179,10 @@ object SeekerScene {
         ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE) { payload, _ -> start(payload) }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> playing.clear() }
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { glowPhones() })
-        ClientTickEvents.END_CLIENT_TICK.register { music() }
+        ClientTickEvents.END_CLIENT_TICK.register {
+            music()
+            cry()
+        }
     }
 
     private fun glowPhones() {
@@ -620,15 +637,79 @@ object SeekerScene {
     @Volatile
     private var fovShift = 0f
 
+    private fun cry() {
+        if (playing.isEmpty()) return
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return
+        if (client.isPaused) return
+        for ((entityId, scene) in playing) {
+            val phoneGone = scene.clip.phoneGone
+            if (phoneGone == Float.MAX_VALUE) continue
+            val time = ((System.nanoTime() - scene.startedAt) / 1.0e9).toFloat()
+            if (time < TEARS_FROM || time > phoneGone - TEARS_UNTIL_BEFORE_PHONE) continue
+            val figure = level.getEntity(entityId) as? LivingEntity ?: continue
+            val tick = level.gameTime
+            if (tick % TEAR_EVERY_TICKS == 0L) {
+                val side = if ((tick / TEAR_EVERY_TICKS) % 2L == 0L) 1.0 else -1.0
+                val yaw = Math.toRadians(figure.yBodyRot.toDouble())
+                val eyes = figure.getEyePosition(1f)
+                val x = eyes.x - Math.sin(yaw) * FACE_AHEAD + Math.cos(yaw) * EYE_APART * side
+                val z = eyes.z + Math.cos(yaw) * FACE_AHEAD + Math.sin(yaw) * EYE_APART * side
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.DRIPPING_WATER, x, eyes.y - EYE_DROP, z, 0.0, 0.0, 0.0)
+            }
+            if (tick % SNIFF_EVERY_TICKS == 0L) {
+                client.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.FOX_SNIFF, 1.25f, 0.3f))
+            }
+        }
+    }
+
+    private fun sadWalk(model: HumanoidModel<*>, entityId: Int) {
+        val scene = playing[entityId] ?: return
+        if (scene.revealAt != 0L) return
+        val time = ((System.nanoTime() - scene.startedAt) / 1.0e9).toFloat()
+        if (time <= scene.clip.length) return
+        val settle = ((time - scene.clip.length) / 0.8f).coerceIn(0f, 1f)
+        val rise = if (scene.riserAt == 0L) 0.0 else ((System.nanoTime() - scene.riserAt).toDouble() / scene.riserNanos).coerceIn(0.0, 1.0)
+        val lift = smooth(((rise - LOOK_UP_FROM) / (1.0 - LOOK_UP_FROM)).coerceIn(0.0, 1.0)).toFloat()
+        val sad = settle * (1f - lift)
+        model.head.xRot += SAD_HEAD * sad
+        model.body.xRot += SAD_BODY * sad
+        model.rightArm.xRot *= 1f - (1f - SAD_ARMS) * sad
+        model.leftArm.xRot *= 1f - (1f - SAD_ARMS) * sad
+        model.rightArm.zRot += 0.05f * sad
+        model.leftArm.zRot -= 0.05f * sad
+        model.rightLeg.xRot *= 1f - (1f - SAD_LEGS) * sad
+        model.leftLeg.xRot *= 1f - (1f - SAD_LEGS) * sad
+    }
+
+    private fun sob(model: HumanoidModel<*>, clip: Clip, time: Float) {
+        if (clip.phoneGone == Float.MAX_VALUE || time < TEARS_FROM || time > clip.phoneGone - TEARS_UNTIL_BEFORE_PHONE) return
+        val wave = Math.sin(time * SOB_RATE.toDouble()).toFloat()
+        val bursts = Math.max(0.0, Math.sin(time * 1.9)).toFloat()
+        val shake = SOB_SHAKE * wave * bursts
+        model.body.zRot += shake
+        model.rightArm.zRot += shake
+        model.leftArm.zRot += shake
+        model.head.zRot += shake * 0.6f
+    }
+
     @JvmStatic
     fun pose(model: HumanoidModel<*>, entityId: Int) {
-        val (clip, time) = posing(entityId) ?: return
+        val posed = posing(entityId)
+        if (posed == null) {
+            sadWalk(model, entityId)
+            return
+        }
+        val (clip, time) = posed
         turn(model.head, clip, "bipedHead", time)
         turn(model.body, clip, "bipedBody", time)
         turn(model.rightArm, clip, "bipedRightArm", time)
         turn(model.leftArm, clip, "bipedLeftArm", time)
         turn(model.rightLeg, clip, "bipedRightLeg", time)
         turn(model.leftLeg, clip, "bipedLeftLeg", time)
+        if (playing[entityId]?.revealAt == 0L) {
+            sob(model, clip, time)
+        }
     }
 
     private fun turn(part: ModelPart, clip: Clip, bone: String, time: Float) {
