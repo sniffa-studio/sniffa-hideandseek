@@ -44,6 +44,7 @@ object SnowClouds {
     private const val INSIDE_ALPHA = 0.94f
     private const val EDGE_SHARE = 0.35f
     private const val DRIFT = 0.02
+    private const val HIDE_SHARE = 0.8
 
     private class Puff(val dx: Double, val dy: Double, val dz: Double, val size: Float, val seed: Float, val light: Float, val phase: Double)
 
@@ -91,6 +92,26 @@ object SnowClouds {
 
     fun forget() {
         clouds.clear()
+    }
+
+    @JvmStatic
+    fun hides(x: Double, y: Double, z: Double): Boolean {
+        if (clouds.isEmpty()) return false
+        val camera = Minecraft.getInstance().gameRenderer.mainCamera().position()
+        val now = System.currentTimeMillis()
+        return clouds.any { cloud ->
+            val core = cloud.radius * HIDE_SHARE
+            strength(cloud, now) > 0.5f
+                && inside(cloud, x, y, z, core)
+                && !inside(cloud, camera.x, camera.y, camera.z, core)
+        }
+    }
+
+    private fun inside(cloud: Cloud, x: Double, y: Double, z: Double, reach: Double): Boolean {
+        val dx = x - cloud.x
+        val dy = (y - cloud.y) / 0.7
+        val dz = z - cloud.z
+        return dx * dx + dy * dy + dz * dz < reach * reach
     }
 
     private fun strength(cloud: Cloud, now: Long): Float {
