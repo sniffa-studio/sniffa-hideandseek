@@ -57,7 +57,7 @@ object AbilityCatalog {
     val DANGER_ZONE = Ability(
         id = "danger_zone",
         displayName = "Schneesturm",
-        description = "Nur für den Hauptsucher: Ein Schneesturm zieht über die Karte. Wer nach 2 Minuten noch drin steht, ist raus. Im Endspiel geht das nicht mehr.",
+        description = "Nur für den Hauptsucher: Ein Schneesturm zieht über die Karte. Wer nach 2 Minuten noch drin steht, ist raus. Ab dem Endspiel (höchstens 10 Verstecker übrig oder Border unter 130 Blöcken) geht das nicht mehr.",
         side = Side.SEEKER,
         cost = 20,
         cooldownSeconds = 600,
