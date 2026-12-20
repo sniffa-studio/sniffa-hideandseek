@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.cinema;
+package studio.sniffa.hideandseek.client.mixin.cinema.sound;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;

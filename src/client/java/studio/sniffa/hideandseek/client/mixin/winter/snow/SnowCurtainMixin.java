@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.winter;
+package studio.sniffa.hideandseek.client.mixin.winter.snow;
 
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;

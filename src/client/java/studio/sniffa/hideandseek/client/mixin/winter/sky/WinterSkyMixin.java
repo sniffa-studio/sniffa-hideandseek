@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.winter;
+package studio.sniffa.hideandseek.client.mixin.winter.sky;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;

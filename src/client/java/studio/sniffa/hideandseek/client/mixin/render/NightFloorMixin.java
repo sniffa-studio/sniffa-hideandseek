@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.winter;
+package studio.sniffa.hideandseek.client.mixin.render;
 
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.state.LightmapRenderState;

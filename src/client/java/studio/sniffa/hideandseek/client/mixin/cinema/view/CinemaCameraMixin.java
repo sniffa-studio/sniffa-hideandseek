@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.cinema;
+package studio.sniffa.hideandseek.client.mixin.cinema.view;
 
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;

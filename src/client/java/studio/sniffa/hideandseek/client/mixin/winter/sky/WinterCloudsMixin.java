@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.winter;
+package studio.sniffa.hideandseek.client.mixin.winter.sky;
 
 import net.minecraft.client.renderer.CloudRenderer;
 import org.spongepowered.asm.mixin.Mixin;

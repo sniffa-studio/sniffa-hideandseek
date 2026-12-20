@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.cinema;
+package studio.sniffa.hideandseek.client.mixin.cinema.entity;
 
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;

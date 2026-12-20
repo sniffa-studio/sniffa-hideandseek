@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.cinema;
+package studio.sniffa.hideandseek.client.mixin.cinema.view;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Hud;

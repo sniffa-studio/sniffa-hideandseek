@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.winter;
+package studio.sniffa.hideandseek.client.mixin.winter.title;
 
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;

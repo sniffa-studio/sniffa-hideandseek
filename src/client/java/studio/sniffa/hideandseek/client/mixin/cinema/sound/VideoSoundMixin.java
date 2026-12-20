@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.mixin.cinema;
+package studio.sniffa.hideandseek.client.mixin.cinema.sound;
 
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.sounds.AudioStream;
