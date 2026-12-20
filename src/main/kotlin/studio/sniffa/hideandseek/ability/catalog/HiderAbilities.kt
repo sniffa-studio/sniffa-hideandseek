@@ -58,7 +58,7 @@ object HiderAbilities {
     val DECOY = Ability(
         id = "decoy",
         displayName = "Lebkuchen-Doppelgänger",
-        description = "Ein Doppelgänger, der aussieht wie du, steht 60 Sekunden lang da. Haut der Sucher drauf, platzt er.",
+        description = "Ein Doppelgänger, der aussieht wie du, läuft 60 Sekunden lang herum und hüpft. Haut der Sucher drauf, platzt er.",
         side = Side.HIDER,
         cost = 5,
         cooldownSeconds = 120,
