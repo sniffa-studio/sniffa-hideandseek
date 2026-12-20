@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.model.HumanoidModel
 import studio.sniffa.hideandseek.client.cinema.scene.Bubble
 import studio.sniffa.hideandseek.client.cinema.scene.PhoneGlow
+import studio.sniffa.hideandseek.client.cinema.scene.RevealShot
 import studio.sniffa.hideandseek.client.cinema.scene.SceneBubbles
 import studio.sniffa.hideandseek.client.cinema.scene.SceneCamera
 import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
@@ -32,7 +33,7 @@ object SeekerScene {
 
     @JvmStatic
     fun filming(): Boolean {
-        val level = Minecraft.getInstance().level ?: return false.also { SceneCamera.resetFov() }
+        val level = Minecraft.getInstance().level ?: return false.also { RevealShot.resetFov() }
         SceneDirector.forgetVanished(level)
         return SceneDirector.filming(level)
     }
@@ -41,7 +42,7 @@ object SeekerScene {
     fun camera(): DoubleArray? = SceneCamera.frame()
 
     @JvmStatic
-    fun fovOffset(): Float = SceneCamera.fovOffset()
+    fun fovOffset(): Float = RevealShot.fovOffset()
 
     fun bubbles(): List<Bubble> = SceneBubbles.visible()
 
