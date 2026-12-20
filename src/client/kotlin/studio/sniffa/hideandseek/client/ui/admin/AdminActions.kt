@@ -15,18 +15,21 @@ object AdminActions {
 
     const val PLAYERS_TAB = "Spieler"
 
+    const val BORDER_TAB = "Border"
+
     val SECTIONS: List<Section> = listOf(
         Section(
             "Ablauf", "Event-Abend", "Von oben nach unten durchgehen.",
             listOf(
                 Action("1 · Event-Preset laden", "Besetzung, Map, Runde, Gate", "hspreset load event confirm"),
                 Action("2 · Alles prüfen", "Ergebnis im Chat", "hspreset check", closes = true),
-                Action("3 · Markt an", "Spieler warten am Markt", "hsmarkt an"),
-                Action("4 · Gate öffnen", "Spieler dürfen rein", "hsgate open"),
-                Action("5 · Runde starten", "Sucher unter Spieler wählen", "", opens = PLAYERS_TAB),
-                Action("6 · Verstecken abkürzen", "nur wenn nötig", "hsskip"),
+                Action("3 · Vorschau aus", "sonst kein Intro", "hspreview aus"),
+                Action("4 · Markt an", "Spieler warten am Markt", "hsmarkt an 80"),
+                Action("5 · Gate öffnen", "Spieler dürfen rein", "hsgate open"),
+                Action("6 · Runde starten", "Sucher unter Spieler wählen", "", opens = PLAYERS_TAB),
                 Action("7 · Gate schließen", "nur wer drin war", "hsgate close"),
-                Action("8 · Runde beenden", "Siegerehrung folgt", "hsround stop", danger = true),
+                Action("8 · Border steuern", "kleiner machen", "", opens = BORDER_TAB),
+                Action("9 · Runde beenden", "Siegerehrung folgt", "hsround stop", danger = true),
             ),
         ),
         Section(
@@ -82,27 +85,14 @@ object AdminActions {
                 Action("Siegerehrung testen", "mit Testnamen", "hspodium test", closes = true),
                 Action("Regie-Glow an", "alle leuchten", "hsregie glow on"),
                 Action("Regie-Glow aus", "", "hsregie glow off"),
-                Action("Markt an", "Wartebereich am Markt", "hsmarkt an"),
+                Action("Markt an", "Wartebereich am Markt", "hsmarkt an 80"),
                 Action("Markt aus", "", "hsmarkt aus"),
                 Action("Gate öffnen", "neue dürfen rein", "hsgate open"),
                 Action("Gate schließen", "nur wer drin war", "hsgate close"),
                 Action("Runde stoppen", "sofort", "hsround stop", danger = true),
             ),
         ),
-        Section(
-            "Border", "Border", "Grenze der laufenden Runde.",
-            listOf(
-                Action("Jetzt schrumpfen", "nächster Schritt", "hsborder now"),
-                Action("Timer aus", "bleibt stehen", "hsborder time off"),
-                Action("Hier zentrieren", "Mitte bei dir", "hsborder here"),
-                Action("Radius 50", "", "hsborder set 50"),
-                Action("Radius 100", "", "hsborder set 100"),
-                Action("Radius 150", "", "hsborder set 150"),
-                Action("Radius 250", "", "hsborder set 250"),
-                Action("Border aus", "keine Grenze", "hsborder off", danger = true),
-            ),
-        ),
     )
 
-    val TABS: List<String> = SECTIONS.map { it.tab } + PLAYERS_TAB
+    val TABS: List<String> = SECTIONS.map { it.tab } + BORDER_TAB + PLAYERS_TAB
 }

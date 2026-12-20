@@ -40,6 +40,13 @@ object BorderZone {
         return fromVanilla()
     }
 
+    fun target(): Double? = here()?.to ?: current()?.radius
+
+    fun millisLeft(): Long {
+        val current = here() ?: return 0L
+        return (current.durationMillis - (System.currentTimeMillis() - current.startedAt)).coerceAtLeast(0L)
+    }
+
     private fun radiusOf(move: Move): Double {
         if (move.durationMillis <= 0 || move.from == move.to) return move.to
 
