@@ -17,7 +17,7 @@ import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.render.CameraSpace
 import studio.sniffa.hideandseek.client.render.QuadPass
-import studio.sniffa.hideandseek.client.seeker.radar.ScanQuad
+import studio.sniffa.hideandseek.client.seeker.radar.render.ScanQuad
 
 object HeatMap {
 

@@ -3,6 +3,7 @@ package studio.sniffa.hideandseek.client.map
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
+import studio.sniffa.hideandseek.client.map.screen.MapScreen
 import studio.sniffa.hideandseek.net.payload.map.MapMetaPayload
 import studio.sniffa.hideandseek.net.payload.map.MapNeedPayload
 import java.util.zip.Inflater

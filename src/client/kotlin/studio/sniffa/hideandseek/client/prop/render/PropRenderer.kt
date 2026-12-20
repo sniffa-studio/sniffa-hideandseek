@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.prop
+package studio.sniffa.hideandseek.client.prop.render
 
 import com.geckolib.constant.DataTickets
 import com.geckolib.constant.dataticket.DataTicket
@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.resources.Identifier
+import studio.sniffa.hideandseek.client.prop.Prop
 import studio.sniffa.hideandseek.client.seeker.radar.ScanPulse
 
 class PropRenderer : GeoObjectRenderer<Prop, Prop, GeoRenderState.Impl>(PropModel()) {

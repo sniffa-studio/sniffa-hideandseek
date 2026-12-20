@@ -12,6 +12,8 @@ import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
 import org.joml.Vector3f
 import org.joml.Vector4f
+import studio.sniffa.hideandseek.client.seeker.radar.render.ScanPipeline
+import studio.sniffa.hideandseek.client.seeker.radar.render.ScanQuad
 
 object ScanPulse {
 

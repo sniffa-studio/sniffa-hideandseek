@@ -1,4 +1,6 @@
-package studio.sniffa.hideandseek.client.map
+package studio.sniffa.hideandseek.client.map.screen
+
+import studio.sniffa.hideandseek.client.map.MapState
 
 class MapView(
     private val map: MapState.ReadyMap,

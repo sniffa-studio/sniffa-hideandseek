@@ -1,8 +1,9 @@
-package studio.sniffa.hideandseek.client.map
+package studio.sniffa.hideandseek.client.map.screen
 
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import studio.sniffa.hideandseek.client.map.MapOverlay
 
 object MapCompass {
 

@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.border
+package studio.sniffa.hideandseek.client.border.mesh
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
@@ -10,6 +10,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
+import studio.sniffa.hideandseek.client.border.BorderZone
 
 class AuroraMesh private constructor(
     val vertices: GpuBuffer,

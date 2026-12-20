@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.map
+package studio.sniffa.hideandseek.client.map.screen
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -7,7 +7,10 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.client.border.BorderZone
-import studio.sniffa.hideandseek.client.map.MapView.Companion.INSET
+import studio.sniffa.hideandseek.client.map.MapOverlay
+import studio.sniffa.hideandseek.client.map.MapState
+import studio.sniffa.hideandseek.client.map.MapTexture
+import studio.sniffa.hideandseek.client.map.screen.MapView.Companion.INSET
 import studio.sniffa.hideandseek.client.ui.title.WinterScene
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import studio.sniffa.hideandseek.net.payload.map.MapTeleportPayload

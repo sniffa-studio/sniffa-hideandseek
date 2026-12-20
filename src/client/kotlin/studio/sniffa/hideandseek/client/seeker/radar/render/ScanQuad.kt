@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.seeker.radar
+package studio.sniffa.hideandseek.client.seeker.radar.render
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer

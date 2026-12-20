@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.net
+package studio.sniffa.hideandseek.client.net.round
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking

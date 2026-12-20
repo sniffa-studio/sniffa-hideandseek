@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.border
+package studio.sniffa.hideandseek.client.border.mesh
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
+import studio.sniffa.hideandseek.client.border.BorderZone
 import studio.sniffa.hideandseek.client.border.seam.SeamArc
 import studio.sniffa.hideandseek.client.border.seam.SeamGeometry
 import studio.sniffa.hideandseek.client.border.seam.SeamGround

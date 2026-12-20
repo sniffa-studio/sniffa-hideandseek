@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
+import studio.sniffa.hideandseek.client.border.mesh.BorderMesh
 import studio.sniffa.hideandseek.client.state.RoundState
 import java.util.UUID
 import kotlin.math.abs

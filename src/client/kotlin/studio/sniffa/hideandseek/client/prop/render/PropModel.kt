@@ -1,10 +1,11 @@
-package studio.sniffa.hideandseek.client.prop
+package studio.sniffa.hideandseek.client.prop.render
 
 import com.geckolib.constant.dataticket.DataTicket
 import com.geckolib.model.GeoModel
 import com.geckolib.renderer.base.GeoRenderState
 import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.prop.Prop
 import studio.sniffa.hideandseek.prop.PropKind
 
 class PropModel : GeoModel<Prop>() {

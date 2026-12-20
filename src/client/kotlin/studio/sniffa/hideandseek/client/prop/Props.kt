@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory
 import org.joml.Vector3f
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.prop.render.PropRenderer
 import studio.sniffa.hideandseek.prop.PropKind
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList

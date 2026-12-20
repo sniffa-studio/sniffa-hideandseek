@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.border
+package studio.sniffa.hideandseek.client.border.mesh
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import kotlin.math.cos
 import kotlin.math.sin
+import studio.sniffa.hideandseek.client.border.BorderZone
 
 class BorderMesh private constructor(
     val vertices: GpuBuffer,
