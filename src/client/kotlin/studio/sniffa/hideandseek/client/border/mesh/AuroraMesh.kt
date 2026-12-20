@@ -77,80 +77,11 @@ class AuroraMesh private constructor(
                 var written = 0
 
                 BANDS.forEachIndexed { index, band ->
-                    val dirX = cos(band.angle)
-                    val dirZ = sin(band.angle)
-                    val normalX = -dirZ
-                    val normalZ = dirX
-                    val centreX = normalX * band.offset * radius
-                    val centreZ = normalZ * band.offset * radius
-                    val length = LENGTH_SHARE * radius
-
-                    fun at(step: Int): DoubleArray {
-                        val s = step.toDouble() / SEGMENTS
-                        val along = (s - 0.5) * length
-                        val sway = sin(s * TAU * 1.3 + index) * SWAY_SHARE * radius +
-                            sin(s * TAU * 3.1 + index * 2.0) * RIPPLE_SHARE * radius
-                        val x = centreX + dirX * along + normalX * sway
-                        val z = centreZ + dirZ * along + normalZ * sway
-                        return doubleArrayOf(x, z, s, along + length / 2.0)
-                    }
-
-                    for (step in 0 until SEGMENTS) {
-                        val from = at(step)
-                        val to = at(step + 1)
-                        val reachFrom = hypot(from[0], from[1])
-                        val reachTo = hypot(to[0], to[1])
-                        if (reachFrom > INSIDE_SHARE * radius || reachTo > INSIDE_SHARE * radius) continue
-
-                        val seed = index * SEED_SPACING
-                        val fadeFrom = edgeFade(reachFrom, radius)
-                        val fadeTo = edgeFade(reachTo, radius)
-                        val topFrom = top(band, reachFrom, radius)
-                        val topTo = top(band, reachTo, radius)
-
-                        val nx = (normalX * 0.5 + 0.5).toFloat()
-                        val nz = (normalZ * 0.5 + 0.5).toFloat()
-
-                        builder.addVertex(from[0].toFloat(), band.bottom.toFloat(), from[1].toFloat())
-                            .setUv((seed + from[3]).toFloat(), 0f).setColor(nx, nz, fadeFrom, from[2].toFloat())
-                        builder.addVertex(to[0].toFloat(), band.bottom.toFloat(), to[1].toFloat())
-                            .setUv((seed + to[3]).toFloat(), 0f).setColor(nx, nz, fadeTo, to[2].toFloat())
-                        builder.addVertex(to[0].toFloat(), topTo.toFloat(), to[1].toFloat())
-                            .setUv((seed + to[3]).toFloat(), 1f).setColor(nx, nz, fadeTo, to[2].toFloat())
-                        builder.addVertex(from[0].toFloat(), topFrom.toFloat(), from[1].toFloat())
-                            .setUv((seed + from[3]).toFloat(), 1f).setColor(nx, nz, fadeFrom, from[2].toFloat())
-                        written++
-                    }
+                    written += addBand(builder, index, band, radius)
                 }
 
                 ARCS.forEachIndexed { index, arc ->
-                    val seed = (BANDS.size + index) * SEED_SPACING
-
-                    fun at(step: Int): DoubleArray {
-                        val s = step.toDouble() / ARC_SEGMENTS
-                        val angle = arc.from + s * arc.span
-                        val reach = arc.reach * radius * (1.0 + sin(s * TAU * 1.7 + index) * ARC_SWAY_SHARE)
-                        return doubleArrayOf(cos(angle) * reach, sin(angle) * reach, s, s * arc.span * arc.reach * radius, angle)
-                    }
-
-                    for (step in 0 until ARC_SEGMENTS) {
-                        val from = at(step)
-                        val to = at(step + 1)
-                        val nx = (cos(from[4]) * 0.5 + 0.5).toFloat()
-                        val nz = (sin(from[4]) * 0.5 + 0.5).toFloat()
-                        val top = (arc.bottom + arc.height).toFloat()
-                        val bottom = arc.bottom.toFloat()
-
-                        builder.addVertex(from[0].toFloat(), bottom, from[1].toFloat())
-                            .setUv((seed + from[3]).toFloat(), 0f).setColor(nx, nz, 1f, from[2].toFloat())
-                        builder.addVertex(to[0].toFloat(), bottom, to[1].toFloat())
-                            .setUv((seed + to[3]).toFloat(), 0f).setColor(nx, nz, 1f, to[2].toFloat())
-                        builder.addVertex(to[0].toFloat(), top, to[1].toFloat())
-                            .setUv((seed + to[3]).toFloat(), 1f).setColor(nx, nz, 1f, to[2].toFloat())
-                        builder.addVertex(from[0].toFloat(), top, from[1].toFloat())
-                            .setUv((seed + from[3]).toFloat(), 1f).setColor(nx, nz, 1f, from[2].toFloat())
-                        written++
-                    }
+                    written += addArc(builder, index, arc, radius)
                 }
 
                 builder.buildOrThrow().use {
@@ -162,6 +93,87 @@ class AuroraMesh private constructor(
                     return AuroraMesh(buffer, written * 6, ring)
                 }
             }
+        }
+
+        private fun addBand(builder: BufferBuilder, index: Int, band: Band, radius: Double): Int {
+            var written = 0
+            val dirX = cos(band.angle)
+            val dirZ = sin(band.angle)
+            val normalX = -dirZ
+            val normalZ = dirX
+            val centreX = normalX * band.offset * radius
+            val centreZ = normalZ * band.offset * radius
+            val length = LENGTH_SHARE * radius
+
+            fun at(step: Int): DoubleArray {
+                val s = step.toDouble() / SEGMENTS
+                val along = (s - 0.5) * length
+                val sway = sin(s * TAU * 1.3 + index) * SWAY_SHARE * radius +
+                    sin(s * TAU * 3.1 + index * 2.0) * RIPPLE_SHARE * radius
+                val x = centreX + dirX * along + normalX * sway
+                val z = centreZ + dirZ * along + normalZ * sway
+                return doubleArrayOf(x, z, s, along + length / 2.0)
+            }
+
+            for (step in 0 until SEGMENTS) {
+                val from = at(step)
+                val to = at(step + 1)
+                val reachFrom = hypot(from[0], from[1])
+                val reachTo = hypot(to[0], to[1])
+                if (reachFrom > INSIDE_SHARE * radius || reachTo > INSIDE_SHARE * radius) continue
+
+                val seed = index * SEED_SPACING
+                val fadeFrom = edgeFade(reachFrom, radius)
+                val fadeTo = edgeFade(reachTo, radius)
+                val topFrom = top(band, reachFrom, radius)
+                val topTo = top(band, reachTo, radius)
+
+                val nx = (normalX * 0.5 + 0.5).toFloat()
+                val nz = (normalZ * 0.5 + 0.5).toFloat()
+
+                builder.addVertex(from[0].toFloat(), band.bottom.toFloat(), from[1].toFloat())
+                    .setUv((seed + from[3]).toFloat(), 0f).setColor(nx, nz, fadeFrom, from[2].toFloat())
+                builder.addVertex(to[0].toFloat(), band.bottom.toFloat(), to[1].toFloat())
+                    .setUv((seed + to[3]).toFloat(), 0f).setColor(nx, nz, fadeTo, to[2].toFloat())
+                builder.addVertex(to[0].toFloat(), topTo.toFloat(), to[1].toFloat())
+                    .setUv((seed + to[3]).toFloat(), 1f).setColor(nx, nz, fadeTo, to[2].toFloat())
+                builder.addVertex(from[0].toFloat(), topFrom.toFloat(), from[1].toFloat())
+                    .setUv((seed + from[3]).toFloat(), 1f).setColor(nx, nz, fadeFrom, from[2].toFloat())
+                written++
+            }
+            return written
+        }
+
+        private fun addArc(builder: BufferBuilder, index: Int, arc: Arc, radius: Double): Int {
+            var written = 0
+            val seed = (BANDS.size + index) * SEED_SPACING
+
+            fun at(step: Int): DoubleArray {
+                val s = step.toDouble() / ARC_SEGMENTS
+                val angle = arc.from + s * arc.span
+                val reach = arc.reach * radius * (1.0 + sin(s * TAU * 1.7 + index) * ARC_SWAY_SHARE)
+                return doubleArrayOf(cos(angle) * reach, sin(angle) * reach, s, s * arc.span * arc.reach * radius, angle)
+            }
+
+            for (step in 0 until ARC_SEGMENTS) {
+                val from = at(step)
+                val to = at(step + 1)
+                val nx = (cos(from[4]) * 0.5 + 0.5).toFloat()
+                val nz = (sin(from[4]) * 0.5 + 0.5).toFloat()
+                val top = (arc.bottom + arc.height).toFloat()
+                val bottom = arc.bottom.toFloat()
+
+                builder.addVertex(from[0].toFloat(), bottom, from[1].toFloat())
+                    .setUv((seed + from[3]).toFloat(), 0f).setColor(nx, nz, 1f, from[2].toFloat())
+                builder.addVertex(to[0].toFloat(), bottom, to[1].toFloat())
+                    .setUv((seed + to[3]).toFloat(), 0f).setColor(nx, nz, 1f, to[2].toFloat())
+                builder.addVertex(to[0].toFloat(), top, to[1].toFloat())
+                    .setUv((seed + to[3]).toFloat(), 1f).setColor(nx, nz, 1f, to[2].toFloat())
+                builder.addVertex(from[0].toFloat(), top, from[1].toFloat())
+                    .setUv((seed + from[3]).toFloat(), 1f).setColor(nx, nz, 1f, from[2].toFloat())
+                written++
+            }
+            return written
         }
 
         private fun edgeFade(reach: Double, radius: Double): Float {
