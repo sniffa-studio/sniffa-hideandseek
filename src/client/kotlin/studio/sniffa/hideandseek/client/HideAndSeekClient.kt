@@ -1,6 +1,7 @@
 package studio.sniffa.hideandseek.client
 
 import net.fabricmc.api.ClientModInitializer
+import studio.sniffa.hideandseek.client.ui.admin.AdminState
 import studio.sniffa.hideandseek.client.border.BorderRenderer
 import studio.sniffa.hideandseek.client.border.zone.ZoneStorm
 import studio.sniffa.hideandseek.client.cinema.Cinema
@@ -118,6 +119,7 @@ object HideAndSeekClient : ClientModInitializer {
 		WinterPost.installGlow()
 		Cinema.install()
 		Tipsy.install()
+		AdminState.install()
 		VideoIntro.install()
 	}
 }
