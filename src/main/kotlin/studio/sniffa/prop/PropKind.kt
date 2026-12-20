@@ -19,7 +19,7 @@ enum class PropKind(
     SNOWMAN_DISGUISE("snowman_disguise", 1.0f, "disguise", "deploy", "retract"),
     ANGEL("angel", 0.55f, "fly", "arrive", "leave", glows = true, trails = true),
     GIFT("gift", 1.0f, "wobble", "drop", "burst", restless = "shake"),
-    TUNG("tung", 0.3f, "walk", "appear", "pop", outline = 0xFFF2C65A.toInt(), hidesWearer = true),
+    TUNG("tung", 0.6f, "walk", "appear", "pop", outline = 0xFFF2C65A.toInt(), hidesWearer = true),
     ;
 
     val asset: String get() = model ?: id
