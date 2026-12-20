@@ -66,5 +66,6 @@ object Handshake {
         }
         LOGGER.info("Announced as version {} (protocol {}).", Hideandseek.version, Protocol.VERSION)
         ShaderGuard.onEventJoined()
+        studio.sniffa.client.setup.PackGuard.onEventJoined()
     }
 }
