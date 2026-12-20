@@ -30,7 +30,7 @@ object SceneScore {
     private val ECHO_VOLUMES = floatArrayOf(0.6f, 0.4f, 0.26f, 0.15f)
     private const val HEART_SLOW_NANOS = 900_000_000.0
     private const val HEART_FAST_NANOS = 330_000_000.0
-    private const val PHONE_VOLUME = 0.6f
+    private const val PHONE_VOLUME = 1.0f
     private val PHONE_SOUND: SoundEvent = SoundEvent.createVariableRangeEvent(HideAndSeek.id("intro.phone"))
     private const val RISER_SILENCE = 0.88
     private const val TAPE_FROM = 0.55
