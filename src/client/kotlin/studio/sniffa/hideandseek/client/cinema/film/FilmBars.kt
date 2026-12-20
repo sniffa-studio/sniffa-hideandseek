@@ -1,6 +1,7 @@
 package studio.sniffa.hideandseek.client.cinema.film
 
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.hideandseek.client.cinema.film.script.RoundFilms
 import studio.sniffa.hideandseek.client.math.Easing.smooth
@@ -46,16 +47,22 @@ object FilmBars {
         graphics.fill(0, 0, width, bar, BLACK)
         graphics.fill(0, height - bottom, width, height, BLACK)
 
-        if (playing.title.isNotEmpty()) {
-            if (playing.title == RoundFilms.ROUND_OPENS) {
-                ShineText.drawCentred(graphics, font, playing.title, width / 2f, (bar - font.lineHeight) / 2f,
-                    ShineText.Style.XMAS, amount, now, stagger = true, bounce = true)
-            } else {
-                graphics.text(font, playing.title, (width - font.width(playing.title)) / 2, (bar - font.lineHeight) / 2,
-                    Vignette.alpha(Palette.GOLD, amount), false)
-            }
-        }
+        drawTitle(graphics, font, playing, width, bar, amount, now)
+        drawCaption(graphics, font, playing, now, amount, height, bottom)
+    }
 
+    private fun drawTitle(graphics: GuiGraphicsExtractor, font: Font, playing: Film, width: Int, bar: Int, amount: Float, now: Long) {
+        if (playing.title.isEmpty()) return
+        if (playing.title == RoundFilms.ROUND_OPENS) {
+            ShineText.drawCentred(graphics, font, playing.title, width / 2f, (bar - font.lineHeight) / 2f,
+                ShineText.Style.XMAS, amount, now, stagger = true, bounce = true)
+        } else {
+            graphics.text(font, playing.title, (width - font.width(playing.title)) / 2, (bar - font.lineHeight) / 2,
+                Vignette.alpha(Palette.GOLD, amount), false)
+        }
+    }
+
+    private fun drawCaption(graphics: GuiGraphicsExtractor, font: Font, playing: Film, now: Long, amount: Float, height: Int, bottom: Int) {
         val caption = playing.captions.lastOrNull { it.at <= now } ?: return
         val shown = ((now - caption.at) / CAPTION_FADE_MILLIS).coerceIn(0f, 1f) * amount
         val scale = if (playing.moves) CAPTION_SCALE else 1f
