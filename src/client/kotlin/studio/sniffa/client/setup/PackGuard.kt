@@ -22,6 +22,15 @@ object PackGuard {
     @Volatile
     private var guarding = false
 
+    @Volatile
+    private var told = false
+
+    private var applied: List<String>? = null
+
+    private var switches = 0
+
+    private const val MOST_SWITCHES = 3
+
     private var ticks = 0
 
     fun install() {
@@ -31,31 +40,51 @@ object PackGuard {
     }
 
     fun onEventJoined() {
+        if (guarding) return
         guarding = true
-        Minecraft.getInstance().execute { switchOff("Eigene Texturenpakete sind während des Events aus. Danach gehen sie wieder an.") }
+        Minecraft.getInstance().execute { switchOff() }
     }
 
     private fun recheck() {
         if (!guarding || ++ticks < CHECK_EVERY_TICKS) return
         ticks = 0
-        switchOff("Eigene Texturenpakete bleiben während des Events aus.")
+        val selected = Minecraft.getInstance().resourcePackRepository.selectedIds.toList()
+        if (selected == applied) return
+        switchOff()
     }
 
-    private fun switchOff(message: String) {
+    private fun switchOff() {
         val client = Minecraft.getInstance()
         val repository = client.resourcePackRepository
         val selected = repository.selectedIds.toList()
         val own = selected.filter { it.startsWith(OWN_PACK) }
-        if (own.isEmpty()) return
+        if (own.isEmpty()) {
+            applied = selected
+            return
+        }
+        if (switches >= MOST_SWITCHES) {
+            applied = selected
+            LOGGER.warn("Resource packs keep coming back; not reloading again this session.")
+            return
+        }
+        switches++
         if (before == null) before = selected
         repository.setSelected(selected - own.toSet())
         client.options.updateResourcePacks(repository)
+        applied = repository.selectedIds.toList()
         LOGGER.info("Turned off {} resource pack(s) for the event.", own.size)
-        client.player?.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.YELLOW))
+        if (!told) {
+            told = true
+            client.player?.sendSystemMessage(Component.literal("Eigene Texturenpakete sind während des Events aus. Danach gehen sie wieder an.")
+                .withStyle(ChatFormatting.YELLOW))
+        }
     }
 
     private fun leave(reload: Boolean) {
         guarding = false
+        told = false
+        applied = null
+        switches = 0
         ticks = 0
         val packs = before ?: return
         before = null
