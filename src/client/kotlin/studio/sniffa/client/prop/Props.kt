@@ -84,7 +84,7 @@ object Props {
             }
         }
 
-        override fun getRenderType(renderState: GeoRenderState.Impl, texture: Identifier): RenderType =
+        override fun getRenderType(renderState: GeoRenderState.Impl, texture: Identifier): RenderType? =
             if (renderState.getOrDefaultGeckolibData(OUTLINE_PASS, false) == true) RenderTypes.outline(texture)
             else super.getRenderType(renderState, texture)
 
