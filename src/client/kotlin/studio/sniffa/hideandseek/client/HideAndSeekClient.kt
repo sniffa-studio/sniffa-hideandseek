@@ -49,10 +49,21 @@ import studio.sniffa.hideandseek.client.winter.weather.SnowSplat
 
 object HideAndSeekClient : ClientModInitializer {
 	override fun onInitializeClient() {
+		installSession()
+		installOverlays()
+		installNetwork()
+		installWorldRendering()
+		installEffects()
+	}
+
+	private fun installSession() {
 		Handshake.install()
 		studio.sniffa.hideandseek.client.cinema.scene.SeekerScene.install()
 		ShaderGuard.install()
 		PackGuard.install()
+	}
+
+	private fun installOverlays() {
 		RoleHud.install()
 		QuestLine.install()
 		ScanPulse.install()
@@ -69,6 +80,9 @@ object HideAndSeekClient : ClientModInitializer {
 		SnowClouds.install()
 		Warp.install()
 		CaughtScreen.install()
+	}
+
+	private fun installNetwork() {
 		Keybindings.install()
 		BorderSync.install()
 		RoundSync.install()
@@ -76,6 +90,9 @@ object HideAndSeekClient : ClientModInitializer {
 		ShopSync.install()
 		WorldSync.install()
 		MapSync.install()
+	}
+
+	private fun installWorldRendering() {
 		IceMirror.install()
 		WinterPost.installFog()
 		BorderRenderer.install()
@@ -86,6 +103,9 @@ object HideAndSeekClient : ClientModInitializer {
 		ShootingStars.install()
 		WinterSky.install()
 		Breath.install()
+	}
+
+	private fun installEffects() {
 		studio.sniffa.hideandseek.client.cinema.scene.phone.HeartBubble.install()
 		studio.sniffa.hideandseek.client.cinema.scene.tears.TearLayer.install()
 		studio.sniffa.hideandseek.client.cinema.CreditsRoll.install()

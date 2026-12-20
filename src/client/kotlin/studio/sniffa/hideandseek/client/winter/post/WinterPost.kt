@@ -1,8 +1,10 @@
 package studio.sniffa.hideandseek.client.winter.post
 
 import com.mojang.blaze3d.GpuFormat
+import com.mojang.blaze3d.systems.CommandEncoder
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.textures.GpuTexture
+import com.mojang.blaze3d.textures.GpuTextureView
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -62,6 +64,27 @@ object WinterPost {
         )
     }
 
+    private class FrameSize(val width: Int, val height: Int) {
+        val halfW = maxOf(1, width / 2)
+        val halfH = maxOf(1, height / 2)
+        val quarterW = maxOf(1, width / 4)
+        val quarterH = maxOf(1, height / 4)
+        val eighthW = maxOf(1, width / 8)
+        val eighthH = maxOf(1, height / 8)
+    }
+
+    private class Views(
+        val size: FrameSize,
+        val scene: GpuTextureView,
+        val bright: GpuTextureView,
+        val nearA: GpuTextureView,
+        val nearB: GpuTextureView,
+        val wideA: GpuTextureView,
+        val wideB: GpuTextureView,
+        val focusA: GpuTextureView,
+        val focusB: GpuTextureView,
+    )
+
     private fun draw(fog: Boolean) {
         if (quality == Quality.OFF) return
         val client = Minecraft.getInstance()
@@ -81,44 +104,56 @@ object WinterPost {
         val night = (stars * 2.2f).coerceIn(0f, 1f)
         val cameraY = client.gameRenderer.mainCamera().position().y.toFloat()
 
-        val usage = GpuTexture.USAGE_RENDER_ATTACHMENT or GpuTexture.USAGE_TEXTURE_BINDING
-        val sceneView = scene.sized(width, height, source.format, GpuTexture.USAGE_COPY_DST or GpuTexture.USAGE_TEXTURE_BINDING)
-        val halfW = maxOf(1, width / 2)
-        val halfH = maxOf(1, height / 2)
-        val quarterW = maxOf(1, width / 4)
-        val quarterH = maxOf(1, height / 4)
-        val eighthW = maxOf(1, width / 8)
-        val eighthH = maxOf(1, height / 8)
-        val brightView = bright.sized(halfW, halfH, GpuFormat.RGBA8_UNORM, usage)
-        val nearAView = nearA.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
-        val nearBView = nearB.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
-        val wideAView = wideA.sized(eighthW, eighthH, GpuFormat.RGBA8_UNORM, usage)
-        val wideBView = wideB.sized(eighthW, eighthH, GpuFormat.RGBA8_UNORM, usage)
-        val focusAView = focusA.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
-        val focusBView = focusB.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
+        val views = size(width, height, source.format)
         val blurred = if (fog) 0f else CinemaFocus.amount()
 
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         encoder.copyTextureToTexture(source, scene.texture!!, 0, 0, 0, 0, 0, width, height)
 
-        if (!fog) {
-            PostPasses.pass(PostPasses.BRIGHT, brightView, mapOf("SourceSampler" to sceneView), Vector4f(1f / width, 1f / height, THRESHOLD, KNEE))
-            PostPasses.pass(PostPasses.BLUR, nearAView, mapOf("SourceSampler" to brightView), Vector4f(1f / halfW, 0f, 0f, 0f))
-            PostPasses.pass(PostPasses.BLUR, nearBView, mapOf("SourceSampler" to nearAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
-            PostPasses.pass(PostPasses.BLUR, wideAView, mapOf("SourceSampler" to nearBView), Vector4f(1f / quarterW, 0f, 0f, 0f))
-            PostPasses.pass(PostPasses.BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 1f / eighthH, 0f, 0f))
-            if (quality == Quality.HIGH) {
-                PostPasses.pass(PostPasses.BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
-                PostPasses.pass(PostPasses.BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
-            }
-            if (blurred > 0f) {
-                PostPasses.pass(PostPasses.BLUR, focusAView, mapOf("SourceSampler" to sceneView), Vector4f(2f / width, 0f, 0f, 0f))
-                PostPasses.pass(PostPasses.BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
-                PostPasses.pass(PostPasses.BLUR, focusAView, mapOf("SourceSampler" to focusBView), Vector4f(1.5f / quarterW, 0f, 0f, 0f))
-                PostPasses.pass(PostPasses.BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1.5f / quarterH, 0f, 0f))
-            }
-        }
+        if (!fog) glow(views, blurred)
+        composite(views, colour, depth, encoder, fog, night, cameraY, blurred)
+    }
 
+    private fun size(width: Int, height: Int, format: GpuFormat): Views {
+        val usage = GpuTexture.USAGE_RENDER_ATTACHMENT or GpuTexture.USAGE_TEXTURE_BINDING
+        val sceneView = scene.sized(width, height, format, GpuTexture.USAGE_COPY_DST or GpuTexture.USAGE_TEXTURE_BINDING)
+        val size = FrameSize(width, height)
+        return Views(
+            size,
+            sceneView,
+            bright.sized(size.halfW, size.halfH, GpuFormat.RGBA8_UNORM, usage),
+            nearA.sized(size.quarterW, size.quarterH, GpuFormat.RGBA8_UNORM, usage),
+            nearB.sized(size.quarterW, size.quarterH, GpuFormat.RGBA8_UNORM, usage),
+            wideA.sized(size.eighthW, size.eighthH, GpuFormat.RGBA8_UNORM, usage),
+            wideB.sized(size.eighthW, size.eighthH, GpuFormat.RGBA8_UNORM, usage),
+            focusA.sized(size.quarterW, size.quarterH, GpuFormat.RGBA8_UNORM, usage),
+            focusB.sized(size.quarterW, size.quarterH, GpuFormat.RGBA8_UNORM, usage),
+        )
+    }
+
+    private fun glow(views: Views, blurred: Float) {
+        val size = views.size
+        PostPasses.pass(PostPasses.BRIGHT, views.bright, mapOf("SourceSampler" to views.scene), Vector4f(1f / size.width, 1f / size.height, THRESHOLD, KNEE))
+        PostPasses.pass(PostPasses.BLUR, views.nearA, mapOf("SourceSampler" to views.bright), Vector4f(1f / size.halfW, 0f, 0f, 0f))
+        PostPasses.pass(PostPasses.BLUR, views.nearB, mapOf("SourceSampler" to views.nearA), Vector4f(0f, 1f / size.quarterH, 0f, 0f))
+        PostPasses.pass(PostPasses.BLUR, views.wideA, mapOf("SourceSampler" to views.nearB), Vector4f(1f / size.quarterW, 0f, 0f, 0f))
+        PostPasses.pass(PostPasses.BLUR, views.wideB, mapOf("SourceSampler" to views.wideA), Vector4f(0f, 1f / size.eighthH, 0f, 0f))
+        if (quality == Quality.HIGH) {
+            PostPasses.pass(PostPasses.BLUR, views.wideA, mapOf("SourceSampler" to views.wideB), Vector4f(2f / size.eighthW, 0f, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, views.wideB, mapOf("SourceSampler" to views.wideA), Vector4f(0f, 2f / size.eighthH, 0f, 0f))
+        }
+        if (blurred > 0f) {
+            PostPasses.pass(PostPasses.BLUR, views.focusA, mapOf("SourceSampler" to views.scene), Vector4f(2f / size.width, 0f, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, views.focusB, mapOf("SourceSampler" to views.focusA), Vector4f(0f, 1f / size.quarterH, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, views.focusA, mapOf("SourceSampler" to views.focusB), Vector4f(1.5f / size.quarterW, 0f, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, views.focusB, mapOf("SourceSampler" to views.focusA), Vector4f(0f, 1.5f / size.quarterH, 0f, 0f))
+        }
+    }
+
+    private fun composite(
+        views: Views, colour: GpuTextureView, depth: GpuTextureView, encoder: CommandEncoder,
+        fog: Boolean, night: Float, cameraY: Float, blurred: Float,
+    ) {
         val fogStrength = if (fog) DAY_FOG + (NIGHT_FOG - DAY_FOG) * night else 0f
         val glowStrength = if (fog) 0f else DAY_GLOW + (NIGHT_GLOW - DAY_GLOW) * night
         val values = Matrix4f().zero()
@@ -137,11 +172,11 @@ object WinterPost {
             6,
             encoder = encoder,
             bind = { pass ->
-                pass.bindTexture("SceneSampler", sceneView, Samplers.nearest)
+                pass.bindTexture("SceneSampler", views.scene, Samplers.nearest)
                 pass.bindTexture("DepthSampler", depth, Samplers.nearest)
-                pass.bindTexture("NearGlowSampler", nearBView, Samplers.linear)
-                pass.bindTexture("WideGlowSampler", wideBView, Samplers.linear)
-                pass.bindTexture("FocusSampler", focusBView, Samplers.linear)
+                pass.bindTexture("NearGlowSampler", views.nearB, Samplers.linear)
+                pass.bindTexture("WideGlowSampler", views.wideB, Samplers.linear)
+                pass.bindTexture("FocusSampler", views.focusB, Samplers.linear)
             },
         )
     }

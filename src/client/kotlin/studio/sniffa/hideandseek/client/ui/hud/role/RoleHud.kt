@@ -87,15 +87,37 @@ object RoleHud {
 
     private fun draw(graphics: GuiGraphicsExtractor, font: Font, look: RoleLook) {
         val now = System.currentTimeMillis()
+        val remaining = RoundState.remainingHiders
+        val points = RoundState.points
+        track(look, now, remaining, points)
+
+        val fade = ease(((now - runningSince) / SLIDE_MILLIS).coerceIn(0f, 1f))
+        val slide = ((1f - fade) * SLIDE_OFFSET).toInt()
+        val centre = graphics.guiWidth() / 2
+        var row = MARGIN - slide
+
+        row = drawClock(graphics, font, centre, row, remaining, now)
+        row = drawHeading(graphics, font, look, centre, row)
+
+        line(graphics, centre - LINE_WIDTH / 2, row, centre + LINE_WIDTH / 2, smoothed(now))
+        row += LINE_HEIGHT
+
+        val quest = QuestLine.draw(graphics, font, centre, row + QUEST_GAP)
+        if (quest > 0) row += QUEST_GAP + quest
+
+        bossBelow = (row + BOSS_GAP).coerceAtLeast(0)
+
+        RoleCorner.draw(graphics, font, look, points, now)
+    }
+
+    private fun track(look: RoleLook, now: Long, remaining: Int, points: Int?) {
         if (runningSince == 0L) runningSince = now
 
-        val remaining = RoundState.remainingHiders
         if (lastRemaining >= 0 && remaining != lastRemaining) {
             remainingChangedAt = now
         }
         lastRemaining = remaining
 
-        val points = RoundState.points
         RoleCorner.trackPoints(points, now)
 
         if (RoundState.clockSeconds != lastSecond) {
@@ -104,12 +126,9 @@ object RoleHud {
         }
 
         RoleCorner.trackReady(look, now)
+    }
 
-        val fade = ease(((now - runningSince) / SLIDE_MILLIS).coerceIn(0f, 1f))
-        val slide = ((1f - fade) * SLIDE_OFFSET).toInt()
-        val centre = graphics.guiWidth() / 2
-        var row = MARGIN - slide
-
+    private fun drawClock(graphics: GuiGraphicsExtractor, font: Font, centre: Int, row: Int, remaining: Int, now: Long): Int {
         val tick = if (finalCountdown()) 1f - ((now - secondChangedAt) / TICK_MILLIS).coerceIn(0f, 1f) else 0f
         val clock = clock(RoundState.clockSeconds)
         val baseWidth = font.width(clock) * CLOCK_SCALE
@@ -125,8 +144,10 @@ object RoleHud {
         val hiders = remaining.toString()
         stat(graphics, font, (centre - baseWidth / 2f).toInt() - SIDE_GAP - statWidth(font, hiders), statRow, GIFT, hiders, now)
         stat(graphics, font, (centre + baseWidth / 2f).toInt() + SIDE_GAP, statRow, HAT, RoundState.seekers.toString(), null)
-        row += CLOCK_HEIGHT + 2
+        return row + CLOCK_HEIGHT + 2
+    }
 
+    private fun drawHeading(graphics: GuiGraphicsExtractor, font: Font, look: RoleLook, centre: Int, row: Int): Int {
         val (phase, phaseColour) = phaseLabel()
         val separator = " · "
         val headWidth = SpacedText.width(font, look.title) + font.width(separator) + SpacedText.width(font, phase)
@@ -135,17 +156,7 @@ object RoleHud {
         graphics.text(font, separator, x, row, Palette.MUTED, true)
         x += font.width(separator)
         SpacedText.draw(graphics, font, phase, x, row, phaseColour)
-        row += font.lineHeight + 2
-
-        line(graphics, centre - LINE_WIDTH / 2, row, centre + LINE_WIDTH / 2, smoothed(now))
-        row += LINE_HEIGHT
-
-        val quest = QuestLine.draw(graphics, font, centre, row + QUEST_GAP)
-        if (quest > 0) row += QUEST_GAP + quest
-
-        bossBelow = (row + BOSS_GAP).coerceAtLeast(0)
-
-        RoleCorner.draw(graphics, font, look, points, now)
+        return row + font.lineHeight + 2
     }
 
     private fun stat(graphics: GuiGraphicsExtractor, font: Font, atX: Int, row: Int, icon: Identifier, count: String, now: Long?): Int {

@@ -56,43 +56,9 @@ object SceneCamera {
         val time = (now - scene.startedAt) / 1.0e9
         val length = scene.clip.length.toDouble()
         val seated = time <= length
-        val wantAngle: Double
-        val wantDistance: Double
-        val wantHeight: Double
-        val wantLook: Double
-        if (seated) {
-            val progress = smooth((time / length).coerceIn(0.0, 1.0))
-            wantAngle = scene.facing + OPEN_SIDE + (CLOSE_SIDE - OPEN_SIDE) * progress
-            wantDistance = OPEN_DISTANCE + (CLOSE_DISTANCE - OPEN_DISTANCE) * progress
-            wantHeight = OPEN_HEIGHT + (CLOSE_HEIGHT - OPEN_HEIGHT) * progress
-            val rise = smooth(((time - scene.clip.phoneGone - STAND_AFTER_PHONE) / 1.4).coerceIn(0.0, 1.0))
-            wantLook = SEATED_LOOK + (STANDING_LOOK - SEATED_LOOK) * rise
-        } else {
-            wantAngle = figure.getPreciseBodyRotation(partial) + 180.0 + FOLLOW_SHOULDER
-            wantDistance = FOLLOW_DISTANCE
-            wantHeight = FOLLOW_HEIGHT
-            wantLook = STANDING_LOOK
-        }
+        val want = wanted(scene, figure, partial, time, length, seated)
         val wantAnchor = if (seated) chair else at
-        if (scene.angle.isNaN()) {
-            scene.angle = wantAngle
-            scene.distance = wantDistance
-            scene.height = wantHeight
-            scene.look = wantLook
-            scene.anchor = wantAnchor
-        } else if (seated) {
-            scene.angle = wantAngle
-            scene.distance = wantDistance
-            scene.height = wantHeight
-            scene.look = wantLook
-            scene.anchor = wantAnchor
-        } else {
-            scene.angle += wrap(wantAngle - scene.angle) * ease(dt, ANGLE_RATE)
-            scene.distance += (wantDistance - scene.distance) * ease(dt, DISTANCE_RATE)
-            scene.height += (wantHeight - scene.height) * ease(dt, HEIGHT_RATE)
-            scene.look += (wantLook - scene.look) * ease(dt, LOOK_RATE)
-            scene.anchor = scene.anchor!!.lerp(wantAnchor, ease(dt, ANCHOR_RATE))
-        }
+        approach(scene, want, wantAnchor, seated, dt)
         val anchor = scene.anchor!!
         val radians = Math.toRadians(scene.angle)
         val orbit = anchor.add(-Math.sin(radians) * scene.distance, scene.height, Math.cos(radians) * scene.distance)
@@ -109,5 +75,42 @@ object SceneCamera {
         val yaw = Math.toDegrees(Math.atan2(-towards.x, towards.z))
         val pitch = -Math.toDegrees(Math.atan2(towards.y, flat))
         return doubleArrayOf(safe.x, safe.y, safe.z, yaw, pitch)
+    }
+
+    private class Framing(val angle: Double, val distance: Double, val height: Double, val look: Double)
+
+    private fun wanted(scene: PlayingScene, figure: LivingEntity, partial: Float, time: Double, length: Double, seated: Boolean): Framing {
+        if (seated) {
+            val progress = smooth((time / length).coerceIn(0.0, 1.0))
+            val rise = smooth(((time - scene.clip.phoneGone - STAND_AFTER_PHONE) / 1.4).coerceIn(0.0, 1.0))
+            return Framing(
+                scene.facing + OPEN_SIDE + (CLOSE_SIDE - OPEN_SIDE) * progress,
+                OPEN_DISTANCE + (CLOSE_DISTANCE - OPEN_DISTANCE) * progress,
+                OPEN_HEIGHT + (CLOSE_HEIGHT - OPEN_HEIGHT) * progress,
+                SEATED_LOOK + (STANDING_LOOK - SEATED_LOOK) * rise,
+            )
+        }
+        return Framing(
+            figure.getPreciseBodyRotation(partial) + 180.0 + FOLLOW_SHOULDER,
+            FOLLOW_DISTANCE,
+            FOLLOW_HEIGHT,
+            STANDING_LOOK,
+        )
+    }
+
+    private fun approach(scene: PlayingScene, want: Framing, wantAnchor: Vec3, seated: Boolean, dt: Double) {
+        if (scene.angle.isNaN() || seated) {
+            scene.angle = want.angle
+            scene.distance = want.distance
+            scene.height = want.height
+            scene.look = want.look
+            scene.anchor = wantAnchor
+            return
+        }
+        scene.angle += wrap(want.angle - scene.angle) * ease(dt, ANGLE_RATE)
+        scene.distance += (want.distance - scene.distance) * ease(dt, DISTANCE_RATE)
+        scene.height += (want.height - scene.height) * ease(dt, HEIGHT_RATE)
+        scene.look += (want.look - scene.look) * ease(dt, LOOK_RATE)
+        scene.anchor = scene.anchor!!.lerp(wantAnchor, ease(dt, ANCHOR_RATE))
     }
 }

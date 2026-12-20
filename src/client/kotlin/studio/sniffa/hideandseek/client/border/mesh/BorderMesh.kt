@@ -71,36 +71,13 @@ class BorderMesh private constructor(
                     val from = segment * step
                     val to = from + step
 
-                    val x0 = (cos(from) * ring.radius).toFloat()
-                    val z0 = (sin(from) * ring.radius).toFloat()
-                    val x1 = (cos(to) * ring.radius).toFloat()
-                    val z1 = (sin(to) * ring.radius).toFloat()
-
                     val u0 = (segment * uPerSegment).toFloat()
                     val u1 = ((segment + 1) * uPerSegment).toFloat()
 
-                    builder.addVertex(x0, bottom, z0).setUv(u0, vBottom)
-                    builder.addVertex(x1, bottom, z1).setUv(u1, vBottom)
-                    builder.addVertex(x1, top, z1).setUv(u1, vTop)
-                    builder.addVertex(x0, top, z0).setUv(u0, vTop)
+                    addWall(builder, ring, from, to, u0, u1, bottom, top, vBottom, vTop)
 
                     if (dome) {
-                        for (band in 0 until DOME_RINGS) {
-                            val low = band * (Math.PI / 2.0) / DOME_RINGS
-                            val high = (band + 1) * (Math.PI / 2.0) / DOME_RINGS
-
-                            val rLow = cos(low) * ring.radius
-                            val rHigh = cos(high) * ring.radius
-                            val yLow = (DOME_BASE + sin(low) * ring.radius).toFloat()
-                            val yHigh = (DOME_BASE + sin(high) * ring.radius).toFloat()
-                            val vLow = vTop + (low * ring.radius / CELL_BLOCKS).toFloat()
-                            val vHigh = vTop + (high * ring.radius / CELL_BLOCKS).toFloat()
-
-                            builder.addVertex((cos(from) * rLow).toFloat(), yLow, (sin(from) * rLow).toFloat()).setUv(u0, vLow)
-                            builder.addVertex((cos(to) * rLow).toFloat(), yLow, (sin(to) * rLow).toFloat()).setUv(u1, vLow)
-                            builder.addVertex((cos(to) * rHigh).toFloat(), yHigh, (sin(to) * rHigh).toFloat()).setUv(u1, vHigh)
-                            builder.addVertex((cos(from) * rHigh).toFloat(), yHigh, (sin(from) * rHigh).toFloat()).setUv(u0, vHigh)
-                        }
+                        addDome(builder, ring, from, to, u0, u1, vTop)
                     }
                 }
 
@@ -113,6 +90,40 @@ class BorderMesh private constructor(
                     )
                     return BorderMesh(buffer, quads * 6, tiles.toInt(), ring, dome)
                 }
+            }
+        }
+
+        private fun addWall(
+            builder: BufferBuilder, ring: BorderZone.Ring, from: Double, to: Double,
+            u0: Float, u1: Float, bottom: Float, top: Float, vBottom: Float, vTop: Float,
+        ) {
+            val x0 = (cos(from) * ring.radius).toFloat()
+            val z0 = (sin(from) * ring.radius).toFloat()
+            val x1 = (cos(to) * ring.radius).toFloat()
+            val z1 = (sin(to) * ring.radius).toFloat()
+
+            builder.addVertex(x0, bottom, z0).setUv(u0, vBottom)
+            builder.addVertex(x1, bottom, z1).setUv(u1, vBottom)
+            builder.addVertex(x1, top, z1).setUv(u1, vTop)
+            builder.addVertex(x0, top, z0).setUv(u0, vTop)
+        }
+
+        private fun addDome(builder: BufferBuilder, ring: BorderZone.Ring, from: Double, to: Double, u0: Float, u1: Float, vTop: Float) {
+            for (band in 0 until DOME_RINGS) {
+                val low = band * (Math.PI / 2.0) / DOME_RINGS
+                val high = (band + 1) * (Math.PI / 2.0) / DOME_RINGS
+
+                val rLow = cos(low) * ring.radius
+                val rHigh = cos(high) * ring.radius
+                val yLow = (DOME_BASE + sin(low) * ring.radius).toFloat()
+                val yHigh = (DOME_BASE + sin(high) * ring.radius).toFloat()
+                val vLow = vTop + (low * ring.radius / CELL_BLOCKS).toFloat()
+                val vHigh = vTop + (high * ring.radius / CELL_BLOCKS).toFloat()
+
+                builder.addVertex((cos(from) * rLow).toFloat(), yLow, (sin(from) * rLow).toFloat()).setUv(u0, vLow)
+                builder.addVertex((cos(to) * rLow).toFloat(), yLow, (sin(to) * rLow).toFloat()).setUv(u1, vLow)
+                builder.addVertex((cos(to) * rHigh).toFloat(), yHigh, (sin(to) * rHigh).toFloat()).setUv(u1, vHigh)
+                builder.addVertex((cos(from) * rHigh).toFloat(), yHigh, (sin(from) * rHigh).toFloat()).setUv(u0, vHigh)
             }
         }
     }

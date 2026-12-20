@@ -1,6 +1,7 @@
 package studio.sniffa.hideandseek.client.seeker.track
 
 import com.mojang.blaze3d.PrimitiveTopology
+import com.mojang.blaze3d.buffers.GpuBufferSlice
 import com.mojang.blaze3d.pipeline.BindGroupLayout
 import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
@@ -93,17 +94,11 @@ object HotCold {
 
         val alive = (1f - (silent - PATIENCE_MILLIS) / FADE_MILLIS).coerceIn(0f, 1f)
         if (alive <= 0f) {
-            lastHeard = 0L
-            startedAt = 0L
-            shown = 0f
+            silence()
             return
         }
 
-        val sinceFrame = if (lastFrame == 0L) 0f else (now - lastFrame) / 1000f
-        lastFrame = now
-        shown += (target - shown) * (EASING * sinceFrame).coerceIn(0f, 1f)
-        pulse = (pulse + sinceFrame * (PULSE_SLOW + (PULSE_FAST - PULSE_SLOW) * shown)) % TAU
-
+        advance(now)
         blip(now)
 
         val client = Minecraft.getInstance()
@@ -114,17 +109,7 @@ object HotCold {
 
         val current = quad ?: ScanQuad.build().also { quad = it }
 
-        val seconds = (now - startedAt) / 1000f
-
-        val parameters = Matrix4f().m00(shown).m01(seconds).m02(pulse)
-
-        val transform = RenderSystem.getDynamicUniforms().writeTransform(
-            Matrix4f(),
-            Vector4f(1f, 1f, 1f, alive),
-            Vector3f(),
-            parameters,
-        )
-
+        val transform = transform(now, alive)
 
         val frost = client.textureManager.getTexture(FROST)
 
@@ -139,6 +124,32 @@ object HotCold {
             bind = { pass ->
                 pass.bindTexture("FrostSampler", frost.textureView, frost.sampler)
             },
+        )
+    }
+
+    private fun silence() {
+        lastHeard = 0L
+        startedAt = 0L
+        shown = 0f
+    }
+
+    private fun advance(now: Long) {
+        val sinceFrame = if (lastFrame == 0L) 0f else (now - lastFrame) / 1000f
+        lastFrame = now
+        shown += (target - shown) * (EASING * sinceFrame).coerceIn(0f, 1f)
+        pulse = (pulse + sinceFrame * (PULSE_SLOW + (PULSE_FAST - PULSE_SLOW) * shown)) % TAU
+    }
+
+    private fun transform(now: Long, alive: Float): GpuBufferSlice {
+        val seconds = (now - startedAt) / 1000f
+
+        val parameters = Matrix4f().m00(shown).m01(seconds).m02(pulse)
+
+        return RenderSystem.getDynamicUniforms().writeTransform(
+            Matrix4f(),
+            Vector4f(1f, 1f, 1f, alive),
+            Vector3f(),
+            parameters,
         )
     }
 

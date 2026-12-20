@@ -51,19 +51,7 @@ object VoucherSparkles {
                     quads++
                 }
                 if (card == VoucherCard.FIFTEEN) {
-                    val cycle = seconds / TWINKLE_EVERY + own
-                    val into = (cycle - kotlin.math.floor(cycle)) * TWINKLE_EVERY
-                    if (into < TWINKLE_FOR) {
-                        val seed = kotlin.math.floor(cycle).toInt() * 7919 + display.id
-                        val spot = ((seed * 0.61803398875) % 1.0) * Math.PI * 2
-                        val life = (into / TWINKLE_FOR).toFloat()
-                        val grow = sin(life * Math.PI).toFloat()
-                        val x = cx + (cos(spot) * 0.22).toFloat()
-                        val y = cy + 0.12f + ((seed % 5) - 2) * 0.03f
-                        val z = cz + (sin(spot) * 0.22).toFloat()
-                        VoucherPasses.quad(builder, x, y, z, TWINKLE_SIZE * grow, 1f, 0.92f, 0.85f, 1.3f * grow)
-                        quads++
-                    }
+                    quads += addTwinkle(builder, display.id, cx, cy, cz, seconds, own)
                 }
             }
             if (quads == 0) return
@@ -73,5 +61,22 @@ object VoucherSparkles {
                 }
             }
         }
+    }
+
+    private fun addTwinkle(builder: BufferBuilder, id: Int, cx: Float, cy: Float, cz: Float, seconds: Double, own: Double): Int {
+        val cycle = seconds / TWINKLE_EVERY + own
+        val into = (cycle - kotlin.math.floor(cycle)) * TWINKLE_EVERY
+        if (into < TWINKLE_FOR) {
+            val seed = kotlin.math.floor(cycle).toInt() * 7919 + id
+            val spot = ((seed * 0.61803398875) % 1.0) * Math.PI * 2
+            val life = (into / TWINKLE_FOR).toFloat()
+            val grow = sin(life * Math.PI).toFloat()
+            val x = cx + (cos(spot) * 0.22).toFloat()
+            val y = cy + 0.12f + ((seed % 5) - 2) * 0.03f
+            val z = cz + (sin(spot) * 0.22).toFloat()
+            VoucherPasses.quad(builder, x, y, z, TWINKLE_SIZE * grow, 1f, 0.92f, 0.85f, 1.3f * grow)
+            return 1
+        }
+        return 0
     }
 }

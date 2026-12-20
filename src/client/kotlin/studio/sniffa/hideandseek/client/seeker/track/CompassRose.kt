@@ -2,6 +2,7 @@ package studio.sniffa.hideandseek.client.seeker.track
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
+import com.mojang.blaze3d.buffers.GpuBufferSlice
 import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.RenderPipeline
@@ -99,15 +100,7 @@ object CompassRose {
         if (lastReadingAt == 0L) return
 
         val now = System.currentTimeMillis()
-        val since = (now - lastReadingAt).toFloat()
-        if (since > PATIENCE_MILLIS + FADE_MILLIS) {
-            forget()
-            return
-        }
-
-        val rising = ((now - startedAt) / RISE_MILLIS).coerceIn(0f, 1f)
-        val falling = ((PATIENCE_MILLIS + FADE_MILLIS - since) / FADE_MILLIS).coerceIn(0f, 1f)
-        val strength = rising * falling
+        val strength = strength(now)
         if (strength <= 0f) return
 
         val client = Minecraft.getInstance()
@@ -130,23 +123,7 @@ object CompassRose {
 
         val current = plate ?: build().also { plate = it }
 
-        val parameters = Matrix4f()
-            .m00((now - startedAt) / 1000f)
-            .m01(needle.toFloat())
-            .m02(lit.toFloat())
-
-        val transform = RenderSystem.getDynamicUniforms().writeTransform(
-            RenderSystem.getModelViewMatrixCopy(),
-            Vector4f(
-                ARGB.red(Palette.BRAND) / 255f,
-                ARGB.green(Palette.BRAND) / 255f,
-                ARGB.blue(Palette.BRAND) / 255f,
-                strength,
-            ),
-            offset,
-            parameters,
-        )
-
+        val transform = transform(now, offset, strength)
 
         QuadPass.draw(
             "sniffa compass",
@@ -156,6 +133,37 @@ object CompassRose {
             transform,
             current.slice(),
             INDEX_COUNT,
+        )
+    }
+
+    private fun strength(now: Long): Float {
+        val since = (now - lastReadingAt).toFloat()
+        if (since > PATIENCE_MILLIS + FADE_MILLIS) {
+            forget()
+            return 0f
+        }
+
+        val rising = ((now - startedAt) / RISE_MILLIS).coerceIn(0f, 1f)
+        val falling = ((PATIENCE_MILLIS + FADE_MILLIS - since) / FADE_MILLIS).coerceIn(0f, 1f)
+        return rising * falling
+    }
+
+    private fun transform(now: Long, offset: Vector3f, strength: Float): GpuBufferSlice {
+        val parameters = Matrix4f()
+            .m00((now - startedAt) / 1000f)
+            .m01(needle.toFloat())
+            .m02(lit.toFloat())
+
+        return RenderSystem.getDynamicUniforms().writeTransform(
+            RenderSystem.getModelViewMatrixCopy(),
+            Vector4f(
+                ARGB.red(Palette.BRAND) / 255f,
+                ARGB.green(Palette.BRAND) / 255f,
+                ARGB.blue(Palette.BRAND) / 255f,
+                strength,
+            ),
+            offset,
+            parameters,
         )
     }
 
