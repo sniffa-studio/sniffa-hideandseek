@@ -28,7 +28,7 @@ object VoucherPop {
     private const val HEADLINE_SCALE = 4f
     private const val DETAIL_SCALE = 2f
 
-    private class Shown(val card: VoucherGlow.Card, val practice: Boolean, val at: Long)
+    private class Shown(val card: VoucherCard, val practice: Boolean, val at: Long)
 
     @Volatile
     private var shown: Shown? = null
@@ -57,7 +57,7 @@ object VoucherPop {
         val font = Minecraft.getInstance().font
         val centreX = graphics.guiWidth() / 2f
         val centreY = graphics.guiHeight() / 2f
-        val style = if (popped.card == VoucherGlow.Card.FIFTEEN) ShineText.Style.RED else ShineText.Style.BLUE
+        val style = if (popped.card == VoucherCard.FIFTEEN) ShineText.Style.RED else ShineText.Style.BLUE
 
         graphics.pose().pushMatrix()
         graphics.pose().translate(centreX, centreY)
@@ -79,7 +79,7 @@ object VoucherPop {
     }
 
     fun show(euros: Int, practice: Boolean = false) {
-        val card = VoucherGlow.Card.entries.firstOrNull { it.code == euros } ?: return
+        val card = VoucherCard.entries.firstOrNull { it.code == euros } ?: return
         val client = Minecraft.getInstance()
         val player = client.player ?: return
         val level = client.level ?: return
