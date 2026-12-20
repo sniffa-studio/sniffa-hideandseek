@@ -29,7 +29,7 @@ object ActionPages {
             Action("Vorschau aus", "Markt wieder wie vorher", "hspreview aus"),
         )))
         child(kit.section("Show", "Zum Testen, nicht während der Runde.", listOf(
-            Action("Intro testen", "für alle", "hsdebug intro", closes = true),
+            Action("Handy-Intro ansehen", "nur für dich", "hsscene preview", closes = true),
             Action("Siegerehrung testen", "mit Testnamen", "hspodium test", closes = true),
             Action("Abspann ansehen", "nur für dich", "hscredits play", closes = true),
             Action("Regie-Glow an", "alle leuchten für die Regie", "hsregie glow on"),
