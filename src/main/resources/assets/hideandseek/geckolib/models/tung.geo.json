@@ -16,7 +16,7 @@
    },
    "bones": [
     {
-     "name": "root",
+     "name": "tungtung",
      "pivot": [
       0,
       0,
@@ -27,10 +27,10 @@
      "name": "tung_head",
      "pivot": [
       0,
-      26.4,
+      0,
       0
      ],
-     "parent": "root",
+     "parent": "tungtung",
      "cubes": [
       {
        "origin": [
@@ -994,7 +994,18 @@
          ]
         }
        }
-      },
+      }
+     ]
+    },
+    {
+     "name": "winter_hat_mid",
+     "pivot": [
+      0,
+      45.6,
+      1.2
+     ],
+     "parent": "winter_hat",
+     "cubes": [
       {
        "origin": [
         -4.2,
@@ -1078,7 +1089,7 @@
       46.8,
       1.2
      ],
-     "parent": "winter_hat",
+     "parent": "winter_hat_mid",
      "cubes": [
       {
        "origin": [
@@ -1153,7 +1164,18 @@
          ]
         }
        }
-      },
+      }
+     ]
+    },
+    {
+     "name": "winter_hat_pompom",
+     "pivot": [
+      -7.9,
+      43.9,
+      1.2
+     ],
+     "parent": "winter_hat_tip",
+     "cubes": [
       {
        "origin": [
         -9.97,
@@ -1237,7 +1259,7 @@
       26.4,
       0
      ],
-     "parent": "root",
+     "parent": "tungtung",
      "cubes": [
       {
        "origin": [
@@ -1327,12 +1349,12 @@
       {
        "origin": [
         -4.44,
-        15,
+        18.528,
         -2.64
        ],
        "size": [
         8.88,
-        11.76,
+        8.232,
         7.68
        ],
        "uv": {
@@ -1343,7 +1365,7 @@
          ],
          "uv_size": [
           7,
-          10
+          7
          ]
         },
         "east": {
@@ -1353,7 +1375,7 @@
          ],
          "uv_size": [
           6,
-          10
+          7
          ]
         },
         "south": {
@@ -1363,7 +1385,7 @@
          ],
          "uv_size": [
           7,
-          10
+          7
          ]
         },
         "west": {
@@ -1373,7 +1395,7 @@
          ],
          "uv_size": [
           6,
-          10
+          7
          ]
         }
        }
@@ -1519,13 +1541,78 @@
      ]
     },
     {
+     "name": "winter_coat_hem",
+     "pivot": [
+      0,
+      18.528,
+      1.2
+     ],
+     "parent": "winter_coat",
+     "cubes": [
+      {
+       "origin": [
+        -4.44,
+        15,
+        -2.64
+       ],
+       "size": [
+        8.88,
+        3.528,
+        7.68
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          52,
+          7
+         ],
+         "uv_size": [
+          7,
+          3
+         ]
+        },
+        "east": {
+         "uv": [
+          0,
+          19
+         ],
+         "uv_size": [
+          6,
+          3
+         ]
+        },
+        "south": {
+         "uv": [
+          52,
+          17
+         ],
+         "uv_size": [
+          7,
+          3
+         ]
+        },
+        "west": {
+         "uv": [
+          6,
+          19
+         ],
+         "uv_size": [
+          6,
+          3
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
      "name": "tung_right_arm",
      "pivot": [
       3.9,
       26.4,
       1.2
      ],
-     "parent": "root",
+     "parent": "tungtung",
      "cubes": [
       {
        "origin": [
@@ -1845,7 +1932,7 @@
       26.4,
       1.2
      ],
-     "parent": "root",
+     "parent": "tungtung",
      "cubes": [
       {
        "origin": [
@@ -2470,7 +2557,7 @@
       12.525,
       0.9
      ],
-     "parent": "root",
+     "parent": "tungtung",
      "cubes": [
       {
        "origin": [
@@ -2916,7 +3003,7 @@
       12.525,
       0.9
      ],
-     "parent": "root",
+     "parent": "tungtung",
      "cubes": [
       {
        "origin": [
