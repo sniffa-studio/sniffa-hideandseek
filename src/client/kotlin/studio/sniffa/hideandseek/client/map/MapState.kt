@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory
 import studio.sniffa.hideandseek.client.map.screen.MapScreen
 import studio.sniffa.hideandseek.net.payload.map.MapMetaPayload
 import studio.sniffa.hideandseek.net.payload.map.MapNeedPayload
+import studio.sniffa.hideandseek.net.payload.map.view.MapViewPayload
 import java.util.zip.Inflater
 
 object MapState {
@@ -26,6 +27,14 @@ object MapState {
 
     @Volatile
     var pickedAt = 0L
+
+    @Volatile
+    private var viewing = false
+
+    fun requestView() {
+        viewing = true
+        ClientPlayNetworking.send(MapViewPayload)
+    }
 
     fun armZone(radius: Int) {
         armedZoneRadius = if (radius > 0) radius else null
@@ -95,6 +104,7 @@ object MapState {
 
     fun forget() {
         armedZoneRadius = null
+        viewing = false
         pickedAt = 0L
         synchronized(lock) {
             assembling = null
@@ -106,11 +116,13 @@ object MapState {
     private fun open(ready: ReadyMap) {
         val zoneRadius = armedZoneRadius
         armedZoneRadius = null
+        val readOnly = viewing && zoneRadius == null
+        viewing = false
 
         val minecraft = Minecraft.getInstance()
         minecraft.execute {
             if (minecraft.level != null) {
-                minecraft.gui.setScreen(MapScreen(ready, zoneRadius))
+                minecraft.gui.setScreen(MapScreen(ready, zoneRadius, readOnly))
             }
         }
     }

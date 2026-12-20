@@ -60,7 +60,7 @@ object WinterPost {
         if (!FrameRateWatch.tooSlow(quality)) return
         quality = if (quality == Quality.HIGH) Quality.LOW else Quality.OFF
         Minecraft.getInstance().player?.sendOverlayMessage(
-            Component.literal("Wenig FPS: Nebel und Leuchten jetzt " + quality.label + " (Taste M)"),
+            Component.literal("Wenig FPS: Nebel und Leuchten jetzt " + quality.label + " (" + studio.sniffa.hideandseek.client.setup.Keybindings.winterKey().string + ")"),
         )
     }
 

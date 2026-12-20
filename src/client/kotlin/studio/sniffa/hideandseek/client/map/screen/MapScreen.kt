@@ -21,6 +21,7 @@ import kotlin.math.hypot
 class MapScreen(
     private val map: MapState.ReadyMap,
     private val zoneRadius: Int? = null,
+    private val readOnly: Boolean = false,
 ) : Screen(Component.literal("Karte")) {
 
     private val view = MapView(map, { width }, { height })
@@ -132,7 +133,9 @@ class MapScreen(
         val worldX = floor(view.toWorldX(mouseX.toDouble())).toInt()
         val worldZ = floor(view.toWorldZ(mouseY.toDouble())).toInt()
 
-        val line = if (armed) {
+        val line = if (readOnly) {
+            "$worldX, $worldZ  ·  Ziehen verschiebt  ·  Rad zoomt  ·  Esc schließt"
+        } else if (armed) {
             if (zoneRadius != null) {
                 "$worldX, $worldZ  ·  Klicken lässt den Schneesturm los  ·  Esc bricht ab"
             } else {
@@ -170,6 +173,9 @@ class MapScreen(
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        if (event.button() == 0 && readOnly) {
+            return true
+        }
         if (event.button() == 0 && !armed) {
             return true
         }
