@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.util.LightCoordsUtil
@@ -110,7 +111,15 @@ object Props {
         val camera = view.position()
         val partialTick = client.deltaTracker.getGameTimeDeltaPartialTick(false)
 
-        val dressed = worn.mapNotNull { (key, prop) ->
+        val dressed = dressed(level, view, partialTick)
+
+        for (prop in standing + dressed) {
+            render(matrices, context, level, camera, prop)
+        }
+    }
+
+    private fun dressed(level: Level, view: Camera, partialTick: Float): List<Prop> =
+        worn.mapNotNull { (key, prop) ->
             val wearer = level.getEntity(key.first) ?: return@mapNotNull null
             if (wearer.isRemoved) return@mapNotNull null
             if (prop.kind.trails) {
@@ -123,43 +132,42 @@ object Props {
             prop
         }
 
-        for (prop in standing + dressed) {
-            matrices.pushPose()
+    private fun render(matrices: PoseStack, context: LevelRenderContext, level: Level, camera: Vec3, prop: Prop) {
+        matrices.pushPose()
 
-            matrices.translate(prop.x - camera.x, prop.y - camera.y, prop.z - camera.z)
+        matrices.translate(prop.x - camera.x, prop.y - camera.y, prop.z - camera.z)
 
-            matrices.mulPose(Axis.YP.rotationDegrees(-prop.yaw))
-            matrices.scale(prop.kind.scale, prop.kind.scale, prop.kind.scale)
+        matrices.mulPose(Axis.YP.rotationDegrees(-prop.yaw))
+        matrices.scale(prop.kind.scale, prop.kind.scale, prop.kind.scale)
 
-            val light = if (prop.kind.outline != 0) LightCoordsUtil.FULL_BRIGHT else lightAt(level, prop)
-            renderer.performRenderPass(
-                prop,
-                prop,
-                matrices,
-                context.submitNodeCollector(),
-                context.levelState().cameraRenderState,
-                light,
-                0f,
-            )
-            if (prop.kind.outline != 0) {
-                prop.outlinePass = true
-                try {
-                    renderer.performRenderPass(
-                        prop,
-                        prop,
-                        matrices,
-                        context.submitNodeCollector(),
-                        context.levelState().cameraRenderState,
-                        light,
-                        0f,
-                    )
-                } finally {
-                    prop.outlinePass = false
-                }
+        val light = if (prop.kind.outline != 0) LightCoordsUtil.FULL_BRIGHT else lightAt(level, prop)
+        renderer.performRenderPass(
+            prop,
+            prop,
+            matrices,
+            context.submitNodeCollector(),
+            context.levelState().cameraRenderState,
+            light,
+            0f,
+        )
+        if (prop.kind.outline != 0) {
+            prop.outlinePass = true
+            try {
+                renderer.performRenderPass(
+                    prop,
+                    prop,
+                    matrices,
+                    context.submitNodeCollector(),
+                    context.levelState().cameraRenderState,
+                    light,
+                    0f,
+                )
+            } finally {
+                prop.outlinePass = false
             }
-
-            matrices.popPose()
         }
+
+        matrices.popPose()
     }
 
     private fun lightAt(level: Level, prop: Prop): Int {
