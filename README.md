@@ -1,63 +1,36 @@
 # Sniffa Hide & Seek
 
-Die Event-Mod für **Marguhls Hide & Seek**, gemacht von **jakubxyz** für [Sniffa Studio](https://sniffa.studio).
+Die Mod für **Marguhls Hide & Seek** auf dem Event-Server von [Sniffa Studio](https://sniffa.studio).
+Ohne sie kommst du nicht auf den Server.
 
-Ohne diese Mod kommst du nicht auf den Event-Server. Sie zeigt dir alles, was du im Event brauchst: das
-Fähigkeiten-Rad, Radar und Karte, die Border, deine Rolle und den Stand der Runde.
-
-Minecraft Java 1.21.11 mit Fabric.
+Minecraft 26.2, Fabric.
 
 ## Installieren
 
-**Am einfachsten:** Lade dir das Modpack auf [sniffa.studio/hs](https://sniffa.studio/hs) herunter, für den
-NoRiskClient oder die Modrinth App. Da ist alles drin: die Mod, Simple Voice Chat und ein paar Mods für mehr FPS.
+Am einfachsten über [Modrinth](https://modrinth.com) oder das Modpack auf [sniffa.studio/hs](https://sniffa.studio/hs).
 
-**Von Hand:**
+Von Hand: [Fabric Loader](https://fabricmc.net/use/installer/) installieren und die Jar zusammen mit Fabric API,
+Fabric Language Kotlin, owo-lib und GeckoLib in den `mods`-Ordner legen.
 
-1. Installiere den [Fabric Loader](https://fabricmc.net/use/installer/) für Minecraft 1.21.11.
-2. Lade `marguhl-hideandseek-<version>.jar` unter [Releases](https://github.com/sniffa-studio/sniffa-hideandseek/releases)
-   herunter und leg die Datei in deinen `mods`-Ordner. Mehr brauchst du nicht.
-3. Starte Minecraft und tritt dem Event über den Titelbildschirm bei.
+## Was die Mod macht
 
-Solange die Mod installiert ist, zeigt der Titelbildschirm das Event. Nach dem Event kannst du sie einfach wieder
-löschen.
+- Sie zeigt an, was der Event-Server schickt: Fähigkeiten-Rad, Radar, Karte, Border, Intro und Siegerehrung.
+- Beim Betreten sagt sie dem Server ihre Version und die Namen deiner Mods, damit Freecam und Cheat-Clients
+  draußen bleiben.
+- Das Intro-Video lädt sie von der Adresse, die der Server schickt, und prüft es mit SHA-256.
+- Auf dem Event-Server schaltet sie Iris-Shader und eigene Ressourcenpakete aus und danach wieder an.
+- Sie speichert ihre Einstellungen in `config/hideandseek.properties`.
 
-## Ist die Mod sicher?
+Auf anderen Servern macht sie nichts.
 
-Ja. Der komplette Quellcode liegt hier offen, jeder kann nachlesen, was die Mod macht.
+## Selbst bauen
 
-**Was die Mod macht**
+```
+./gradlew build
+```
 
-- Sie zeigt an, was der Event-Server ihr schickt.
-- Beim Betreten des Event-Servers sagt sie dem Server ihre Version und welche Mods du installiert hast (nur die
-  Namen). So kann der Server Mods wie Freecam oder Cheat-Clients abweisen.
-- Auf dem Titelbildschirm schaut sie nach, ob das Event offen ist. Das ist dieselbe Abfrage, die Minecraft für jeden
-  Server in deiner Serverliste macht.
-- Der Discord-Knopf öffnet `discord.sniffa.studio` im Browser, erst nachdem du es bestätigt hast.
-- Hast du Iris, schaltet sie die Shader auf dem Event-Server aus und danach wieder an.
-- Sie speichert genau eine Datei: `config/hideandseek.properties`.
-
-**Was die Mod nicht macht**
-
-- Sie lädt nichts aus dem Internet nach und startet keine Programme.
-- Sie liest keine anderen Dateien, keine Passwörter, keine Accounts.
-- Sie schickt nur dem Event-Server etwas, über deine normale Minecraft-Verbindung. Auf anderen Servern schickt sie
-  nichts.
-
-**Selbst nachprüfen**
-
-- In jedem Release stehen die SHA-256-Prüfsummen. Vergleich sie mit deiner Datei, unter Windows mit
-  `certutil -hashfile marguhl-hideandseek-<version>.jar SHA256`.
-- Version 1.0.6 bei VirusTotal: [0 von 58 Virenscannern schlagen an](https://www.virustotal.com/gui/file/16cd36f361498668251b0230107516573f2a1a6326e80cad415e54ed84bcbb44).
-- Manche Virenscanner schlagen bei `.jar`-Dateien grundlos an. Wenn du unsicher bist, lad die Datei selbst bei
-  [VirusTotal](https://www.virustotal.com) hoch.
-- Du kannst die Mod auch selbst aus diesem Code bauen: `./gradlew build` (Java 21).
-
-## Fragen
-
-Auf [discord.sniffa.studio](https://discord.sniffa.studio) hilft dir das Team weiter.
+Braucht Java 25.
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE). Das Icon und die Logos von Sniffa und Marguhl sind ausgenommen und dürfen nicht ohne
-Erlaubnis verwendet werden.
+MIT, siehe [LICENSE](LICENSE). Das Icon und die Logos von Sniffa und Marguhl sind ausgenommen.

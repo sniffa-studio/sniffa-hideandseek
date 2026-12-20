@@ -28,3 +28,4 @@ replay_*.log
 *.jfr
 tools/
 libs/
+__pycache__/
