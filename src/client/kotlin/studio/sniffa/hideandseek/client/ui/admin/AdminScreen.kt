@@ -35,6 +35,7 @@ import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HEIGHT
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HOVER
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_PITCH
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TITLE
+import studio.sniffa.hideandseek.client.ui.admin.border.BorderPanel
 import studio.sniffa.hideandseek.client.ui.admin.widget.ActionGrid
 import studio.sniffa.hideandseek.client.ui.admin.widget.AdminScroll
 import studio.sniffa.hideandseek.client.ui.admin.widget.HitAreas
@@ -50,6 +51,7 @@ class AdminScreen : Screen(Component.literal("Admin")) {
     private val scroll = AdminScroll()
     private val grid = ActionGrid(hits, scroll, ::act)
     private val players = PlayerList(hits, scroll, ::run)
+    private val border = BorderPanel(hits, ::run)
     private var flash: String? = null
     private var flashAt = 0L
 
@@ -82,7 +84,9 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         val contentLeft = left + SIDEBAR_WIDTH + PAD
         val contentRight = left + panelWidth - PAD
         val tab = AdminActions.TABS[selected]
-        if (tab == AdminActions.PLAYERS_TAB) {
+        if (tab == AdminActions.BORDER_TAB) {
+            border.draw(graphics, font, contentLeft, bodyTop + PAD, contentRight, bodyBottom - PAD / 2, mouseX, mouseY, appear)
+        } else if (tab == AdminActions.PLAYERS_TAB) {
             players.draw(graphics, font, contentLeft, bodyTop + PAD, contentRight, bodyBottom - PAD / 2, mouseX, mouseY, appear)
         } else {
             grid.draw(graphics, font, AdminActions.SECTIONS.first { it.tab == tab }, contentLeft, bodyTop + PAD, contentRight, bodyBottom,
