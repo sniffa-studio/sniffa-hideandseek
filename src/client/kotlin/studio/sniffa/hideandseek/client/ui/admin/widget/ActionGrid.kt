@@ -1,7 +1,8 @@
-package studio.sniffa.hideandseek.client.ui.admin
+package studio.sniffa.hideandseek.client.ui.admin.widget
 
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import studio.sniffa.hideandseek.client.ui.admin.AdminActions
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PAD
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.THREE_COLUMNS_FROM
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TILE

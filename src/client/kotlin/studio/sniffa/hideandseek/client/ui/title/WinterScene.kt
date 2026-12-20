@@ -9,14 +9,14 @@ import net.minecraft.util.Util
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.title.winter.GiftButtons
 import studio.sniffa.hideandseek.client.ui.title.winter.TitleGarland
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleGround
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleGround
 import studio.sniffa.hideandseek.client.ui.title.winter.TitlePaint.argb
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleSky
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleSky.NIGHT
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleSnow
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleSnow.FAR
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleSnow.MID
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleSnow.NEAR
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSky
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSky.NIGHT
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSnow
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSnow.FAR
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSnow.MID
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSnow.NEAR
 
 object WinterScene {
 

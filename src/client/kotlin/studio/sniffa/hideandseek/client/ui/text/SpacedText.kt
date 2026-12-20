@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.hud.role
+package studio.sniffa.hideandseek.client.ui.text
 
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor

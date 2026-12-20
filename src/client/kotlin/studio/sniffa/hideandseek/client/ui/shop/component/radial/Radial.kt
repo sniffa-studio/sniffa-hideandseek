@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.shop.component
+package studio.sniffa.hideandseek.client.ui.shop.component.radial
 
 import io.wispforest.owo.ui.core.Color
 import kotlin.math.acos

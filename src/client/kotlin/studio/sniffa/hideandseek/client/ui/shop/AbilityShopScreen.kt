@@ -24,7 +24,7 @@ import studio.sniffa.hideandseek.client.ui.theme.UiSound
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.client.ui.theme.Spacing
 import studio.sniffa.hideandseek.client.ui.theme.Textures
-import studio.sniffa.hideandseek.client.ui.theme.WheelMetrics
+import studio.sniffa.hideandseek.client.ui.shop.component.WheelMetrics
 
 class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
 

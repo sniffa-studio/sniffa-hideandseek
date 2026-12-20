@@ -6,9 +6,11 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.ability.Ability
 import studio.sniffa.hideandseek.client.state.ShopSession
+import studio.sniffa.hideandseek.client.ui.shop.component.radial.Radial
+import studio.sniffa.hideandseek.client.ui.shop.component.radial.WedgeMesh
+import studio.sniffa.hideandseek.client.ui.shop.component.radial.WedgeMeshes
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.client.ui.theme.Textures
-import studio.sniffa.hideandseek.client.ui.theme.WheelMetrics
 import kotlin.math.roundToInt
 
 class WheelCentre(private val metrics: WheelMetrics) {

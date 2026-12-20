@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.theme
+package studio.sniffa.hideandseek.client.ui.shop.component
 
 import kotlin.math.roundToInt
 

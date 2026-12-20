@@ -36,11 +36,11 @@ import studio.sniffa.hideandseek.client.seeker.track.HotCold
 import studio.sniffa.hideandseek.client.seeker.radar.ScanPulse
 import studio.sniffa.hideandseek.client.ui.hud.CaughtScreen
 import studio.sniffa.hideandseek.client.ui.hud.QuestLine
-import studio.sniffa.hideandseek.client.ui.hud.RoleHud
-import studio.sniffa.hideandseek.client.ui.hud.ScanReadout
-import studio.sniffa.hideandseek.client.ui.hud.SpottedWarning
+import studio.sniffa.hideandseek.client.ui.hud.role.RoleHud
+import studio.sniffa.hideandseek.client.ui.hud.notice.ScanReadout
+import studio.sniffa.hideandseek.client.ui.hud.notice.SpottedWarning
 import studio.sniffa.hideandseek.client.ui.hud.Warp
-import studio.sniffa.hideandseek.client.ui.hud.ZoneWarning
+import studio.sniffa.hideandseek.client.ui.hud.notice.ZoneWarning
 import studio.sniffa.hideandseek.client.border.zone.ZoneStorm
 import studio.sniffa.hideandseek.client.winter.weather.SnowClouds
 import studio.sniffa.hideandseek.client.winter.weather.SnowSplat

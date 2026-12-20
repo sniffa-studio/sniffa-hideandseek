@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.hud
+package studio.sniffa.hideandseek.client.ui.hud.role
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft
@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.state.RoundState
-import studio.sniffa.hideandseek.client.ui.hud.role.RoleCorner
+import studio.sniffa.hideandseek.client.ui.hud.QuestLine
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ICON
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ICON_GAP
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.MARGIN
@@ -17,8 +17,7 @@ import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.POP_SCALE
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.TITLE
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.blend
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ease
-import studio.sniffa.hideandseek.client.ui.hud.role.RoleLook
-import studio.sniffa.hideandseek.client.ui.hud.role.SpacedText
+import studio.sniffa.hideandseek.client.ui.text.SpacedText
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 
 object RoleHud {

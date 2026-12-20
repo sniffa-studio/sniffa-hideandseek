@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.hud
+package studio.sniffa.hideandseek.client.ui.hud.notice
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft

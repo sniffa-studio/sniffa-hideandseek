@@ -34,6 +34,10 @@ import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HEIGHT
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HOVER
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_PITCH
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TITLE
+import studio.sniffa.hideandseek.client.ui.admin.widget.ActionGrid
+import studio.sniffa.hideandseek.client.ui.admin.widget.AdminScroll
+import studio.sniffa.hideandseek.client.ui.admin.widget.HitAreas
+import studio.sniffa.hideandseek.client.ui.admin.widget.PlayerList
 import studio.sniffa.hideandseek.client.ui.hud.Vignette
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 import kotlin.math.min

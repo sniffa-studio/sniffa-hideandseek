@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.shop.component
+package studio.sniffa.hideandseek.client.ui.shop.component.radial
 
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.VertexConsumer

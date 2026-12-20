@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.title.winter
+package studio.sniffa.hideandseek.client.ui.title.winter.backdrop
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines

@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import studio.sniffa.hideandseek.client.ui.hud.RoleHud;
+import studio.sniffa.hideandseek.client.ui.hud.role.RoleHud;
 
 @Mixin(Hud.class)
 public abstract class BossBelowHudMixin {

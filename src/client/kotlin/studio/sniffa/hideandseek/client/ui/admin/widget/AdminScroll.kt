@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.admin
+package studio.sniffa.hideandseek.client.ui.admin.widget
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.hideandseek.client.ui.hud.Vignette

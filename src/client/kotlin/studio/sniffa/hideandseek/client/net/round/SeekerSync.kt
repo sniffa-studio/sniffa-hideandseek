@@ -9,8 +9,8 @@ import studio.sniffa.hideandseek.client.seeker.track.CompassRose
 import studio.sniffa.hideandseek.client.seeker.track.Footprints
 import studio.sniffa.hideandseek.client.seeker.track.HeatMap
 import studio.sniffa.hideandseek.client.seeker.track.HotCold
-import studio.sniffa.hideandseek.client.ui.hud.ScanReadout
-import studio.sniffa.hideandseek.client.ui.hud.SpottedWarning
+import studio.sniffa.hideandseek.client.ui.hud.notice.ScanReadout
+import studio.sniffa.hideandseek.client.ui.hud.notice.SpottedWarning
 import studio.sniffa.hideandseek.net.payload.seeker.track.BearingPayload
 import studio.sniffa.hideandseek.net.payload.seeker.radar.GlowPayload
 import studio.sniffa.hideandseek.net.payload.seeker.track.HeatPayload

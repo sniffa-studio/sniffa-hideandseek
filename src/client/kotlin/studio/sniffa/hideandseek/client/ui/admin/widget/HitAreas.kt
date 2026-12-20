@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.ui.admin
+package studio.sniffa.hideandseek.client.ui.admin.widget
 
 class HitAreas {
 
