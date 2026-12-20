@@ -5,13 +5,13 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
+import org.joml.Vector3f
+import org.joml.Vector4f
 import studio.sniffa.hideandseek.client.prop.Prop
 import studio.sniffa.hideandseek.client.prop.Props
 import studio.sniffa.hideandseek.client.render.CameraSpace
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
-import org.joml.Vector3f
-import org.joml.Vector4f
 import studio.sniffa.hideandseek.client.seeker.radar.render.ScanPipeline
 import studio.sniffa.hideandseek.client.seeker.radar.render.ScanQuad
 

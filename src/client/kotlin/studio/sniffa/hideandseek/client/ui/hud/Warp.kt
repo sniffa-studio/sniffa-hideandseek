@@ -2,11 +2,11 @@ package studio.sniffa.hideandseek.client.ui.hud
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-import studio.sniffa.hideandseek.HideAndSeek
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.phys.Vec3
+import studio.sniffa.hideandseek.HideAndSeek
 import kotlin.math.pow
 
 object Warp {

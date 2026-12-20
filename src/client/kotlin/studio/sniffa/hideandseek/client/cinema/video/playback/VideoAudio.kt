@@ -8,8 +8,8 @@ import net.minecraft.client.sounds.JOrbisAudioStream
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundSource
 import studio.sniffa.hideandseek.HideAndSeek
-import java.io.ByteArrayInputStream
 import studio.sniffa.hideandseek.client.cinema.video.VideoClip
+import java.io.ByteArrayInputStream
 
 object VideoAudio {
 

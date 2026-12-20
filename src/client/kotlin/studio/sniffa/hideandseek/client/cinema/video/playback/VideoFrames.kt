@@ -7,12 +7,12 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.cinema.video.VideoClip
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.imageio.ImageIO
 import kotlin.math.min
-import studio.sniffa.hideandseek.client.cinema.video.VideoClip
 
 object VideoFrames {
 

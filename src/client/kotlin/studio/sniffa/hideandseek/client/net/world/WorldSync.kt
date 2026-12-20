@@ -9,13 +9,13 @@ import studio.sniffa.hideandseek.client.voucher.VoucherGlow
 import studio.sniffa.hideandseek.client.voucher.VoucherPop
 import studio.sniffa.hideandseek.client.winter.weather.SnowClouds
 import studio.sniffa.hideandseek.client.winter.weather.SnowSplat
-import studio.sniffa.hideandseek.net.payload.world.light.BeamPayload
 import studio.sniffa.hideandseek.net.payload.world.CloudPayload
-import studio.sniffa.hideandseek.net.payload.world.prop.DisguisePayload
-import studio.sniffa.hideandseek.net.payload.world.light.LanternPayload
-import studio.sniffa.hideandseek.net.payload.world.prop.PropPayload
 import studio.sniffa.hideandseek.net.payload.world.SplatPayload
 import studio.sniffa.hideandseek.net.payload.world.VoucherPayload
+import studio.sniffa.hideandseek.net.payload.world.light.BeamPayload
+import studio.sniffa.hideandseek.net.payload.world.light.LanternPayload
+import studio.sniffa.hideandseek.net.payload.world.prop.DisguisePayload
+import studio.sniffa.hideandseek.net.payload.world.prop.PropPayload
 
 object WorldSync {
 
