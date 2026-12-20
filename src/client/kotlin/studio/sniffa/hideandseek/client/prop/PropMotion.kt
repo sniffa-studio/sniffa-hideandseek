@@ -23,6 +23,8 @@ object PropMotion {
     private const val TRAIL_CATCH_UP = 5.0
     private const val SPARKLE_NANOS = 70_000_000L
     private const val SPARKLE_SPREAD = 0.18
+    private const val HEAD_TURN = 70f
+    private const val HEAD_TILT = 45f
 
     fun follow(prop: Prop, wearer: Entity, partialTick: Float) {
         if (prop.kind.hidesWearer) {
@@ -99,6 +101,17 @@ object PropMotion {
             val heading = Math.toDegrees(kotlin.math.atan2(-stepX, stepZ)).toFloat() + 180f
             prop.yaw = lerpDegrees(prop.yaw, heading, (1.0 - exp(-dt * TURN_RATE)).toFloat())
         }
+        if (wearer is LivingEntity) turnHead(prop, wearer, partialTick)
+    }
+
+    private fun turnHead(prop: Prop, wearer: LivingEntity, partialTick: Float) {
+        val look = lerpDegrees(wearer.yHeadRotO, wearer.yHeadRot, partialTick)
+        val turn = lerpDegrees(0f, look - (prop.yaw - 180f), 1f)
+        if (abs(turn) > HEAD_TURN) {
+            prop.yaw += turn - HEAD_TURN * kotlin.math.sign(turn)
+        }
+        prop.headYaw = turn.coerceIn(-HEAD_TURN, HEAD_TURN)
+        prop.headPitch = wearer.getXRot(partialTick).coerceIn(-HEAD_TILT, HEAD_TILT)
     }
 
     private fun hop(wearer: Entity, partialTick: Float): Double {

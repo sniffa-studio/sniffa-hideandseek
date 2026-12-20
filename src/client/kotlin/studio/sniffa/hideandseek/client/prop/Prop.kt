@@ -40,6 +40,10 @@ class Prop(
 
     var lastSparkleNanos = 0L
 
+    var headYaw = 0f
+
+    var headPitch = 0f
+
     private val placedAt = System.currentTimeMillis()
 
     private val cache: AnimatableInstanceCache = GeckoLibUtil.createInstanceCache(this)
