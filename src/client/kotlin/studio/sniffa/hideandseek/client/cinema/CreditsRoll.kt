@@ -71,7 +71,14 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     private fun seconds(): Float = (System.currentTimeMillis() - openedAt) / 1000f
 
-    private fun contentHeight(): Int = HEADER_HEIGHT + entries.size * ENTRY_HEIGHT + OUTRO_GAP + OUTRO_HEIGHT
+    private fun isGroup(entry: CreditsPayload.Entry): Boolean = entry.roles == listOf(GROUP_MARK)
+
+    private fun rowHeight(entry: CreditsPayload.Entry): Int = if (isGroup(entry)) GROUP_HEIGHT else ENTRY_HEIGHT
+
+    private fun roles(entry: CreditsPayload.Entry): String =
+        entry.roles.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("  ·  ")
+
+    private fun contentHeight(): Int = HEADER_HEIGHT + entries.sumOf { rowHeight(it) } + OUTRO_GAP + OUTRO_HEIGHT
 
     private fun lengthSeconds(): Float = (height + contentHeight() / 2f + height / 2f) / SPEED + HOLD_SECONDS
 
@@ -122,14 +129,19 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(height / 2f + contentHeight() / 2f).toInt()
         var y = height - scrolled
         centred(graphics, "Danke!", centre, y, TITLE_SCALE, Vignette.alpha(GOLD, fade))
-        centred(graphics, "Mitgewirkt haben", centre, y + 30, 1f, Vignette.alpha(GREY, fade))
+        centred(graphics, "Hide & Seek · Weihnachten", centre, y + 30, 1f, Vignette.alpha(GREY, fade))
         y += HEADER_HEIGHT
         for (entry in entries) {
-            centred(graphics, entry.name, centre, y, NAME_SCALE, Vignette.alpha(WHITE, fade))
-            if (entry.roles.isNotEmpty()) {
-                centred(graphics, entry.roles.joinToString("  ·  "), centre, y + 16, 1f, Vignette.alpha(GOLD, fade))
+            if (isGroup(entry)) {
+                group(graphics, entry.name, centre, y + GROUP_TOP, fade)
+            } else {
+                centred(graphics, entry.name, centre, y, NAME_SCALE, Vignette.alpha(WHITE, fade))
+                val roles = roles(entry)
+                if (roles.isNotEmpty()) {
+                    centred(graphics, roles, centre, y + 16, 1f, Vignette.alpha(GREY, fade))
+                }
             }
-            y += ENTRY_HEIGHT
+            y += rowHeight(entry)
         }
         y += OUTRO_GAP
         centred(graphics, "Frohe Weihnachten", centre, y, TITLE_SCALE, Vignette.alpha(RED, fade))
@@ -140,6 +152,17 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val hint = "ESC zum Ausblenden"
         graphics.text(font, hint, width - HINT_EDGE - font.width(hint), height - HINT_EDGE - font.lineHeight, Vignette.alpha(QUIET, fade * 0.7f), false)
         super.extractRenderState(graphics, mouseX, mouseY, delta)
+    }
+
+    private fun group(graphics: GuiGraphicsExtractor, title: String, x: Int, y: Int, fade: Float) {
+        if (y < -40 || y > height + 40) return
+        val text = title.uppercase()
+        val half = (font.width(text) * GROUP_SCALE / 2f).toInt()
+        val line = y + (font.lineHeight * GROUP_SCALE / 2f).toInt()
+        val colour = Vignette.alpha(GOLD, fade * GROUP_LINE_ALPHA)
+        graphics.fill(x - half - GROUP_LINE_GAP - GROUP_LINE, line, x - half - GROUP_LINE_GAP, line + 1, colour)
+        graphics.fill(x + half + GROUP_LINE_GAP, line, x + half + GROUP_LINE_GAP + GROUP_LINE, line + 1, colour)
+        centred(graphics, text, x, y, GROUP_SCALE, Vignette.alpha(GOLD, fade))
     }
 
     private fun centred(graphics: GuiGraphicsExtractor, text: String, x: Int, y: Int, scale: Float, colour: Int) {
@@ -179,6 +202,13 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val NAME_SCALE = 1.6f
         const val HEADER_HEIGHT = 70
         const val ENTRY_HEIGHT = 40
+        const val GROUP_HEIGHT = 46
+        const val GROUP_TOP = 12
+        const val GROUP_SCALE = 1.25f
+        const val GROUP_LINE = 36
+        const val GROUP_LINE_GAP = 10
+        const val GROUP_LINE_ALPHA = 0.6f
+        const val GROUP_MARK = "::group"
         const val OUTRO_GAP = 40
         const val OUTRO_HEIGHT = 110
 
