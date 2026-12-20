@@ -48,6 +48,12 @@ object Props {
 
     private const val HOP_PACE = 0.55f
 
+    private const val MOVING_SPEED = 0.012
+
+    private const val STILL_AFTER_NANOS = 250_000_000L
+
+    private const val TURN_RATE = 6.0
+
     private const val TRAIL_BACK = 0.75
 
     private const val TRAIL_UP = 1.95
@@ -248,7 +254,36 @@ object Props {
         }
     }
 
+    private fun steer(prop: Prop, wearer: Entity, partialTick: Float) {
+        val at = wearer.getPosition(partialTick)
+        val now = System.nanoTime()
+        val dt = if (prop.steeredAt == 0L) 0.0 else ((now - prop.steeredAt) / 1.0e9).coerceIn(0.0, 0.1)
+        prop.steeredAt = now
+        val stepX = wearer.x - wearer.xo
+        val stepZ = wearer.z - wearer.zo
+        val speed = Math.hypot(stepX, stepZ)
+        if (speed > MOVING_SPEED) {
+            prop.movedAt = now
+        }
+        prop.moving = now - prop.movedAt < STILL_AFTER_NANOS
+        prop.x = at.x
+        prop.y = at.y
+        prop.z = at.z
+        if (!prop.steered) {
+            prop.steered = true
+            prop.yaw = wearer.yRot + 180f
+        }
+        if (speed > MOVING_SPEED) {
+            val heading = Math.toDegrees(kotlin.math.atan2(-stepX, stepZ)).toFloat() + 180f
+            prop.yaw = lerpDegrees(prop.yaw, heading, (1.0 - exp(-dt * TURN_RATE)).toFloat())
+        }
+    }
+
     private fun follow(prop: Prop, wearer: Entity, partialTick: Float) {
+        if (prop.kind.hidesWearer) {
+            steer(prop, wearer, partialTick)
+            return
+        }
         val at = wearer.getPosition(partialTick)
         prop.x = at.x
         prop.y = at.y + hop(wearer, partialTick)
