@@ -3,14 +3,14 @@ package studio.sniffa.hideandseek.client.ui.hud
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-import studio.sniffa.hideandseek.HideAndSeek
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
+import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.exit.CaughtExit
-import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.client.ui.text.ShineText
+import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.net.payload.round.player.CaughtPayload
 import kotlin.math.sin
 import kotlin.random.Random

@@ -6,9 +6,9 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import studio.sniffa.hideandseek.client.border.BorderZone
 import kotlin.math.cos
 import kotlin.math.sin
-import studio.sniffa.hideandseek.client.border.BorderZone
 
 class BorderMesh private constructor(
     val vertices: GpuBuffer,

@@ -14,8 +14,8 @@ import org.joml.Vector4f
 import studio.sniffa.hideandseek.client.border.mesh.AuroraMesh
 import studio.sniffa.hideandseek.client.border.mesh.BorderMesh
 import studio.sniffa.hideandseek.client.border.mesh.BorderSeam
-import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.border.zone.DangerZone
+import studio.sniffa.hideandseek.client.render.QuadPass
 
 object BorderRenderer {
 

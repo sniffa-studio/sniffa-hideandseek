@@ -6,11 +6,12 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import studio.sniffa.hideandseek.client.border.BorderZone
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
-import studio.sniffa.hideandseek.client.border.BorderZone
 
 class AuroraMesh private constructor(
     val vertices: GpuBuffer,
@@ -167,7 +168,7 @@ class AuroraMesh private constructor(
             val from = FADE_FROM_SHARE * radius
             val to = INSIDE_SHARE * radius
             val t = ((reach - from) / (to - from)).coerceIn(0.0, 1.0)
-            return (1.0 - t * t * (3.0 - 2.0 * t)).toFloat()
+            return (1.0 - smooth(t)).toFloat()
         }
 
         private fun top(band: Band, reach: Double, radius: Double): Double {

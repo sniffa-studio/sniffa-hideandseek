@@ -4,11 +4,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.phys.Vec3
-import studio.sniffa.hideandseek.client.cinema.film.script.CameraHandoff
-import studio.sniffa.hideandseek.client.cinema.film.script.CeremonyFilm
 import studio.sniffa.hideandseek.client.cinema.film.Film
 import studio.sniffa.hideandseek.client.cinema.film.FilmBars
 import studio.sniffa.hideandseek.client.cinema.film.FilmCamera
+import studio.sniffa.hideandseek.client.cinema.film.script.CameraHandoff
+import studio.sniffa.hideandseek.client.cinema.film.script.CeremonyFilm
 import studio.sniffa.hideandseek.client.cinema.film.script.RoundFilms
 import studio.sniffa.hideandseek.client.cinema.scene.SeekerScene
 import studio.sniffa.hideandseek.client.cinema.stage.Stage

@@ -2,10 +2,6 @@ package studio.sniffa.hideandseek.client.light.beam
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.vertex.BufferBuilder
-import com.mojang.blaze3d.vertex.ByteBufferBuilder
-import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.world.phys.Vec3
 import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.DepthStencilState
@@ -14,14 +10,19 @@ import com.mojang.blaze3d.platform.BlendFactor
 import com.mojang.blaze3d.platform.CompareOp
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.textures.GpuTextureView
+import com.mojang.blaze3d.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.VertexFormat
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 import studio.sniffa.hideandseek.client.render.CameraSpace
 import studio.sniffa.hideandseek.client.render.QuadPass
 
@@ -78,7 +79,7 @@ object Spotlights {
         val distance = offset.length()
         if (distance < 1.0e-3f) return
         val facing = -(offset.x * beam.axis.x + offset.y * beam.axis.y + offset.z * beam.axis.z) / distance
-        val strength = facing.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+        val strength = smooth(facing.coerceIn(0f, 1f))
         if (strength <= 0.01f) return
         val quad = lensQuad ?: buildLensQuad().also { lensQuad = it }
         val values = Matrix4f().zero().m00(LENS_SIZE).m01(LENS_PUSH)

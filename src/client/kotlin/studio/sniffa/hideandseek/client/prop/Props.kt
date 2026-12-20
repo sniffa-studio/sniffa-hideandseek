@@ -3,14 +3,17 @@ package studio.sniffa.hideandseek.client.prop
 import com.geckolib.renderer.GeoObjectRenderer
 import com.geckolib.renderer.base.GeoRenderState
 import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.math.Axis
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.util.LightCoordsUtil
-import org.slf4j.LoggerFactory
-import org.joml.Vector3f
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.LightLayer
 import net.minecraft.world.phys.Vec3
+import org.joml.Vector3f
+import org.slf4j.LoggerFactory
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.prop.render.PropRenderer
 import studio.sniffa.hideandseek.prop.PropKind
@@ -125,7 +128,7 @@ object Props {
 
             matrices.translate(prop.x - camera.x, prop.y - camera.y, prop.z - camera.z)
 
-            matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-prop.yaw))
+            matrices.mulPose(Axis.YP.rotationDegrees(-prop.yaw))
             matrices.scale(prop.kind.scale, prop.kind.scale, prop.kind.scale)
 
             val light = if (prop.kind.outline != 0) LightCoordsUtil.FULL_BRIGHT else lightAt(level, prop)
@@ -159,13 +162,13 @@ object Props {
         }
     }
 
-    private fun lightAt(level: net.minecraft.world.level.Level, prop: Prop): Int {
+    private fun lightAt(level: Level, prop: Prop): Int {
         var block = 0
         var sky = 0
         for (lift in LIGHT_SAMPLES) {
             val at = BlockPos.containing(prop.x, prop.y + lift, prop.z)
-            block = maxOf(block, level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at))
-            sky = maxOf(sky, level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at))
+            block = maxOf(block, level.getBrightness(LightLayer.BLOCK, at))
+            sky = maxOf(sky, level.getBrightness(LightLayer.SKY, at))
         }
         return LightCoordsUtil.pack(block, sky)
     }

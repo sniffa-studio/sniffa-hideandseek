@@ -22,6 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.attribute.EnvironmentAttributes
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
@@ -59,7 +60,7 @@ object IceMirror {
 
     private var batch: Batch? = null
     private var ticks = 0
-    private var scannedAt: net.minecraft.world.phys.Vec3? = null
+    private var scannedAt: Vec3? = null
 
     private val scene = SceneCopy("sniffa ice scene")
 

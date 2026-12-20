@@ -10,11 +10,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
+import studio.sniffa.hideandseek.client.voucher.VoucherTracker.LIFT
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherFlashes
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherGlints
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherPasses
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherSparkles
-import studio.sniffa.hideandseek.client.voucher.VoucherTracker.LIFT
 
 object VoucherGlow {
 

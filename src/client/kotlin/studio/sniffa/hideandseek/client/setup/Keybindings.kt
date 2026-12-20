@@ -1,21 +1,21 @@
 package studio.sniffa.hideandseek.client.setup
 
-import studio.sniffa.hideandseek.HideAndSeek
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
-import org.lwjgl.glfw.GLFW
-import net.minecraft.network.chat.Component
 import net.minecraft.client.gui.screens.Screen
-import studio.sniffa.hideandseek.ability.AbilityCatalog
-import studio.sniffa.hideandseek.client.winter.post.WinterPost
-import studio.sniffa.hideandseek.client.state.RoundState
-import studio.sniffa.hideandseek.client.ui.shop.AbilityShopScreen
-import studio.sniffa.hideandseek.client.ui.admin.AdminScreen
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.network.chat.Component
 import net.minecraft.server.permissions.Permissions
+import org.lwjgl.glfw.GLFW
+import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.ability.AbilityCatalog
+import studio.sniffa.hideandseek.client.state.RoundState
+import studio.sniffa.hideandseek.client.ui.admin.AdminScreen
+import studio.sniffa.hideandseek.client.ui.shop.AbilityShopScreen
 import studio.sniffa.hideandseek.client.ui.shop.HeldKeys
+import studio.sniffa.hideandseek.client.winter.post.WinterPost
 
 object Keybindings {
 

@@ -1,9 +1,9 @@
 package studio.sniffa.hideandseek.client.ui.hud.notice
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-import studio.sniffa.hideandseek.HideAndSeek
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 
 object ScanReadout {

@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.core.particles.DustParticleOptions
 import net.minecraft.world.item.component.FireworkExplosion
 import net.minecraft.world.phys.Vec3
+import java.util.Random
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -25,7 +26,7 @@ object StageFireworks {
         show: StageShow, around: Vec3, from: Long, count: Int, every: Long,
         nearBack: Double, farBack: Double, nearSide: Double, farSide: Double, low: Double, high: Double,
     ) {
-        val random = java.util.Random(from)
+        val random = Random(from)
         repeat(count) { index ->
             val back = nearBack + random.nextDouble() * (farBack - nearBack)
             val across = (if (index % 2 == 0) 1 else -1) * (nearSide + random.nextDouble() * (farSide - nearSide))

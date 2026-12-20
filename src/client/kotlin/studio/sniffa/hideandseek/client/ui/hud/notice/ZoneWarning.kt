@@ -4,9 +4,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.hideandseek.HideAndSeek
-import studio.sniffa.hideandseek.client.state.RoundState
 import studio.sniffa.hideandseek.client.border.zone.DangerZone
 import studio.sniffa.hideandseek.client.border.zone.ZoneStorm
+import studio.sniffa.hideandseek.client.state.RoundState
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random

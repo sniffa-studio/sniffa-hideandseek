@@ -3,6 +3,7 @@ package studio.sniffa.hideandseek.client.cinema.film
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.hideandseek.client.cinema.film.script.RoundFilms
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 import studio.sniffa.hideandseek.client.ui.hud.Vignette
 import studio.sniffa.hideandseek.client.ui.text.ShineText
 import studio.sniffa.hideandseek.client.ui.theme.Palette
@@ -139,6 +140,4 @@ object FilmBars {
         }
         graphics.pose().popMatrix()
     }
-
-    private fun smooth(value: Float): Float = value * value * (3f - 2f * value)
 }
