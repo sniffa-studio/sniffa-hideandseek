@@ -58,6 +58,6 @@ jobs:
               -H "Cache-Control: $2" \
               -T "$jar" "https://s3.sniffa.studio/downloads/$folder/$1"
           }
-          put "$(basename "$jar")" "public, max-age=31536000, immutable"
+          put "$(basename "$jar" | tr "+" "-")" "public, max-age=31536000, immutable"
           put "latest.jar" "no-cache"
-          echo "Uploaded $(basename "$jar") and latest.jar to the cdn" >> "$GITHUB_STEP_SUMMARY"
+          echo "Uploaded $(basename "$jar" | tr "+" "-") and latest.jar to the cdn" >> "$GITHUB_STEP_SUMMARY"
