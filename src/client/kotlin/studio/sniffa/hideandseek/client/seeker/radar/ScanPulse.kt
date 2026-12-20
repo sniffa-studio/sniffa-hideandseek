@@ -1,6 +1,8 @@
 package studio.sniffa.hideandseek.client.seeker.radar
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice
 import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.textures.GpuTextureView
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -182,6 +184,10 @@ object ScanPulse {
             parameters,
         )
 
+        ping(colour, depth, transform, current)
+    }
+
+    private fun ping(colour: GpuTextureView, depth: GpuTextureView, transform: GpuBufferSlice, current: ScanQuad) {
         QuadPass.draw(
             "sniffa sonar",
             ScanPipeline.PING,
