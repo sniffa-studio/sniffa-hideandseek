@@ -1,26 +1,15 @@
 package studio.sniffa.hideandseek.client.winter.post
 
-import com.mojang.blaze3d.PrimitiveTopology
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.pipeline.BindGroupLayout
-import com.mojang.blaze3d.pipeline.ColorTargetState
-import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.textures.GpuTexture
-import com.mojang.blaze3d.textures.GpuTextureView
 import com.mojang.blaze3d.GpuFormat
-import com.mojang.blaze3d.vertex.BufferBuilder
-import com.mojang.blaze3d.vertex.ByteBufferBuilder
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.BindGroupLayouts
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.network.chat.Component
 import net.minecraft.world.attribute.EnvironmentAttributes
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
-import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
 
@@ -40,71 +29,17 @@ object WinterPost {
     private const val THRESHOLD = 0.62f
     private const val KNEE = 0.25f
 
-    private fun pipeline(name: String, fragment: String, samplers: List<String>): RenderPipeline {
-        val layout = BindGroupLayout.builder()
-        samplers.forEach { layout.withSampler(it) }
-        return RenderPipeline.builder()
-            .withLocation(HideAndSeek.id("pipeline/$name"))
-            .withVertexShader(HideAndSeek.id("core/winterpost"))
-            .withFragmentShader(HideAndSeek.id("core/$fragment"))
-            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
-            .withBindGroupLayout(layout.build())
-            .withVertexBinding(0, DefaultVertexFormat.POSITION)
-            .withPrimitiveTopology(PrimitiveTopology.QUADS)
-            .withColorTargetState(ColorTargetState.DEFAULT)
-            .withCull(false)
-            .build()
-    }
-
-    private val BRIGHT = pipeline("winter_bright", "winterbright", listOf("SourceSampler"))
-    private val BLUR = pipeline("winter_blur", "winterblur", listOf("SourceSampler"))
-    private val COMPOSITE = pipeline(
-        "winter_composite", "wintercomposite",
-        listOf("SceneSampler", "DepthSampler", "NearGlowSampler", "WideGlowSampler", "FocusSampler"),
-    )
-
-    private class Target(val label: String) {
-        var texture: GpuTexture? = null
-        var view: GpuTextureView? = null
-
-        fun sized(width: Int, height: Int, format: GpuFormat, usage: Int): GpuTextureView {
-            val current = texture
-            if (current != null && current.getWidth(0) == width && current.getHeight(0) == height && current.format == format) return view!!
-            view?.close()
-            current?.close()
-            val device = RenderSystem.getDevice()
-            val fresh = device.createTexture({ label }, usage, format, width, height, 1, 1)
-            texture = fresh
-            return device.createTextureView(fresh).also { view = it }
-        }
-    }
-
-    private val scene = Target("sniffa winter scene")
-    private val bright = Target("sniffa winter bright")
-    private val nearA = Target("sniffa winter near a")
-    private val nearB = Target("sniffa winter near b")
-    private val wideA = Target("sniffa winter wide a")
-    private val wideB = Target("sniffa winter wide b")
-    private val focusA = Target("sniffa winter focus a")
-    private val focusB = Target("sniffa winter focus b")
-
-    private const val SLOW_FPS = 40.0
-    private const val VERY_SLOW_FPS = 26.0
-    private const val SLOW_SECONDS = 6.0
-    private const val FOCUS_FADE_MILLIS = 700f
-
-    private var lastFrame = 0L
-    private var averageFrame = 1.0 / 60.0
-    private var slowFor = 0.0
-    private var focus = 0f
-    private var focusAt = 0L
-
-    private var quad: GpuBuffer? = null
+    private val scene = PostTarget("sniffa winter scene")
+    private val bright = PostTarget("sniffa winter bright")
+    private val nearA = PostTarget("sniffa winter near a")
+    private val nearB = PostTarget("sniffa winter near b")
+    private val wideA = PostTarget("sniffa winter wide a")
+    private val wideB = PostTarget("sniffa winter wide b")
+    private val focusA = PostTarget("sniffa winter focus a")
+    private val focusB = PostTarget("sniffa winter focus b")
 
     fun installFog() {
-        RenderPipelines.register(BRIGHT)
-        RenderPipelines.register(BLUR)
-        RenderPipelines.register(COMPOSITE)
+        PostPasses.register()
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw(fog = true) })
     }
 
@@ -117,41 +52,12 @@ object WinterPost {
         return quality
     }
 
-    private fun quad(): GpuBuffer = quad ?: ByteBufferBuilder(DefaultVertexFormat.POSITION.vertexSize * 4).use { storage ->
-        val builder = BufferBuilder(storage, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION)
-        builder.addVertex(-1f, -1f, 0f)
-        builder.addVertex(1f, -1f, 0f)
-        builder.addVertex(1f, 1f, 0f)
-        builder.addVertex(-1f, 1f, 0f)
-        builder.buildOrThrow().use { RenderSystem.getDevice().createBuffer({ "sniffa winter quad" }, GpuBuffer.USAGE_VERTEX, it.vertexBuffer()) }
-    }.also { quad = it }
-
     private fun watchSpeed() {
-        val now = System.nanoTime()
-        val last = lastFrame
-        lastFrame = now
-        if (last == 0L) return
-        val seconds = ((now - last) / 1.0e9).coerceIn(0.0, 0.5)
-        averageFrame += (seconds - averageFrame) * 0.05
-        val fps = 1.0 / averageFrame
-        val limit = if (quality == Quality.HIGH) SLOW_FPS else VERY_SLOW_FPS
-        slowFor = if (fps < limit) slowFor + seconds else 0.0
-        if (slowFor < SLOW_SECONDS) return
-        slowFor = 0.0
+        if (!FrameRateWatch.tooSlow(quality)) return
         quality = if (quality == Quality.HIGH) Quality.LOW else Quality.OFF
         Minecraft.getInstance().player?.sendOverlayMessage(
-            net.minecraft.network.chat.Component.literal("Wenig FPS: Nebel und Leuchten jetzt " + quality.label + " (Taste M)"),
+            Component.literal("Wenig FPS: Nebel und Leuchten jetzt " + quality.label + " (Taste M)"),
         )
-    }
-
-    private fun focusAmount(): Float {
-        val now = System.currentTimeMillis()
-        val elapsed = (now - focusAt).coerceAtLeast(0L).toFloat()
-        focusAt = now
-        val target = if (studio.sniffa.hideandseek.client.cinema.Cinema.blurs()) 1f else 0f
-        val step = elapsed / FOCUS_FADE_MILLIS
-        focus = if (target > focus) minOf(target, focus + step) else maxOf(target, focus - step)
-        return focus
     }
 
     private fun draw(fog: Boolean) {
@@ -188,26 +94,26 @@ object WinterPost {
         val wideBView = wideB.sized(eighthW, eighthH, GpuFormat.RGBA8_UNORM, usage)
         val focusAView = focusA.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
         val focusBView = focusB.sized(quarterW, quarterH, GpuFormat.RGBA8_UNORM, usage)
-        val blurred = if (fog) 0f else focusAmount()
+        val blurred = if (fog) 0f else CinemaFocus.amount()
 
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         encoder.copyTextureToTexture(source, scene.texture!!, 0, 0, 0, 0, 0, width, height)
 
         if (!fog) {
-            pass(BRIGHT, brightView, mapOf("SourceSampler" to sceneView), Vector4f(1f / width, 1f / height, THRESHOLD, KNEE))
-            pass(BLUR, nearAView, mapOf("SourceSampler" to brightView), Vector4f(1f / halfW, 0f, 0f, 0f))
-            pass(BLUR, nearBView, mapOf("SourceSampler" to nearAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
-            pass(BLUR, wideAView, mapOf("SourceSampler" to nearBView), Vector4f(1f / quarterW, 0f, 0f, 0f))
-            pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 1f / eighthH, 0f, 0f))
+            PostPasses.pass(PostPasses.BRIGHT, brightView, mapOf("SourceSampler" to sceneView), Vector4f(1f / width, 1f / height, THRESHOLD, KNEE))
+            PostPasses.pass(PostPasses.BLUR, nearAView, mapOf("SourceSampler" to brightView), Vector4f(1f / halfW, 0f, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, nearBView, mapOf("SourceSampler" to nearAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, wideAView, mapOf("SourceSampler" to nearBView), Vector4f(1f / quarterW, 0f, 0f, 0f))
+            PostPasses.pass(PostPasses.BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 1f / eighthH, 0f, 0f))
             if (quality == Quality.HIGH) {
-                pass(BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
-                pass(BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
+                PostPasses.pass(PostPasses.BLUR, wideAView, mapOf("SourceSampler" to wideBView), Vector4f(2f / eighthW, 0f, 0f, 0f))
+                PostPasses.pass(PostPasses.BLUR, wideBView, mapOf("SourceSampler" to wideAView), Vector4f(0f, 2f / eighthH, 0f, 0f))
             }
             if (blurred > 0f) {
-                pass(BLUR, focusAView, mapOf("SourceSampler" to sceneView), Vector4f(2f / width, 0f, 0f, 0f))
-                pass(BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
-                pass(BLUR, focusAView, mapOf("SourceSampler" to focusBView), Vector4f(1.5f / quarterW, 0f, 0f, 0f))
-                pass(BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1.5f / quarterH, 0f, 0f))
+                PostPasses.pass(PostPasses.BLUR, focusAView, mapOf("SourceSampler" to sceneView), Vector4f(2f / width, 0f, 0f, 0f))
+                PostPasses.pass(PostPasses.BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1f / quarterH, 0f, 0f))
+                PostPasses.pass(PostPasses.BLUR, focusAView, mapOf("SourceSampler" to focusBView), Vector4f(1.5f / quarterW, 0f, 0f, 0f))
+                PostPasses.pass(PostPasses.BLUR, focusBView, mapOf("SourceSampler" to focusAView), Vector4f(0f, 1.5f / quarterH, 0f, 0f))
             }
         }
 
@@ -221,11 +127,11 @@ object WinterPost {
         )
         QuadPass.draw(
             "sniffa winter composite",
-            COMPOSITE,
+            PostPasses.COMPOSITE,
             colour,
             null,
             transform,
-            quad().slice(),
+            PostPasses.quad().slice(),
             6,
             encoder = encoder,
             bind = { pass ->
@@ -234,22 +140,6 @@ object WinterPost {
                 pass.bindTexture("NearGlowSampler", nearBView, Samplers.linear)
                 pass.bindTexture("WideGlowSampler", wideBView, Samplers.linear)
                 pass.bindTexture("FocusSampler", focusBView, Samplers.linear)
-            },
-        )
-    }
-
-    private fun pass(pipeline: RenderPipeline, output: GpuTextureView, inputs: Map<String, GpuTextureView>, parameters: Vector4f) {
-        val transform = RenderSystem.getDynamicUniforms().writeTransform(Matrix4f(), parameters, Vector3f(), Matrix4f())
-        QuadPass.draw(
-            "sniffa winter pass",
-            pipeline,
-            output,
-            null,
-            transform,
-            quad().slice(),
-            6,
-            bind = { pass ->
-                inputs.forEach { (name, view) -> pass.bindTexture(name, view, Samplers.linear) }
             },
         )
     }
