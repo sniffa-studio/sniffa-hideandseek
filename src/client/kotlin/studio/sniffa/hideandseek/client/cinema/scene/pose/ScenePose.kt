@@ -5,9 +5,9 @@ import com.mojang.math.Axis
 import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.model.geom.ModelPart
 import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
-import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.smooth
 import studio.sniffa.hideandseek.client.cinema.scene.tears.SceneTears.TEARS_FROM
 import studio.sniffa.hideandseek.client.cinema.scene.tears.SceneTears.TEARS_UNTIL_BEFORE_PHONE
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 
 object ScenePose {
 

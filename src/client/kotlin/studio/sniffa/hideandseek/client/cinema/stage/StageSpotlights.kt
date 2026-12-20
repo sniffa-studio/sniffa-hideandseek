@@ -8,6 +8,7 @@ import studio.sniffa.hideandseek.client.light.beam.Beam
 import studio.sniffa.hideandseek.client.light.beam.ShaftMesh
 import studio.sniffa.hideandseek.client.light.beam.Spotlights
 import studio.sniffa.hideandseek.client.light.lamp.Lanterns
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -101,7 +102,7 @@ object StageSpotlights {
             val releaseAt = if (next == null) Long.MAX_VALUE else next - DRUM_MILLIS
             if (now >= releaseAt) continue
             val settle = ((now - from) / DRUM_MILLIS.toDouble()).coerceIn(0.0, 1.0)
-            val eased = settle * settle * (3.0 - 2.0 * settle)
+            val eased = smooth(settle)
             val onPlace = current.spots[place].add(0.0, 1.0, 0.0)
             focus = wander.lerp(onPlace, eased)
             tint = if (now < reveal) SWEEP_TINT else current.tint ?: PLACE_TINTS[place.coerceAtMost(PLACE_TINTS.size - 1)]

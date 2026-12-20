@@ -1,6 +1,7 @@
 package studio.sniffa.hideandseek.client.cinema.film
 
 import net.minecraft.world.phys.Vec3
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
@@ -33,6 +34,4 @@ object FilmCamera {
         val pitch = -Math.toDegrees(atan2(look.y, flat))
         return doubleArrayOf(eye.x, eye.y, eye.z, yaw, pitch)
     }
-
-    private fun smooth(value: Double): Double = value * value * (3.0 - 2.0 * value)
 }

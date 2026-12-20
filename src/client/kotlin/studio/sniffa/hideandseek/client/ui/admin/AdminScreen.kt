@@ -9,6 +9,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
 import org.lwjgl.glfw.GLFW
+import studio.sniffa.hideandseek.client.math.Easing.smooth
 import studio.sniffa.hideandseek.client.setup.Keybindings
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.APPEAR_DROP
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.APPEAR_MILLIS
@@ -176,8 +177,6 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         graphics.fill(x0, y0, x0 + 1, y1, colour)
         graphics.fill(x1 - 1, y0, x1, y1, colour)
     }
-
-    private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
     override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && hits.click(event.x(), event.y())) {

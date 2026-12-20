@@ -5,9 +5,9 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.hideandseek.client.cinema.scene.PlayingScene
 import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
-import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.ease
-import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.smooth
-import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.wrap
+import studio.sniffa.hideandseek.client.math.Easing.ease
+import studio.sniffa.hideandseek.client.math.Easing.smooth
+import studio.sniffa.hideandseek.client.math.Easing.wrap
 
 object SceneCamera {
 
