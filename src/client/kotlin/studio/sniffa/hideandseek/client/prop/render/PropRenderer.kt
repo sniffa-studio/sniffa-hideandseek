@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.resources.Identifier
+import net.minecraft.util.Mth
 import studio.sniffa.hideandseek.client.prop.Prop
 import studio.sniffa.hideandseek.client.seeker.radar.ScanPulse
 
@@ -28,6 +29,8 @@ class PropRenderer : GeoObjectRenderer<Prop, Prop, GeoRenderState.Impl>(PropMode
         renderState.addGeckolibData(DataTickets.TICK, animatable.age * TICKS_PER_SECOND)
         renderState.addGeckolibData(BLINK, ScanPulse.blink(animatable))
         renderState.addGeckolibData(OUTLINE_PASS, animatable.outlinePass)
+        renderState.addGeckolibData(HEAD_YAW, animatable.headYaw)
+        renderState.addGeckolibData(HEAD_PITCH, animatable.headPitch)
         if (animatable.outlinePass) {
             renderState.addGeckolibData(DataTickets.RENDER_COLOR, animatable.kind.outline)
         }
@@ -38,6 +41,7 @@ class PropRenderer : GeoObjectRenderer<Prop, Prop, GeoRenderState.Impl>(PropMode
         else super.getRenderType(renderState, texture)
 
     override fun adjustModelBonesForRender(pass: RenderPassInfo<GeoRenderState.Impl>, snapshots: BoneSnapshots) {
+        turnHead(pass.renderState(), snapshots)
         val blink = pass.renderState().getOrDefaultGeckolibData(BLINK, 0f) ?: 0f
         if (blink <= 0f) {
             return
@@ -45,6 +49,16 @@ class PropRenderer : GeoObjectRenderer<Prop, Prop, GeoRenderState.Impl>(PropMode
         val swell = 1f + NOSE_SWELL * blink
         snapshots.ifPresent(NOSE) { bone ->
             bone.setScale(bone.scaleX * swell, bone.scaleY * swell, bone.scaleZ * swell)
+        }
+    }
+
+    private fun turnHead(state: GeoRenderState, snapshots: BoneSnapshots) {
+        if (!PropModel.kindOf(state).hidesWearer) return
+        val yaw = state.getOrDefaultGeckolibData(HEAD_YAW, 0f) ?: 0f
+        val pitch = state.getOrDefaultGeckolibData(HEAD_PITCH, 0f) ?: 0f
+        snapshots.ifPresent(HEAD) { bone ->
+            bone.setRotX(bone.rotX - pitch * Mth.DEG_TO_RAD)
+            bone.setRotY(bone.rotY - yaw * Mth.DEG_TO_RAD)
         }
     }
 
@@ -61,7 +75,10 @@ class PropRenderer : GeoObjectRenderer<Prop, Prop, GeoRenderState.Impl>(PropMode
         const val TICKS_PER_SECOND = 20.0
         const val NOSE_SWELL = 0.9f
         const val NOSE = "nose"
+        const val HEAD = "head"
         val BLINK: DataTicket<Float> = DataTicket.create("sniffa_prop_blink", Float::class.javaObjectType)
+        val HEAD_YAW: DataTicket<Float> = DataTicket.create("sniffa_prop_head_yaw", Float::class.javaObjectType)
+        val HEAD_PITCH: DataTicket<Float> = DataTicket.create("sniffa_prop_head_pitch", Float::class.javaObjectType)
         val OUTLINE_PASS: DataTicket<Boolean> = DataTicket.create("sniffa_prop_outline", Boolean::class.javaObjectType)
     }
 }
