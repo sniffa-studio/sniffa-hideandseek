@@ -1,6 +1,6 @@
 {
 	"required": true,
-	"package": "studio.sniffa.client.mixin",
+	"package": "studio.sniffa.hideandseek.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"crew.EntityGlowMixin",
