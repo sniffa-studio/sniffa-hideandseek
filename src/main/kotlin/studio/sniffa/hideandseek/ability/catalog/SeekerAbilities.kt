@@ -1,7 +1,9 @@
-package studio.sniffa.hideandseek.ability
+package studio.sniffa.hideandseek.ability.catalog
 
 import net.minecraft.world.item.Items
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.ability.Ability
+import studio.sniffa.hideandseek.ability.Side
 
 object SeekerAbilities {
 
