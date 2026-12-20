@@ -17,6 +17,7 @@
 		"cinema.VideoSoundMixin",
 		"cinema.CinemaCrowdMixin",
 		"winter.SnowCurtainMixin",
+		"prop.PropWearerMixin",
 		"cinema.CinemaHandMixin",
 		"cinema.IntroThunderMixin",
 		"cinema.ScenePoseMixin",

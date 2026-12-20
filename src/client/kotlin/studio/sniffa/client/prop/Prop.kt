@@ -22,6 +22,8 @@ class Prop(
 
     var placed = false
 
+    var outlinePass = false
+
     var lastFrameNanos = 0L
 
     var lastSparkleNanos = 0L
