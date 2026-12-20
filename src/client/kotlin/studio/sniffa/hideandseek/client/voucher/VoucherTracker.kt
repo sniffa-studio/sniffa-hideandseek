@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.voucher.glow
+package studio.sniffa.hideandseek.client.voucher
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -6,7 +6,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.core.particles.DustParticleOptions
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.Display
-import studio.sniffa.hideandseek.client.voucher.VoucherCard
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt

@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.winter.post
+package studio.sniffa.hideandseek.client.winter.post.pass
 
 import com.mojang.blaze3d.GpuFormat
 import com.mojang.blaze3d.systems.RenderSystem

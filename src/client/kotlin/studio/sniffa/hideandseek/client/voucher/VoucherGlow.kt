@@ -14,8 +14,7 @@ import studio.sniffa.hideandseek.client.voucher.glow.VoucherFlashes
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherGlints
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherPasses
 import studio.sniffa.hideandseek.client.voucher.glow.VoucherSparkles
-import studio.sniffa.hideandseek.client.voucher.glow.VoucherTracker
-import studio.sniffa.hideandseek.client.voucher.glow.VoucherTracker.LIFT
+import studio.sniffa.hideandseek.client.voucher.VoucherTracker.LIFT
 
 object VoucherGlow {
 

@@ -10,8 +10,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Display
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.hideandseek.client.voucher.VoucherCard
-import studio.sniffa.hideandseek.client.voucher.glow.VoucherTracker.LIFT
-import studio.sniffa.hideandseek.client.voucher.glow.VoucherTracker.SHOWN_WITHIN
+import studio.sniffa.hideandseek.client.voucher.VoucherTracker.LIFT
+import studio.sniffa.hideandseek.client.voucher.VoucherTracker.SHOWN_WITHIN
 import kotlin.math.cos
 import kotlin.math.sin
 

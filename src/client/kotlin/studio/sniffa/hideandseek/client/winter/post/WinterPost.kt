@@ -12,6 +12,8 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
+import studio.sniffa.hideandseek.client.winter.post.pass.PostPasses
+import studio.sniffa.hideandseek.client.winter.post.pass.PostTarget
 
 object WinterPost {
 
