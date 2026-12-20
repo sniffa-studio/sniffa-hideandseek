@@ -18,19 +18,18 @@
 	"entrypoints": {
 		"main": [
 			{
-				"value": "studio.sniffa.Hideandseek",
+				"value": "studio.sniffa.hideandseek.HideAndSeek",
 				"adapter": "kotlin"
 			}
 		],
 		"client": [
 			{
-				"value": "studio.sniffa.client.HideandseekClient",
+				"value": "studio.sniffa.hideandseek.client.HideAndSeekClient",
 				"adapter": "kotlin"
 			}
 		]
 	},
 	"mixins": [
-		"hideandseek.mixins.json",
 		{
 			"config": "hideandseek.client.mixins.json",
 			"environment": "client"
