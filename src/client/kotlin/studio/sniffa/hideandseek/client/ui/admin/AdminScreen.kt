@@ -1,162 +1,154 @@
 package studio.sniffa.hideandseek.client.ui.admin
 
+import io.wispforest.owo.ui.base.BaseOwoScreen
+import io.wispforest.owo.ui.component.LabelComponent
+import io.wispforest.owo.ui.container.FlowLayout
+import io.wispforest.owo.ui.container.ScrollContainer
+import io.wispforest.owo.ui.container.UIContainers
+import io.wispforest.owo.ui.core.Color
+import io.wispforest.owo.ui.core.CursorStyle
+import io.wispforest.owo.ui.core.HorizontalAlignment
+import io.wispforest.owo.ui.core.Insets
+import io.wispforest.owo.ui.core.OwoUIAdapter
+import io.wispforest.owo.ui.core.Sizing
+import io.wispforest.owo.ui.core.Surface
+import io.wispforest.owo.ui.core.VerticalAlignment
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
-import org.lwjgl.glfw.GLFW
-import studio.sniffa.hideandseek.client.math.Easing.smooth
 import studio.sniffa.hideandseek.client.setup.Keybindings
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.APPEAR_DROP
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.APPEAR_MILLIS
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.BACKDROP
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.CLICK_VOLUME
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.EDGE
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.FLASH_HOLD_MILLIS
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.FLASH_MILLIS
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.FOOTER_HEIGHT
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.HEADER_HEIGHT
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.HINT
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.MARGIN
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PAD
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PANEL
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PANEL_HEIGHT
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PANEL_WIDTH
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.RULE
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.RUN_PITCH
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.SIDEBAR_WIDTH
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.SUBTITLE
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_CHOSEN
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HEIGHT
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HOVER
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_PITCH
-import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TITLE
-import studio.sniffa.hideandseek.client.ui.admin.border.BorderPanel
-import studio.sniffa.hideandseek.client.ui.admin.widget.ActionGrid
-import studio.sniffa.hideandseek.client.ui.admin.widget.AdminScroll
-import studio.sniffa.hideandseek.client.ui.admin.widget.HitAreas
-import studio.sniffa.hideandseek.client.ui.admin.widget.PlayerList
-import studio.sniffa.hideandseek.client.ui.hud.Vignette
+import studio.sniffa.hideandseek.client.ui.admin.page.ActionPages
+import studio.sniffa.hideandseek.client.ui.admin.page.BorderPage
+import studio.sniffa.hideandseek.client.ui.admin.page.FlowPage
+import studio.sniffa.hideandseek.client.ui.admin.page.PlayersPage
+import studio.sniffa.hideandseek.client.ui.admin.widget.Kit
+import studio.sniffa.hideandseek.client.ui.admin.widget.Live
+import studio.sniffa.hideandseek.client.ui.admin.widget.StatusBar
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 import kotlin.math.min
 
-class AdminScreen : Screen(Component.literal("Admin")) {
+class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
 
-    private val openedAt = System.currentTimeMillis()
-    private val hits = HitAreas()
-    private val scroll = AdminScroll()
-    private val grid = ActionGrid(hits, scroll, ::act)
-    private val players = PlayerList(hits, scroll, ::run)
-    private val border = BorderPanel(hits, ::run)
-    private var flash: String? = null
+    private val screenLive = Live()
+    private val pageLive = Live()
+    private val runner = Kit.Runner(::run)
+    private val screenKit = Kit(screenLive, runner)
+    private val pageKit = Kit(pageLive, runner)
+    private val tabs = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content())
+    private val content = UIContainers.verticalFlow(Sizing.fill(100), Sizing.fill(100))
+    private lateinit var footer: LabelComponent
     private var flashAt = 0L
+    private var ticks = 0
 
-    override fun isPauseScreen(): Boolean = false
+    override fun createAdapter(): OwoUIAdapter<FlowLayout> = OwoUIAdapter.create(this, UIContainers::verticalFlow)
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        graphics.fill(0, 0, width, height, BACKDROP)
-    }
-
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        hits.clear()
-        val appear = smooth(((System.currentTimeMillis() - openedAt) / APPEAR_MILLIS).coerceIn(0f, 1f))
-        val panelWidth = min(PANEL_WIDTH, width - MARGIN * 2)
-        val panelHeight = min(PANEL_HEIGHT, height - MARGIN * 2)
-        val left = (width - panelWidth) / 2
-        val top = (height - panelHeight) / 2 + ((1f - appear) * APPEAR_DROP).toInt()
-
-        graphics.fill(left, top, left + panelWidth, top + panelHeight, Vignette.alpha(PANEL, appear))
-        outline(graphics, left, top, left + panelWidth, top + panelHeight, Vignette.alpha(EDGE, appear))
-        graphics.fill(left, top, left + panelWidth, top + 1, Vignette.alpha(Palette.ACCENT, appear))
-
-        header(graphics, left, top, panelWidth, appear)
-
-        val bodyTop = top + HEADER_HEIGHT
-        val bodyBottom = top + panelHeight - FOOTER_HEIGHT
-        graphics.fill(left, bodyTop, left + panelWidth, bodyTop + 1, Vignette.alpha(RULE, appear))
-        tabs(graphics, left, bodyTop, bodyBottom, mouseX, mouseY, appear)
-        graphics.fill(left + SIDEBAR_WIDTH, bodyTop, left + SIDEBAR_WIDTH + 1, bodyBottom, Vignette.alpha(RULE, appear))
-
-        val contentLeft = left + SIDEBAR_WIDTH + PAD
-        val contentRight = left + panelWidth - PAD
-        val tab = AdminActions.TABS[selected]
-        if (tab == AdminActions.BORDER_TAB) {
-            border.draw(graphics, font, contentLeft, bodyTop + PAD, contentRight, bodyBottom - PAD / 2, mouseX, mouseY, appear)
-        } else if (tab == AdminActions.PLAYERS_TAB) {
-            players.draw(graphics, font, contentLeft, bodyTop + PAD, contentRight, bodyBottom - PAD / 2, mouseX, mouseY, appear)
-        } else {
-            grid.draw(graphics, font, AdminActions.SECTIONS.first { it.tab == tab }, contentLeft, bodyTop + PAD, contentRight, bodyBottom,
-                mouseX, mouseY, appear)
+    override fun build(root: FlowLayout) {
+        screenLive.clear()
+        val panelWidth = min(AdminStyle.PANEL_WIDTH, width - AdminStyle.MARGIN * 2)
+        val panelHeight = min(AdminStyle.PANEL_HEIGHT, height - AdminStyle.MARGIN * 2)
+        footer = screenKit.text(AdminStyle.HINT, Palette.MUTED)
+        root.apply {
+            surface(Surface.flat(AdminStyle.BACKDROP))
+            alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER)
+            child(UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fixed(panelHeight)).apply {
+                surface(Surface.flat(AdminStyle.PANEL).and(Surface.outline(AdminStyle.EDGE)))
+                child(header())
+                child(rule())
+                child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand(100)).apply {
+                    child(UIContainers.verticalFlow(Sizing.fixed(AdminStyle.SIDEBAR_WIDTH), Sizing.fill(100)).apply {
+                        surface(Surface.flat(AdminStyle.SIDEBAR))
+                        padding(Insets.top(6))
+                        child(tabs)
+                    })
+                    child(UIContainers.verticalFlow(Sizing.fixed(1), Sizing.fill(100)).apply { surface(Surface.flat(AdminStyle.RULE)) })
+                    child(UIContainers.verticalFlow(Sizing.expand(100), Sizing.fill(100)).apply {
+                        padding(Insets.of(AdminStyle.PAD, 4, AdminStyle.PAD, 4))
+                        child(content)
+                    })
+                })
+                child(rule())
+                child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18)).apply {
+                    padding(Insets.horizontal(AdminStyle.PAD))
+                    verticalAlignment(VerticalAlignment.CENTER)
+                    child(footer)
+                })
+            })
         }
-
-        footer(graphics, left, top + panelHeight - FOOTER_HEIGHT, panelWidth, appear)
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
+        drawTabs()
+        show(PAGES[selected])
     }
 
-    private fun header(graphics: GuiGraphicsExtractor, left: Int, top: Int, width: Int, appear: Float) {
-        val middle = top + HEADER_HEIGHT / 2 - font.lineHeight / 2 + 1
-        graphics.fill(left + PAD, middle + 1, left + PAD + 5, middle + 6, Vignette.alpha(Palette.ACCENT, appear))
-        graphics.text(font, TITLE, left + PAD + 10, middle, Vignette.alpha(Palette.TEXT, appear), false)
-        graphics.text(font, SUBTITLE, left + PAD + 10 + font.width(TITLE) + 8, middle, Vignette.alpha(Palette.MUTED, appear), false)
-        val online = Minecraft.getInstance().connection?.onlinePlayers?.size ?: 0
-        val right = "$online online"
-        graphics.text(font, right, left + width - PAD - font.width(right), middle, Vignette.alpha(Palette.DETAIL, appear), false)
+    private fun header(): FlowLayout = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
+        padding(Insets.of(8, 7, AdminStyle.PAD, AdminStyle.PAD))
+        gap(6)
+        child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
+            gap(6)
+            verticalAlignment(VerticalAlignment.CENTER)
+            child(UIContainers.horizontalFlow(Sizing.fixed(5), Sizing.fixed(5)).apply { surface(Surface.flat(Palette.BRAND)) })
+            child(screenKit.text(AdminStyle.TITLE, Palette.TEXT))
+            child(screenKit.text(AdminStyle.SUBTITLE, Palette.MUTED))
+        })
+        child(StatusBar(screenKit).build())
     }
 
-    private fun footer(graphics: GuiGraphicsExtractor, left: Int, top: Int, width: Int, appear: Float) {
-        graphics.fill(left, top, left + width, top + 1, Vignette.alpha(RULE, appear))
-        val y = top + (FOOTER_HEIGHT - font.lineHeight) / 2 + 1
-        val message = flash
-        val since = System.currentTimeMillis() - flashAt
-        if (message != null && since < FLASH_MILLIS) {
-            val fade = (1f - (since - FLASH_HOLD_MILLIS).coerceAtLeast(0L) / (FLASH_MILLIS - FLASH_HOLD_MILLIS).toFloat()) * appear
-            graphics.text(font, "✔ $message", left + PAD, y, Vignette.alpha(Palette.BRAND, fade), false)
-        } else {
-            graphics.text(font, HINT, left + PAD, y, Vignette.alpha(Palette.MUTED, appear), false)
-        }
-    }
+    private fun rule(): FlowLayout =
+        UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1)).apply { surface(Surface.flat(AdminStyle.RULE)) }
 
-    private fun tabs(graphics: GuiGraphicsExtractor, left: Int, top: Int, bottom: Int, mouseX: Int, mouseY: Int, appear: Float) {
-        var y = top + PAD / 2
-        AdminActions.TABS.forEachIndexed { index, tab ->
-            val x0 = left + 1
-            val x1 = left + SIDEBAR_WIDTH
-            val y1 = y + TAB_HEIGHT
+    private fun drawTabs() {
+        tabs.clearChildren()
+        PAGES.forEachIndexed { index, page ->
             val chosen = index == selected
-            val hovered = mouseX in x0 until x1 && mouseY in y until y1
-            if (chosen) {
-                graphics.fill(x0, y, x1, y1, Vignette.alpha(TAB_CHOSEN, appear))
-                graphics.fill(x0, y, x0 + 2, y1, Vignette.alpha(Palette.ACCENT, appear))
-            } else if (hovered) {
-                graphics.fill(x0, y, x1, y1, Vignette.alpha(TAB_HOVER, appear))
-            }
-            val colour = if (chosen) Palette.TEXT else if (hovered) Palette.LABEL else Palette.DETAIL
-            graphics.text(font, tab, x0 + PAD, y + (TAB_HEIGHT - font.lineHeight) / 2 + 1, Vignette.alpha(colour, appear), false)
-            hits.add(x0, y, x1, y1) {
-                if (selected != index) {
-                    selected = index
-                    scroll.offset = 0
-                    click(TAB_PITCH)
+            val tab = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.TAB_HEIGHT))
+            tab.apply {
+                padding(Insets.left(if (chosen) 8 else 10))
+                verticalAlignment(VerticalAlignment.CENTER)
+                surface(Surface.flat(if (chosen) AdminStyle.TAB_CHOSEN else 0))
+                cursorStyle(CursorStyle.HAND)
+                if (chosen) child(UIContainers.horizontalFlow(Sizing.fixed(2), Sizing.fixed(AdminStyle.TAB_HEIGHT)).apply {
+                    surface(Surface.flat(Palette.BRAND))
+                    margins(Insets.right(6))
+                })
+                child(screenKit.text(page, if (chosen) Palette.TEXT else Palette.DETAIL))
+                if (!chosen) {
+                    mouseEnter().subscribe { tab.surface(Surface.flat(AdminStyle.TAB_HOVER)) }
+                    mouseLeave().subscribe { tab.surface(Surface.flat(0)) }
+                }
+                mouseDown().subscribe { _, _ ->
+                    screenLive.later { open(page) }
+                    true
                 }
             }
-            y = y1 + 1
-            if (y + TAB_HEIGHT > bottom) return
+            tabs.child(tab)
         }
     }
 
-    private fun act(action: AdminActions.Action) {
-        val target = action.opens
-        if (target != null) {
-            selected = AdminActions.TABS.indexOf(target).coerceAtLeast(0)
-            scroll.offset = 0
-            click(TAB_PITCH)
-        } else {
-            run(action.command, action.title, action.closes)
+    private fun open(page: String) {
+        val index = PAGES.indexOf(page)
+        if (index < 0 || index == selected) return
+        selected = index
+        click(TAB_PITCH)
+        drawTabs()
+        show(page)
+    }
+
+    private fun show(page: String) {
+        pageLive.clear()
+        val body = when (page) {
+            PlayersPage.TITLE -> PlayersPage(pageKit).build()
+            BorderPage.TITLE -> BorderPage(pageKit).build()
+            ActionPages.ROUND -> ActionPages.round(pageKit)
+            ActionPages.EXTRAS -> ActionPages.extras(pageKit)
+            ActionPages.SETUP -> ActionPages.setup(pageKit)
+            else -> FlowPage(pageKit) { screenLive.later { open(it) } }.build()
         }
+        content.clearChildren()
+        content.child(UIContainers.verticalScroll(Sizing.fill(100), Sizing.fill(100), body).apply {
+            scrollbar(ScrollContainer.Scrollbar.flat(Color.ofArgb(AdminStyle.TILE_HOVER)))
+            scrollbarThiccness(3)
+        })
     }
 
     private fun run(command: String, label: String, closes: Boolean) {
@@ -167,33 +159,28 @@ class AdminScreen : Screen(Component.literal("Admin")) {
             onClose()
             return
         }
-        flash = label
+        footer.text(Component.literal("✔ $label"))
+        footer.color(Color.ofArgb(Palette.BRAND))
         flashAt = System.currentTimeMillis()
+    }
+
+    override fun tick() {
+        super.tick()
+        screenLive.flush()
+        pageLive.flush()
+        if (flashAt != 0L && System.currentTimeMillis() - flashAt > AdminStyle.FLASH_MILLIS) {
+            flashAt = 0L
+            footer.text(Component.literal(AdminStyle.HINT))
+            footer.color(Color.ofArgb(Palette.MUTED))
+        }
+        if (++ticks % AdminStyle.REFRESH_TICKS == 0) {
+            screenLive.tick()
+            pageLive.tick()
+        }
     }
 
     private fun click(pitch: Float) {
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, CLICK_VOLUME))
-    }
-
-    private fun outline(graphics: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int, colour: Int) {
-        graphics.fill(x0, y0, x1, y0 + 1, colour)
-        graphics.fill(x0, y1 - 1, x1, y1, colour)
-        graphics.fill(x0, y0, x0 + 1, y1, colour)
-        graphics.fill(x1 - 1, y0, x1, y1, colour)
-    }
-
-    override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && hits.click(event.x(), event.y())) {
-            return true
-        }
-        return super.mouseClicked(event, doubled)
-    }
-
-    override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
-        if (scroll.wheel(scrollY)) {
-            return true
-        }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
@@ -204,7 +191,15 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         return super.keyPressed(event)
     }
 
-    companion object {
-        private var selected = 0
+    override fun isPauseScreen(): Boolean = false
+
+    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
+
+    private companion object {
+        val PAGES = listOf("Ablauf", ActionPages.ROUND, BorderPage.TITLE, PlayersPage.TITLE, ActionPages.EXTRAS, ActionPages.SETUP)
+        var selected = 0
+        const val CLICK_VOLUME = 0.3f
+        const val TAB_PITCH = 1.6f
+        const val RUN_PITCH = 1.2f
     }
 }
