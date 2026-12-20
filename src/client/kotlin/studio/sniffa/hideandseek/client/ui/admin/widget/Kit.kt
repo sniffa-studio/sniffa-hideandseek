@@ -6,10 +6,12 @@ import io.wispforest.owo.ui.container.FlowLayout
 import io.wispforest.owo.ui.container.UIContainers
 import io.wispforest.owo.ui.core.Color
 import io.wispforest.owo.ui.core.CursorStyle
+import io.wispforest.owo.ui.core.HorizontalAlignment
 import io.wispforest.owo.ui.core.Insets
 import io.wispforest.owo.ui.core.Sizing
 import io.wispforest.owo.ui.core.Surface
 import io.wispforest.owo.ui.core.VerticalAlignment
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle
 import studio.sniffa.hideandseek.client.ui.theme.Palette
@@ -42,101 +44,109 @@ class Kit(val live: Live, private val runner: Runner) {
     fun heading(title: String, hint: String = ""): FlowLayout =
         UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
             gap(3)
-            margins(Insets.top(2))
-            child(text(title.uppercase(), Palette.BRAND))
+            child(text(title, Palette.TEXT))
             if (hint.isNotEmpty()) child(text(hint, Palette.MUTED))
         }
 
     fun page(): FlowLayout =
         UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(AdminStyle.PAD)
-            padding(Insets.of(0, 0, 0, 6))
+            gap(14)
+            padding(Insets.of(2, 6, 0, 8))
         }
 
     fun section(title: String, hint: String, actions: List<Action>, columns: Int = 3): FlowLayout =
         UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(5)
+            gap(7)
             child(heading(title, hint))
-            child(grid(actions.map { tile(it) }, columns))
+            child(grid(actions, columns))
         }
 
-    fun grid(tiles: List<FlowLayout>, columns: Int): FlowLayout =
-        UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
+    fun grid(actions: List<Action>, columns: Int): FlowLayout {
+        val share = Sizing.fill((100 - 2 * (columns - 1)) / columns)
+        return UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
             gap(AdminStyle.GAP)
-            tiles.chunked(columns).forEach { chunk ->
+            actions.chunked(columns).forEach { chunk ->
                 child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
                     gap(AdminStyle.GAP)
-                    chunk.forEach { child(it) }
-                    repeat(columns - chunk.size) {
-                        child(UIContainers.horizontalFlow(Sizing.expand(100), Sizing.fixed(AdminStyle.TILE_HEIGHT)))
-                    }
+                    chunk.forEach { child(button(it, share)) }
                 })
             }
         }
+    }
 
-    fun tile(action: Action): FlowLayout {
-        val title = text(action.title, when (action.tone) {
+    fun rule(): FlowLayout =
+        UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1)).apply { surface(Surface.flat(AdminStyle.RULE)) }
+
+    fun button(action: Action, width: Sizing): FlowLayout {
+        val danger = action.tone == Tone.DANGER
+        val label = text(action.title, when (action.tone) {
             Tone.DANGER -> Palette.ERROR
             Tone.QUIET -> Palette.DETAIL
             Tone.NORMAL -> Palette.TEXT
         })
-        val detail = text(action.detail, Palette.DETAIL)
+        val outline = if (danger) AdminStyle.DANGER_OUTLINE else AdminStyle.OUTLINE
+        val hover = if (danger) AdminStyle.DANGER_HOVER else AdminStyle.HOVER
         var armedAt = 0L
-        val box = UIContainers.verticalFlow(Sizing.expand(100), Sizing.fixed(AdminStyle.TILE_HEIGHT))
+        val box = UIContainers.horizontalFlow(width, Sizing.fixed(AdminStyle.BUTTON_HEIGHT))
         box.apply {
-            gap(2)
-            padding(Insets.of(5, 0, 8, 4))
-            surface(Surface.flat(AdminStyle.TILE))
+            padding(Insets.horizontal(8))
+            horizontalAlignment(HorizontalAlignment.CENTER)
+            verticalAlignment(VerticalAlignment.CENTER)
+            surface(Surface.outline(outline))
             cursorStyle(CursorStyle.HAND)
-            child(title)
-            if (action.detail.isNotEmpty()) child(detail)
-            mouseEnter().subscribe {
-                box.surface(Surface.flat(if (action.tone == Tone.DANGER) AdminStyle.DANGER_HOVER else AdminStyle.TILE_HOVER))
-            }
-            mouseLeave().subscribe { box.surface(Surface.flat(AdminStyle.TILE)) }
+            if (action.detail.isNotEmpty()) tooltip(Component.literal(action.detail))
+            child(label)
+            mouseEnter().subscribe { box.surface(Surface.flat(hover).and(Surface.outline(outline))) }
+            mouseLeave().subscribe { box.surface(Surface.outline(outline)) }
             mouseDown().subscribe { _, _ ->
                 val now = System.currentTimeMillis()
-                if (action.tone == Tone.DANGER && now - armedAt > AdminStyle.CONFIRM_MILLIS) {
+                if (danger && now - armedAt > AdminStyle.CONFIRM_MILLIS) {
                     armedAt = now
-                    detail.text(Component.literal("Nochmal klicken"))
-                    detail.color(Color.ofArgb(Palette.ERROR))
-                    if (action.detail.isEmpty()) box.child(detail)
+                    label.text(Component.literal("Sicher?"))
                     return@subscribe true
                 }
                 armedAt = 0L
+                label.text(Component.literal(action.title))
                 live.later { action.press?.invoke() ?: run(action.command, action.title, action.closes) }
                 true
             }
         }
-        if (action.tone == Tone.DANGER) {
+        if (danger) {
             live.add {
                 if (armedAt != 0L && System.currentTimeMillis() - armedAt > AdminStyle.CONFIRM_MILLIS) {
                     armedAt = 0L
-                    detail.text(Component.literal(action.detail))
-                    detail.color(Color.ofArgb(Palette.DETAIL))
+                    label.text(Component.literal(action.title))
                 }
             }
         }
         return box
     }
 
-    fun chip(value: String, colour: Int, filled: Boolean = false, press: (() -> Unit)? = null): FlowLayout {
-        val label = text(value, if (filled) AdminStyle.ON_GREEN else colour)
-        val box = UIContainers.horizontalFlow(Sizing.content(), Sizing.fixed(14))
-        return box.apply {
-            padding(Insets.of(3, 0, 6, 6))
-            surface(Surface.flat(if (filled) colour else AdminStyle.CHIP))
-            verticalAlignment(VerticalAlignment.CENTER)
-            child(label)
-            if (press != null) {
-                cursorStyle(CursorStyle.HAND)
-                mouseEnter().subscribe { if (!filled) box.surface(Surface.flat(AdminStyle.TILE_HOVER)) }
-                mouseLeave().subscribe { if (!filled) box.surface(Surface.flat(AdminStyle.CHIP)) }
-                mouseDown().subscribe { _, _ ->
-                    live.later(press)
-                    true
-                }
+    fun small(title: String, tone: Tone = Tone.NORMAL, width: Sizing = Sizing.content(), press: () -> Unit): FlowLayout =
+        button(Action(title, "", tone = tone, press = press), width)
+
+    fun choice(options: List<String>, chosen: Int, pick: (Int) -> Unit): FlowLayout =
+        UIContainers.horizontalFlow(Sizing.content(), Sizing.content()).apply {
+            gap(10)
+            options.forEachIndexed { index, option ->
+                val on = index == chosen
+                val label = text(option, if (on) Palette.TEXT else Palette.DETAIL)
+                child(UIContainers.verticalFlow(Sizing.content(), Sizing.content()).apply {
+                    gap(2)
+                    cursorStyle(CursorStyle.HAND)
+                    child(label)
+                    child(UIContainers.horizontalFlow(Sizing.fixed(Minecraft.getInstance().font.width(option)), Sizing.fixed(1)).apply {
+                        surface(Surface.flat(if (on) Palette.BRAND else 0))
+                    })
+                    if (!on) {
+                        mouseEnter().subscribe { label.color(Color.ofArgb(Palette.LABEL)) }
+                        mouseLeave().subscribe { label.color(Color.ofArgb(Palette.DETAIL)) }
+                    }
+                    mouseDown().subscribe { _, _ ->
+                        live.later { pick(index) }
+                        true
+                    }
+                })
             }
         }
-    }
 }

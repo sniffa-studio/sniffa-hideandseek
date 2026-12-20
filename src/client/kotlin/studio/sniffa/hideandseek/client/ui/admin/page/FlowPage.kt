@@ -5,7 +5,6 @@ import io.wispforest.owo.ui.container.UIContainers
 import io.wispforest.owo.ui.core.Color
 import io.wispforest.owo.ui.core.Insets
 import io.wispforest.owo.ui.core.Sizing
-import io.wispforest.owo.ui.core.Surface
 import io.wispforest.owo.ui.core.VerticalAlignment
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.client.state.RoundState
@@ -16,13 +15,12 @@ import studio.sniffa.hideandseek.client.ui.theme.Palette
 
 class FlowPage(private val kit: Kit, private val open: (String) -> Unit) {
 
-    private enum class Mark(val symbol: String, val colour: Int) {
-        DONE("✔", Palette.BRAND), OPEN("○", Palette.MUTED), WARN("!", Palette.WARNING), NEXT("→", Palette.LABEL)
+    private enum class Mark(val word: String, val colour: Int) {
+        DONE("erledigt", Palette.BRAND), OPEN("", Palette.MUTED), WARN("prüfen", Palette.WARNING)
     }
 
     private class Step(
         val title: String,
-        val detail: String,
         val button: String,
         val danger: Boolean = false,
         val mark: () -> Mark,
@@ -30,104 +28,71 @@ class FlowPage(private val kit: Kit, private val open: (String) -> Unit) {
     )
 
     fun build(): FlowLayout = kit.page().apply {
-        child(kit.heading("Event-Abend", "Von oben nach unten. Häkchen kommen live vom Server."))
+        child(kit.heading("Event-Abend", "Von oben nach unten. Der Stand kommt live vom Server."))
         child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(AdminStyle.GAP)
-            steps().forEachIndexed { index, step -> child(row(index + 1, step)) }
+            child(kit.rule())
+            steps().forEachIndexed { index, step ->
+                child(row(index + 1, step))
+                child(kit.rule())
+            }
         })
     }
 
     private fun steps(): List<Step> {
         val state = { AdminState.latest }
         return listOf(
-            Step("Event-Preset laden", "Besetzung, Map, Zeiten, Gate", "Laden", mark = {
+            Step("Event-Preset laden", "Laden", mark = {
                 val s = state()
                 when {
-                    s == null -> Mark.OPEN
-                    s.preset == "event" && !s.presetChanged -> Mark.DONE
-                    s.preset == "event" -> Mark.WARN
-                    else -> Mark.OPEN
+                    s == null || s.preset != "event" -> Mark.OPEN
+                    s.presetChanged -> Mark.WARN
+                    else -> Mark.DONE
                 }
             }, press = { kit.run("hspreset load event confirm", "Event-Preset geladen") }),
-            Step("Vorschau aus", "sonst gibt es kein Intro", "Aus", mark = {
-                if (state()?.preview == false) Mark.DONE else Mark.WARN
-            }, press = { kit.run("hspreview aus", "Vorschau aus") }),
-            Step("Markt an", "alle warten am Markt, Radius 80", "An", mark = {
-                if (state()?.market == true) Mark.DONE else Mark.OPEN
-            }, press = { kit.run("hsmarkt an 80", "Markt an") }),
-            Step("Gate öffnen", "Spieler dürfen rein", "Öffnen", mark = {
-                if (state()?.gateOpen == true || RoundState.running) Mark.DONE else Mark.OPEN
-            }, press = { kit.run("hsgate open", "Gate offen") }),
-            Step("Sucher wählen und starten", "unter Spieler", "Spieler →", mark = {
-                if (RoundState.running) Mark.DONE else Mark.OPEN
-            }, press = { open(PlayersPage.TITLE) }),
-            Step("Gate schließen", "nur wer drin war", "Schließen", mark = {
-                when {
-                    !RoundState.running -> Mark.OPEN
-                    state()?.gateOpen == false -> Mark.DONE
-                    else -> Mark.OPEN
+            Step("Vorschau aus", "Aus", mark = {
+                when (state()?.preview) {
+                    false -> Mark.DONE
+                    true -> Mark.WARN
+                    null -> Mark.OPEN
                 }
+            }, press = { kit.run("hspreview aus", "Vorschau aus") }),
+            Step("Markt an", "An", mark = { if (state()?.market == true) Mark.DONE else Mark.OPEN },
+                press = { kit.run("hsmarkt an 80", "Markt an") }),
+            Step("Gate öffnen", "Öffnen", mark = { if (state()?.gateOpen == true || RoundState.running) Mark.DONE else Mark.OPEN },
+                press = { kit.run("hsgate open", "Gate offen") }),
+            Step("Sucher wählen und starten", "Spieler", mark = { if (RoundState.running) Mark.DONE else Mark.OPEN },
+                press = { open(PlayersPage.TITLE) }),
+            Step("Gate schließen", "Schließen", mark = {
+                if (RoundState.running && state()?.gateOpen == false) Mark.DONE else Mark.OPEN
             }, press = { kit.run("hsgate close", "Gate zu") }),
-            Step("Border steuern", "kleiner machen, wenn es zäh wird", "Border →", mark = { Mark.NEXT },
-                press = { open(BorderPage.TITLE) }),
-            Step("Runde beenden", "danach Siegerehrung und Abspann", "Beenden", danger = true, mark = {
-                if (RoundState.phase == RoundState.Phase.ENDED) Mark.DONE else Mark.OPEN
-            }, press = { kit.run("hsround stop", "Runde beendet") }),
+            Step("Border kleiner machen", "Border", mark = { Mark.OPEN }, press = { open(BorderPage.TITLE) }),
+            Step("Runde beenden", "Beenden", danger = true,
+                mark = { if (RoundState.phase == RoundState.Phase.ENDED) Mark.DONE else Mark.OPEN },
+                press = { kit.run("hsround stop", "Runde beendet") }),
         )
     }
 
     private fun row(number: Int, step: Step): FlowLayout {
-        val mark = kit.text("", Palette.MUTED)
-        val row = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.TILE_HEIGHT))
+        val title = kit.text(step.title, Palette.TEXT)
+        val status = kit.text("", Palette.MUTED)
         kit.live.add {
             val now = step.mark()
-            mark.text(Component.literal(now.symbol))
-            mark.color(Color.ofArgb(now.colour))
-            row.surface(Surface.flat(if (now == Mark.DONE) AdminStyle.DONE_ROW else AdminStyle.TILE))
+            status.text(Component.literal(now.word))
+            status.color(Color.ofArgb(now.colour))
+            title.color(Color.ofArgb(if (now == Mark.DONE) Palette.DETAIL else Palette.TEXT))
         }
-        return row.apply {
-            padding(Insets.of(0, 0, 8, 5))
-            gap(8)
+        return UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT + 2)).apply {
+            padding(Insets.horizontal(2))
+            gap(10)
             verticalAlignment(VerticalAlignment.CENTER)
-            child(UIContainers.horizontalFlow(Sizing.fixed(10), Sizing.content()).apply { child(mark) })
-            child(kit.text("$number", Palette.MUTED))
-            child(UIContainers.verticalFlow(Sizing.expand(100), Sizing.content()).apply {
-                gap(2)
-                child(kit.text(step.title, Palette.TEXT))
-                child(kit.text(step.detail, Palette.DETAIL))
-            })
-            child(confirmChip(step))
+            child(kit.text("$number", Palette.MUTED).apply { horizontalSizing(Sizing.fixed(8)) })
+            child(UIContainers.horizontalFlow(Sizing.expand(100), Sizing.content()).apply { child(title) })
+            child(status)
+            child(kit.small(step.button, if (step.danger) Kit.Tone.DANGER else Kit.Tone.NORMAL, Sizing.fixed(BUTTON_WIDTH), step.press))
         }
     }
 
-    private fun confirmChip(step: Step): FlowLayout {
-        var armedAt = 0L
-        val holder = UIContainers.horizontalFlow(Sizing.content(), Sizing.content())
-        fun draw(armed: Boolean) {
-            holder.clearChildren()
-            holder.child(kit.chip(if (armed) "Sicher?" else step.button, if (step.danger) Palette.ERROR else Palette.BRAND, filled = armed) {
-                val now = System.currentTimeMillis()
-                if (step.danger && now - armedAt > AdminStyle.CONFIRM_MILLIS) {
-                    armedAt = now
-                    kit.live.later { draw(true) }
-                } else {
-                    armedAt = 0L
-                    kit.live.later {
-                        draw(false)
-                        step.press()
-                    }
-                }
-            })
-        }
-        draw(false)
-        if (step.danger) {
-            kit.live.add {
-                if (armedAt != 0L && System.currentTimeMillis() - armedAt > AdminStyle.CONFIRM_MILLIS) {
-                    armedAt = 0L
-                    draw(false)
-                }
-            }
-        }
-        return holder
+    private companion object {
+        const val BUTTON_WIDTH = 66
     }
 }

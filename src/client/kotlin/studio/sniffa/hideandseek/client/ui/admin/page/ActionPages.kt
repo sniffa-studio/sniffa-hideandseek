@@ -16,7 +16,7 @@ object ActionPages {
 
     fun round(kit: Kit): FlowLayout = kit.page().apply {
         child(kit.section("Runde", "Während die Runde läuft.", listOf(
-            Action("Verstecken überspringen", "Jagd beginnt sofort", "hsskip"),
+            Action("Jagd starten", "Verstecken sofort beenden", "hsskip"),
             Action("Fortsetzen", "nach einer Pause", "hsround resume"),
             Action("Runde stoppen", "Siegerehrung folgt", "hsround stop", Tone.DANGER),
         )))
