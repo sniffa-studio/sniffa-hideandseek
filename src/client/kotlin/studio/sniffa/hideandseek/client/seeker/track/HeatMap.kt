@@ -113,18 +113,7 @@ object HeatMap {
         val warm = bodies(at, camera)
         if (warm.isEmpty()) return
 
-        val seconds = elapsed / 1000f
-
-        val parameters = Matrix4f().zero()
-            .m00(radius).m01(seconds)
-
-        warm.forEachIndexed { slot, body ->
-            when (slot) {
-                0 -> parameters.m10(body.x).m11(body.y).m12(body.z).m13(1f)
-                1 -> parameters.m20(body.x).m21(body.y).m22(body.z).m23(1f)
-                2 -> parameters.m30(body.x).m31(body.y).m32(body.z).m33(1f)
-            }
-        }
+        val parameters = parameters(warm, elapsed / 1000f)
 
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             RenderSystem.getModelViewMatrixCopy(),
@@ -132,7 +121,6 @@ object HeatMap {
             Vector3f(),
             parameters,
         )
-
 
         QuadPass.draw(
             "sniffa heat",
@@ -143,5 +131,19 @@ object HeatMap {
             current.vertices.slice(),
             current.indexCount,
         )
+    }
+
+    private fun parameters(warm: List<Vector3f>, seconds: Float): Matrix4f {
+        val parameters = Matrix4f().zero()
+            .m00(radius).m01(seconds)
+
+        warm.forEachIndexed { slot, body ->
+            when (slot) {
+                0 -> parameters.m10(body.x).m11(body.y).m12(body.z).m13(1f)
+                1 -> parameters.m20(body.x).m21(body.y).m22(body.z).m23(1f)
+                2 -> parameters.m30(body.x).m31(body.y).m32(body.z).m33(1f)
+            }
+        }
+        return parameters
     }
 }
