@@ -23,14 +23,6 @@ Fabric Language Kotlin, owo-lib und GeckoLib in den `mods`-Ordner legen.
 
 Auf anderen Servern macht sie nichts.
 
-## Selbst bauen
-
-```
-./gradlew build
-```
-
-Braucht Java 25.
-
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE). Das Icon und die Logos von Sniffa und Marguhl sind ausgenommen.
