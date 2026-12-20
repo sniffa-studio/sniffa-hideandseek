@@ -3,6 +3,7 @@ package studio.sniffa.hideandseek.client.seeker.radar
 import com.mojang.blaze3d.systems.RenderSystem
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -144,10 +145,7 @@ object ScanPulse {
         }
 
         val now = System.currentTimeMillis()
-        val pulses = ScanTags.reached().entries
-            .filter { (now - it.value) / 1000f in 0f..HIT_SECONDS }
-            .sortedByDescending { it.value }
-            .take(MOST_HITS)
+        val pulses = recentHits(now)
 
         if (wave == null && pulses.isEmpty()) {
             origin = null
@@ -174,22 +172,8 @@ object ScanPulse {
         val up = view.transformDirection(Vector3f(0f, 1f, 0f)).normalize()
 
         val partialTick = client.deltaTracker.getGameTimeDeltaPartialTick(false)
-        val hits = Matrix4f().zero()
-        for (slot in 0 until MOST_HITS) {
-            hits.setColumn(slot, Vector4f(0f, 0f, 0f, -1f))
-        }
-        pulses.forEachIndexed { slot, (id, reachedAt) ->
-            val hider = level.getEntity(id) ?: return@forEachIndexed
-            val feet = hider.getPosition(partialTick)
-            val at = CameraSpace.offset(feet.x, feet.y, feet.z, camera).mulPosition(view)
-            hits.setColumn(slot, Vector4f(at.x, at.y, at.z, (now - reachedAt) / 1000f))
-        }
-
-        val parameters = Matrix4f()
-            .m00(leading).m01(SPACING).m02(THICKNESS).m03(range)
-            .m10((now - startedAt) / 1000f)
-            .m11(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f)
-            .m20(up.x).m21(up.y).m22(up.z)
+        val hits = hitColumns(level, pulses, camera, view, now, partialTick)
+        val parameters = parameters(leading, now, up)
 
         val transform = RenderSystem.getDynamicUniforms().writeTransform(
             hits,
@@ -197,7 +181,6 @@ object ScanPulse {
             viewOrigin,
             parameters,
         )
-
 
         QuadPass.draw(
             "sniffa sonar",
@@ -212,4 +195,33 @@ object ScanPulse {
             },
         )
     }
+
+    private fun recentHits(now: Long): List<Map.Entry<Int, Long>> =
+        ScanTags.reached().entries
+            .filter { (now - it.value) / 1000f in 0f..HIT_SECONDS }
+            .sortedByDescending { it.value }
+            .take(MOST_HITS)
+
+    private fun hitColumns(
+        level: ClientLevel, pulses: List<Map.Entry<Int, Long>>, camera: Vec3, view: Matrix4f, now: Long, partialTick: Float,
+    ): Matrix4f {
+        val hits = Matrix4f().zero()
+        for (slot in 0 until MOST_HITS) {
+            hits.setColumn(slot, Vector4f(0f, 0f, 0f, -1f))
+        }
+        pulses.forEachIndexed { slot, (id, reachedAt) ->
+            val hider = level.getEntity(id) ?: return@forEachIndexed
+            val feet = hider.getPosition(partialTick)
+            val at = CameraSpace.offset(feet.x, feet.y, feet.z, camera).mulPosition(view)
+            hits.setColumn(slot, Vector4f(at.x, at.y, at.z, (now - reachedAt) / 1000f))
+        }
+        return hits
+    }
+
+    private fun parameters(leading: Float, now: Long, up: Vector3f): Matrix4f =
+        Matrix4f()
+            .m00(leading).m01(SPACING).m02(THICKNESS).m03(range)
+            .m10((now - startedAt) / 1000f)
+            .m11(if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f)
+            .m20(up.x).m21(up.y).m22(up.z)
 }
