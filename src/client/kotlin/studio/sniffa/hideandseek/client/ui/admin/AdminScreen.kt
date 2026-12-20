@@ -8,27 +8,43 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.world.level.GameType
 import org.lwjgl.glfw.GLFW
 import studio.sniffa.hideandseek.client.setup.Keybindings
-import studio.sniffa.hideandseek.client.state.RoundState
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.APPEAR_DROP
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.APPEAR_MILLIS
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.BACKDROP
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.CLICK_VOLUME
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.EDGE
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.FLASH_HOLD_MILLIS
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.FLASH_MILLIS
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.FOOTER_HEIGHT
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.HEADER_HEIGHT
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.HINT
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.MARGIN
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PAD
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PANEL
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PANEL_HEIGHT
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.PANEL_WIDTH
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.RULE
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.RUN_PITCH
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.SIDEBAR_WIDTH
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.SUBTITLE
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_CHOSEN
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HEIGHT
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_HOVER
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TAB_PITCH
+import studio.sniffa.hideandseek.client.ui.admin.AdminStyle.TITLE
 import studio.sniffa.hideandseek.client.ui.hud.Vignette
 import studio.sniffa.hideandseek.client.ui.theme.Palette
-import kotlin.math.max
 import kotlin.math.min
 
 class AdminScreen : Screen(Component.literal("Admin")) {
 
-    private class Hit(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val run: () -> Unit) {
-        fun contains(x: Double, y: Double): Boolean = x >= x0 && x < x1 && y >= y0 && y < y1
-    }
-
-    private class Row(val name: String, val spectating: Boolean)
-
     private val openedAt = System.currentTimeMillis()
-    private val hits = ArrayList<Hit>()
-    private var scroll = 0
-    private var maxScroll = 0
+    private val hits = HitAreas()
+    private val scroll = AdminScroll()
+    private val grid = ActionGrid(hits, scroll, ::act)
+    private val players = PlayerList(hits, scroll, ::run)
     private var flash: String? = null
     private var flashAt = 0L
 
@@ -62,9 +78,9 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         val contentRight = left + panelWidth - PAD
         val tab = AdminActions.TABS[selected]
         if (tab == AdminActions.PLAYERS_TAB) {
-            players(graphics, contentLeft, bodyTop + PAD, contentRight, bodyBottom - PAD / 2, mouseX, mouseY, appear)
+            players.draw(graphics, font, contentLeft, bodyTop + PAD, contentRight, bodyBottom - PAD / 2, mouseX, mouseY, appear)
         } else {
-            section(graphics, AdminActions.SECTIONS.first { it.tab == tab }, contentLeft, bodyTop + PAD, contentRight, bodyBottom,
+            grid.draw(graphics, font, AdminActions.SECTIONS.first { it.tab == tab }, contentLeft, bodyTop + PAD, contentRight, bodyBottom,
                 mouseX, mouseY, appear)
         }
 
@@ -111,10 +127,10 @@ class AdminScreen : Screen(Component.literal("Admin")) {
             }
             val colour = if (chosen) Palette.TEXT else if (hovered) Palette.LABEL else Palette.DETAIL
             graphics.text(font, tab, x0 + PAD, y + (TAB_HEIGHT - font.lineHeight) / 2 + 1, Vignette.alpha(colour, appear), false)
-            hits += Hit(x0, y, x1, y1) {
+            hits.add(x0, y, x1, y1) {
                 if (selected != index) {
                     selected = index
-                    scroll = 0
+                    scroll.offset = 0
                     click(TAB_PITCH)
                 }
             }
@@ -123,131 +139,15 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         }
     }
 
-    private fun section(
-        graphics: GuiGraphicsExtractor, section: AdminActions.Section, left: Int, top: Int, right: Int, bottom: Int,
-        mouseX: Int, mouseY: Int, appear: Float,
-    ) {
-        graphics.text(font, section.title, left, top, Vignette.alpha(Palette.TEXT, appear), false)
-        graphics.text(font, section.hint, left, top + font.lineHeight + 3, Vignette.alpha(Palette.MUTED, appear), false)
-        val gridTop = top + font.lineHeight * 2 + 10
-        val gridBottom = bottom - PAD / 2
-        val columns = if (right - left >= THREE_COLUMNS_FROM) 3 else 2
-        val tileWidth = (right - left - TILE_GAP * (columns - 1)) / columns
-        val rowCount = (section.actions.size + columns - 1) / columns
-        val visibleRows = max(1, (gridBottom - gridTop + TILE_GAP) / (TILE_HEIGHT + TILE_GAP))
-        maxScroll = max(0, rowCount - visibleRows)
-        scroll = scroll.coerceIn(0, maxScroll)
-        graphics.enableScissor(left, gridTop, right, gridBottom)
-        section.actions.forEachIndexed { index, action ->
-            val row = index / columns - scroll
-            if (row < 0 || row > visibleRows) return@forEachIndexed
-            val x0 = left + (index % columns) * (tileWidth + TILE_GAP)
-            val y0 = gridTop + row * (TILE_HEIGHT + TILE_GAP)
-            tile(graphics, action, x0, y0, x0 + tileWidth, y0 + TILE_HEIGHT, mouseX, mouseY, appear, gridBottom)
-        }
-        graphics.disableScissor()
-        scrollbar(graphics, right, gridTop, gridBottom, visibleRows, rowCount, appear)
-    }
-
-    private fun scrollbar(graphics: GuiGraphicsExtractor, right: Int, top: Int, bottom: Int, visible: Int, total: Int, appear: Float) {
-        if (maxScroll <= 0) return
-        val track = bottom - top
-        val thumb = max(12, track * visible / total)
-        val at = top + (track - thumb) * scroll / maxScroll
-        graphics.fill(right + 3, at, right + 5, at + thumb, Vignette.alpha(Palette.DETAIL, appear * 0.6f))
-    }
-
-    private fun tile(
-        graphics: GuiGraphicsExtractor, action: AdminActions.Action, x0: Int, y0: Int, x1: Int, y1: Int,
-        mouseX: Int, mouseY: Int, appear: Float, bottom: Int,
-    ) {
-        val hovered = mouseX in x0 until x1 && mouseY in y0 until y1 && mouseY < bottom
-        val accent = if (action.danger) Palette.ERROR else Palette.ACCENT
-        graphics.fill(x0, y0, x1, y1, Vignette.alpha(if (hovered) TILE_HOVER else TILE, appear))
-        if (hovered) graphics.fill(x0, y0, x0 + 2, y1, Vignette.alpha(accent, appear))
-        val titleColour = if (action.danger) Palette.ERROR else Palette.TEXT
-        val textLeft = x0 + 8
-        val title = fit(action.title, x1 - textLeft - 6)
-        if (action.detail.isEmpty()) {
-            graphics.text(font, title, textLeft, y0 + (TILE_HEIGHT - font.lineHeight) / 2 + 1, Vignette.alpha(titleColour, appear), false)
+    private fun act(action: AdminActions.Action) {
+        val target = action.opens
+        if (target != null) {
+            selected = AdminActions.TABS.indexOf(target).coerceAtLeast(0)
+            scroll.offset = 0
+            click(TAB_PITCH)
         } else {
-            graphics.text(font, title, textLeft, y0 + 6, Vignette.alpha(titleColour, appear), false)
-            graphics.text(font, fit(action.detail, x1 - textLeft - 6), textLeft, y0 + 7 + font.lineHeight,
-                Vignette.alpha(Palette.DETAIL, appear), false)
+            run(action.command, action.title, action.closes)
         }
-        hits += Hit(x0, y0, x1, min(y1, bottom)) {
-            val target = action.opens
-            if (target != null) {
-                selected = AdminActions.TABS.indexOf(target).coerceAtLeast(0)
-                scroll = 0
-                click(TAB_PITCH)
-            } else {
-                run(action.command, action.title, action.closes)
-            }
-        }
-    }
-
-    private fun players(
-        graphics: GuiGraphicsExtractor, left: Int, top: Int, right: Int, bottom: Int, mouseX: Int, mouseY: Int, appear: Float,
-    ) {
-        graphics.text(font, "Spieler", left, top, Vignette.alpha(Palette.TEXT, appear), false)
-        val running = RoundState.phase == RoundState.Phase.HIDING || RoundState.phase == RoundState.Phase.HUNT
-        graphics.text(font, if (running) "Dazuholen macht ihn sofort zum Sucher." else "Sucher startet die Runde.",
-            left, top + font.lineHeight + 3, Vignette.alpha(Palette.MUTED, appear), false)
-        val listTop = top + font.lineHeight * 2 + 10
-        val rows = rows()
-        val visible = max(1, (bottom - listTop) / (ROW_HEIGHT + 1))
-        maxScroll = max(0, rows.size - visible)
-        scroll = scroll.coerceIn(0, maxScroll)
-        graphics.enableScissor(left, listTop, right, bottom)
-        rows.drop(scroll).take(visible + 1).forEachIndexed { index, row ->
-            val y0 = listTop + index * (ROW_HEIGHT + 1)
-            val y1 = y0 + ROW_HEIGHT
-            val hovered = mouseX in left until right && mouseY in y0 until y1 && mouseY < bottom
-            graphics.fill(left, y0, right, y1, Vignette.alpha(if (hovered) TILE_HOVER else TILE, appear))
-            val textY = y0 + (ROW_HEIGHT - font.lineHeight) / 2 + 1
-            graphics.text(font, row.name, left + 8, textY, Vignette.alpha(if (row.spectating) Palette.DETAIL else Palette.TEXT, appear), false)
-            if (row.spectating) {
-                graphics.text(font, "zuschauer", left + 14 + font.width(row.name), textY, Vignette.alpha(Palette.MUTED, appear), false)
-            }
-            var x1 = right - 4
-            x1 = if (running) {
-                chip(graphics, "Dazuholen", x1, y0, mouseX, mouseY, appear, Palette.ACCENT, bottom) {
-                    run("hsround seeker ${row.name}", "${row.name} sucht jetzt mit", false)
-                } - 4
-            } else {
-                chip(graphics, "Sucher", x1, y0, mouseX, mouseY, appear, Palette.ACCENT, bottom) {
-                    run("hsround start ${row.name}", "Runde mit ${row.name} als Sucher", true)
-                } - 4
-            }
-            chip(graphics, "TP", x1, y0, mouseX, mouseY, appear, Palette.LABEL, bottom) {
-                run("tp ${row.name}", "Zu ${row.name}", true)
-            }
-        }
-        graphics.disableScissor()
-        scrollbar(graphics, right, listTop, bottom, visible, rows.size, appear)
-    }
-
-    private fun chip(
-        graphics: GuiGraphicsExtractor, label: String, right: Int, top: Int, mouseX: Int, mouseY: Int, appear: Float, colour: Int,
-        bottom: Int, run: () -> Unit,
-    ): Int {
-        val width = font.width(label) + 12
-        val x0 = right - width
-        val y0 = top + 3
-        val y1 = top + ROW_HEIGHT - 3
-        val hovered = mouseX in x0 until right && mouseY in y0 until y1 && mouseY < bottom
-        graphics.fill(x0, y0, right, y1, Vignette.alpha(if (hovered) colour else CHIP, appear))
-        graphics.text(font, label, x0 + 6, y0 + (y1 - y0 - font.lineHeight) / 2 + 1,
-            Vignette.alpha(if (hovered) CHIP_TEXT_HOVER else colour, appear), false)
-        if (y1 <= bottom) hits += Hit(x0, y0, right, y1, run)
-        return x0
-    }
-
-    private fun rows(): List<Row> {
-        val infos = Minecraft.getInstance().connection?.onlinePlayers ?: return emptyList()
-        return infos.map { Row(it.profile.name(), it.gameMode == GameType.SPECTATOR) }
-            .sortedWith(compareBy<Row> { it.spectating }.thenBy { it.name.lowercase() })
     }
 
     private fun run(command: String, label: String, closes: Boolean) {
@@ -266,13 +166,6 @@ class AdminScreen : Screen(Component.literal("Admin")) {
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, CLICK_VOLUME))
     }
 
-    private fun fit(text: String, room: Int): String {
-        if (font.width(text) <= room) return text
-        var cut = text
-        while (cut.isNotEmpty() && font.width("$cut…") > room) cut = cut.dropLast(1)
-        return "$cut…"
-    }
-
     private fun outline(graphics: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int, colour: Int) {
         graphics.fill(x0, y0, x1, y0 + 1, colour)
         graphics.fill(x0, y1 - 1, x1, y1, colour)
@@ -283,18 +176,14 @@ class AdminScreen : Screen(Component.literal("Admin")) {
     private fun smooth(t: Float): Float = t * t * (3f - 2f * t)
 
     override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            hits.lastOrNull { it.contains(event.x(), event.y()) }?.let {
-                it.run()
-                return true
-            }
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && hits.click(event.x(), event.y())) {
+            return true
         }
         return super.mouseClicked(event, doubled)
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
-        if (scrollY != 0.0 && maxScroll > 0) {
-            scroll = (scroll - scrollY.toInt().coerceIn(-1, 1)).coerceIn(0, maxScroll)
+        if (scroll.wheel(scrollY)) {
             return true
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
@@ -310,39 +199,5 @@ class AdminScreen : Screen(Component.literal("Admin")) {
 
     companion object {
         private var selected = 0
-
-        private const val TITLE = "ADMIN"
-        private const val SUBTITLE = "Hide & Seek"
-        private const val HINT = "Klick führt aus · H oder Esc schließt"
-        private const val PANEL_WIDTH = 460
-        private const val PANEL_HEIGHT = 280
-        private const val MARGIN = 16
-        private const val HEADER_HEIGHT = 26
-        private const val FOOTER_HEIGHT = 20
-        private const val SIDEBAR_WIDTH = 96
-        private const val PAD = 12
-        private const val TAB_HEIGHT = 18
-        private const val TILE_HEIGHT = 30
-        private const val TILE_GAP = 6
-        private const val ROW_HEIGHT = 20
-        private const val THREE_COLUMNS_FROM = 330
-        private const val APPEAR_MILLIS = 160f
-        private const val APPEAR_DROP = 6f
-        private const val FLASH_MILLIS = 2200L
-        private const val FLASH_HOLD_MILLIS = 1400L
-        private const val CLICK_VOLUME = 0.3f
-        private const val TAB_PITCH = 1.6f
-        private const val RUN_PITCH = 1.2f
-
-        private const val BACKDROP = 0x8C05080C.toInt()
-        private const val PANEL = 0xF20F1218.toInt()
-        private const val EDGE = 0x1FFFFFFF
-        private const val RULE = 0x14FFFFFF
-        private const val TAB_CHOSEN = 0x1AFFFFFF
-        private const val TAB_HOVER = 0x0DFFFFFF
-        private const val TILE = 0x0FFFFFFF
-        private const val TILE_HOVER = 0x21FFFFFF
-        private const val CHIP = 0x14FFFFFF
-        private const val CHIP_TEXT_HOVER = 0xFF0F1218.toInt()
     }
 }
