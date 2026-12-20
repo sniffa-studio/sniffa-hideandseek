@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvents
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.hud.Vignette
+import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.net.payload.cinema.CreditsPayload
 import kotlin.math.sin
 import kotlin.random.Random
@@ -103,7 +104,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val fade = fade()
-        graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, blackness()))
+        graphics.fill(0, 0, width, height, Vignette.alpha(BACKDROP, blackness()))
         val seconds = seconds()
         for (flake in flakes) {
             val y = ((flake.y + seconds * FALL_PER_SECOND * flake.speed) % 1f) * height
@@ -128,8 +129,8 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val centre = width / 2
         val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(height / 2f + contentHeight() / 2f).toInt()
         var y = height - scrolled
-        centred(graphics, "Danke!", centre, y, TITLE_SCALE, Vignette.alpha(GOLD, fade))
-        centred(graphics, "Hide & Seek · Weihnachten", centre, y + 30, 1f, Vignette.alpha(GREY, fade))
+        centred(graphics, "Danke fürs Mitspielen!", centre, y, TITLE_SCALE, Vignette.alpha(GREEN, fade))
+        centred(graphics, "Hide & Seek · Weihnachten 2026", centre, y + 30, 1f, Vignette.alpha(MUTED, fade))
         y += HEADER_HEIGHT
         for (entry in entries) {
             if (isGroup(entry)) {
@@ -138,16 +139,17 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
                 centred(graphics, entry.name, centre, y, NAME_SCALE, Vignette.alpha(WHITE, fade))
                 val roles = roles(entry)
                 if (roles.isNotEmpty()) {
-                    centred(graphics, roles, centre, y + 16, 1f, Vignette.alpha(GREY, fade))
+                    centred(graphics, roles, centre, y + 16, 1f, Vignette.alpha(MUTED, fade))
                 }
             }
             y += rowHeight(entry)
         }
         y += OUTRO_GAP
-        centred(graphics, "Frohe Weihnachten", centre, y, TITLE_SCALE, Vignette.alpha(RED, fade))
+        centred(graphics, "Frohe Weihnachten", centre, y, TITLE_SCALE, Vignette.alpha(WHITE, fade))
+        centred(graphics, "und bis zum nächsten Event", centre, y + 30, 1f, Vignette.alpha(MUTED, fade))
         val w = minOf(LOGO_SHOWN_W, width - 40)
         val h = w * LOGO_H / LOGO_W
-        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, centre - w / 2, y + 30, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, centre - w / 2, y + 52, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H,
             Vignette.alpha(WHITE, fade))
         val hint = "ESC zum Ausblenden"
         graphics.text(font, hint, width - HINT_EDGE - font.width(hint), height - HINT_EDGE - font.lineHeight, Vignette.alpha(QUIET, fade * 0.7f), false)
@@ -159,10 +161,10 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val text = title.uppercase()
         val half = (font.width(text) * GROUP_SCALE / 2f).toInt()
         val line = y + (font.lineHeight * GROUP_SCALE / 2f).toInt()
-        val colour = Vignette.alpha(GOLD, fade * GROUP_LINE_ALPHA)
+        val colour = Vignette.alpha(GREEN, fade * GROUP_LINE_ALPHA)
         graphics.fill(x - half - GROUP_LINE_GAP - GROUP_LINE, line, x - half - GROUP_LINE_GAP, line + 1, colour)
         graphics.fill(x + half + GROUP_LINE_GAP, line, x + half + GROUP_LINE_GAP + GROUP_LINE, line + 1, colour)
-        centred(graphics, text, x, y, GROUP_SCALE, Vignette.alpha(GOLD, fade))
+        centred(graphics, text, x, y, GROUP_SCALE, Vignette.alpha(GREEN, fade))
     }
 
     private fun centred(graphics: GuiGraphicsExtractor, text: String, x: Int, y: Int, scale: Float, colour: Int) {
@@ -180,16 +182,15 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val LOGO_H = 330
         const val LOGO_SHOWN_W = 220
 
-        const val BLACK = 0xFF000000.toInt()
+        const val BACKDROP = 0xFF08110C.toInt()
         const val BLACK_FADE_SECONDS = 0.6f
         const val HINT_EDGE = 8
         const val SNOW_STRENGTH = 0.35f
         const val WHITE = 0xFFFFFFFF.toInt()
-        const val GOLD = 0xFFF2C65A.toInt()
-        const val GREY = 0xFFB8C0D0.toInt()
-        const val QUIET = 0xFF8A93A6.toInt()
-        const val RED = 0xFFE8394A.toInt()
-        const val SNOW = 0xFFF4F8FF.toInt()
+        const val GREEN = Palette.BRAND
+        const val MUTED = Palette.MUTED
+        const val QUIET = 0xFF6F7F75.toInt()
+        const val SNOW = 0xFFE6F5EA.toInt()
 
         const val FLAKES = 110
         const val FALL_PER_SECOND = 0.06f
@@ -207,10 +208,10 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val GROUP_SCALE = 1.25f
         const val GROUP_LINE = 36
         const val GROUP_LINE_GAP = 10
-        const val GROUP_LINE_ALPHA = 0.6f
+        const val GROUP_LINE_ALPHA = 0.5f
         const val GROUP_MARK = "::group"
         const val OUTRO_GAP = 40
-        const val OUTRO_HEIGHT = 110
+        const val OUTRO_HEIGHT = 132
 
         const val STEP_TICKS = 12
         val ARPEGGIO = intArrayOf(1, 2, 3, 2)
