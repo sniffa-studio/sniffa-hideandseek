@@ -5,7 +5,14 @@ import studio.sniffa.hideandseek.client.setup.Keybindings
 import studio.sniffa.hideandseek.client.state.RoundState
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 
-data class RoleLook(val title: String, val colour: Int, val key: Component?, val action: String, val ready: Boolean) {
+data class RoleLook(
+    val title: String,
+    val colour: Int,
+    val key: Component?,
+    val action: String,
+    val ready: Boolean,
+    val mapKey: Component? = null,
+) {
 
     companion object {
         fun current(): RoleLook {
@@ -18,6 +25,7 @@ data class RoleLook(val title: String, val colour: Int, val key: Component?, val
                 RoundState.Role.HIDER -> RoleLook(
                     "ᴠᴇʀꜱᴛᴇᴄᴋᴇʀ", Palette.BRAND, Keybindings.shopKey(),
                     if (hiding) "Rad ab der Jagd" else "Fähigkeiten-Rad", !hiding,
+                    Keybindings.mapKey(),
                 )
                 RoundState.Role.STAFF -> RoleLook(
                     "ʀᴇɢɪᴇ", Palette.MUTED, Keybindings.watchKey(), "Teleporter", true,

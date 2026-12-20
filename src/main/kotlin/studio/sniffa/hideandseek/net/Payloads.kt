@@ -13,6 +13,7 @@ import studio.sniffa.hideandseek.net.payload.cinema.film.CeremonyPayload
 import studio.sniffa.hideandseek.net.payload.cinema.film.IntroPayload
 import studio.sniffa.hideandseek.net.payload.map.MapMetaPayload
 import studio.sniffa.hideandseek.net.payload.map.MapNeedPayload
+import studio.sniffa.hideandseek.net.payload.map.view.MapViewPayload
 import studio.sniffa.hideandseek.net.payload.map.MapSlicePayload
 import studio.sniffa.hideandseek.net.payload.map.MapTeleportPayload
 import studio.sniffa.hideandseek.net.payload.round.MomentPayload
@@ -57,6 +58,7 @@ object Payloads {
         toServer(ModsPayload.TYPE, ModsPayload.CODEC)
         toServer(PurchaseRequestPayload.TYPE, PurchaseRequestPayload.CODEC)
         toServer(MapNeedPayload.TYPE, MapNeedPayload.CODEC)
+        toServer(MapViewPayload.TYPE, MapViewPayload.CODEC)
         toServer(MapTeleportPayload.TYPE, MapTeleportPayload.CODEC)
         toServer(ZonePickPayload.TYPE, ZonePickPayload.CODEC)
 

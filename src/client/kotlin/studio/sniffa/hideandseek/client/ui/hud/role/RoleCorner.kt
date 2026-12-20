@@ -24,6 +24,7 @@ object RoleCorner {
     private const val HOTBAR_HALF = 91
     private const val ABOVE_HOTBAR = 62
     private const val READY_MILLIS = 2_400f
+    private const val MAP_ACTION = "Karte"
 
     private var wasReady = false
     private var readySince = 0L
@@ -53,16 +54,26 @@ object RoleCorner {
         if (key == null && pointsText == null) return
 
         val keyText = key?.let { "[" + it.string + "]" }
-        val hintWidth = keyText?.let { font.width(look.action) + 4 + font.width(it) } ?: 0
+        val mapText = look.mapKey?.let { "[" + it.string + "]" }
+        val hintWidth = maxOf(
+            keyText?.let { font.width(look.action) + 4 + font.width(it) } ?: 0,
+            mapText?.let { font.width(MAP_ACTION) + 4 + font.width(it) } ?: 0,
+        )
         val pointsWidth = pointsText?.let { ICON + ICON_GAP + font.width(it) } ?: 0
         val width = maxOf(hintWidth, pointsWidth)
-        val lines = (if (keyText != null) 1 else 0) + (if (pointsText != null) 1 else 0)
+        val lines = (if (keyText != null) 1 else 0) + (if (mapText != null) 1 else 0) + (if (pointsText != null) 1 else 0)
         val height = lines * (font.lineHeight + 3) - 3
 
         val right = graphics.guiWidth() - MARGIN
         val overHotbar = right - width < graphics.guiWidth() / 2 + HOTBAR_HALF + 4
         var row = graphics.guiHeight() - (if (overHotbar) ABOVE_HOTBAR else MARGIN) - height
 
+        if (mapText != null) {
+            val mapWidth = font.width(mapText)
+            graphics.text(font, mapText, right - mapWidth, row, TITLE, true)
+            graphics.text(font, MAP_ACTION, right - mapWidth - 4 - font.width(MAP_ACTION), row, Palette.MUTED, true)
+            row += font.lineHeight + 3
+        }
         if (keyText != null) {
             hint(graphics, font, keyText, look, right, row, now)
             row += font.lineHeight + 3

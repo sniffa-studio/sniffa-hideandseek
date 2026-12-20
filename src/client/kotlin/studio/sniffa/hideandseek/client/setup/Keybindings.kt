@@ -11,6 +11,7 @@ import net.minecraft.server.permissions.Permissions
 import org.lwjgl.glfw.GLFW
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.ability.AbilityCatalog
+import studio.sniffa.hideandseek.client.map.MapState
 import studio.sniffa.hideandseek.client.state.RoundState
 import studio.sniffa.hideandseek.client.ui.admin.AdminScreen
 import studio.sniffa.hideandseek.client.ui.shop.AbilityShopScreen
@@ -25,6 +26,7 @@ object Keybindings {
     private lateinit var openWatch: KeyMapping
     private lateinit var cycleWinter: KeyMapping
     private lateinit var openAdmin: KeyMapping
+    private lateinit var openMap: KeyMapping
 
     fun install() {
         openShop = KeyMappingHelper.registerKeyMapping(
@@ -36,7 +38,11 @@ object Keybindings {
         )
 
         cycleWinter = KeyMappingHelper.registerKeyMapping(
-            KeyMapping("key.hideandseek.winter_fx", GLFW.GLFW_KEY_M, CATEGORY)
+            KeyMapping("key.hideandseek.winter_fx", GLFW.GLFW_KEY_N, CATEGORY)
+        )
+
+        openMap = KeyMappingHelper.registerKeyMapping(
+            KeyMapping("key.hideandseek.open_map", GLFW.GLFW_KEY_M, CATEGORY)
         )
 
         openAdmin = KeyMappingHelper.registerKeyMapping(
@@ -51,6 +57,9 @@ object Keybindings {
             }
             while (cycleWinter.consumeClick()) {
                 client.player?.sendOverlayMessage(Component.literal("Nebel und Leuchten: " + WinterPost.cycle().label))
+            }
+            while (openMap.consumeClick()) {
+                map(client)
             }
             while (openWatch.consumeClick()) {
                 watch(client)
@@ -83,6 +92,20 @@ object Keybindings {
     fun shopKey(): Component = openShop.translatedKeyMessage
 
     fun watchKey(): Component = openWatch.translatedKeyMessage
+
+    fun mapKey(): Component = openMap.translatedKeyMessage
+
+    fun winterKey(): Component = cycleWinter.translatedKeyMessage
+
+    private fun map(client: Minecraft) {
+        val player = client.player ?: return
+        if (client.gui.screen() != null) return
+        if (RoundState.role != RoundState.Role.HIDER || !RoundState.running) {
+            player.sendOverlayMessage(Component.literal("Die Karte gibt es nur für Verstecker, während eine Runde läuft."))
+            return
+        }
+        MapState.requestView()
+    }
 
     private fun watch(client: Minecraft) {
         val player = client.player ?: return
