@@ -30,8 +30,8 @@ object Tipsy {
     private const val TICK_MILLIS = 50L
     private const val RISE_MILLIS = 700f
     private const val SETTLE_MILLIS = 1200f
-    private const val SWAY_YAW_DEGREES = 7.0
-    private const val SWAY_PITCH_DEGREES = 3.5
+    private const val SWAY_YAW_DEGREES = 11.0
+    private const val SWAY_PITCH_DEGREES = 5.5
     private const val SWAY_YAW_SPEED = 1.7
     private const val SWAY_PITCH_SPEED = 2.6
     private const val MOUSE_UNITS_PER_DEGREE = 1.0 / 0.15
@@ -63,7 +63,10 @@ object Tipsy {
     fun install() {
         RenderPipelines.register(PIPELINE)
         ClientPlayNetworking.registerGlobalReceiver(TipsyPayload.TYPE) { payload, _ -> start(payload.ticks * TICK_MILLIS) }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> endsAt = 0L }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+            endsAt = 0L
+            SwappedKeys.clear()
+        }
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
     }
 
@@ -75,6 +78,7 @@ object Tipsy {
             swayPitch = 0.0
         }
         endsAt = maxOf(endsAt, now + millis)
+        SwappedKeys.holdUntil(endsAt)
     }
 
     private fun strength(now: Long): Float {

@@ -130,7 +130,7 @@ object HiderAbilities {
     val EGGNOG = Ability(
         id = "eggnog",
         displayName = "Eierpunsch",
-        description = "Der nächste Sucher, den du siehst (bis 16 Blöcke), wird beschwipst: 6 Sekunden lang torkelt er und sieht alles doppelt.",
+        description = "Der nächste Sucher, den du siehst (bis 16 Blöcke), wird beschwipst: 8 Sekunden lang torkelt er, sieht alles doppelt und seine Tasten sind vertauscht.",
         side = Side.HIDER,
         cost = 3,
         cooldownSeconds = 60,
