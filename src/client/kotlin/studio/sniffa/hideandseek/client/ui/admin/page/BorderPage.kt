@@ -3,7 +3,6 @@ package studio.sniffa.hideandseek.client.ui.admin.page
 import io.wispforest.owo.ui.container.FlowLayout
 import io.wispforest.owo.ui.container.UIContainers
 import io.wispforest.owo.ui.core.Color
-import io.wispforest.owo.ui.core.Insets
 import io.wispforest.owo.ui.core.Sizing
 import io.wispforest.owo.ui.core.Surface
 import io.wispforest.owo.ui.core.VerticalAlignment
@@ -25,7 +24,7 @@ class BorderPage(private val kit: Kit) {
         val steps = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content())
         val nudges = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content())
         val paces = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(4)
+            gap(12)
             verticalAlignment(VerticalAlignment.CENTER)
         }
         var shownPace = -1
@@ -37,21 +36,21 @@ class BorderPage(private val kit: Kit) {
                 shownTarget = target
                 drawPaces(paces)
                 steps.clearChildren()
-                steps.child(kit.grid(STEPS.map { kit.tile(step(it)) }, STEPS.size))
+                steps.child(kit.grid(STEPS.map { step(it) }, STEPS.size))
                 nudges.clearChildren()
-                nudges.child(kit.grid(nudgeActions(target).map { kit.tile(it) }, 5))
+                nudges.child(kit.grid(nudgeActions(target), 5))
             }
         }
         return kit.page().apply {
             child(status())
             child(paces)
             child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-                gap(5)
-                child(kit.heading("Schrumpfen auf", "Radius in Blöcken. Größer als jetzt lässt sie wachsen."))
+                gap(7)
+                child(kit.heading("Schrumpfen auf", "Radius in Blöcken"))
                 child(steps)
             })
             child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-                gap(5)
+                gap(7)
                 child(kit.heading("Feinsteuern"))
                 child(nudges)
             })
@@ -64,7 +63,7 @@ class BorderPage(private val kit: Kit) {
         val where = kit.text("", Palette.DETAIL)
         val filled = UIContainers.horizontalFlow(Sizing.fixed(0), Sizing.fixed(BAR_HEIGHT))
         val bar = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(BAR_HEIGHT)).apply {
-            surface(Surface.flat(AdminStyle.CHIP))
+            surface(Surface.flat(AdminStyle.BAR))
             child(filled)
         }
         kit.live.add {
@@ -81,7 +80,7 @@ class BorderPage(private val kit: Kit) {
             val left = BorderZone.millisLeft()
             val (text, colour) = when (BorderZone.motion()) {
                 BorderZone.Motion.SHRINKING -> "schrumpft auf $target  ·  noch ${clock(left)}" to Palette.ERROR
-                BorderZone.Motion.GROWING -> "wächst auf $target  ·  noch ${clock(left)}" to Palette.BRAND
+                BorderZone.Motion.GROWING -> "wächst auf $target  ·  noch ${clock(left)}" to Palette.DETAIL
                 BorderZone.Motion.STATIONARY -> "steht" to Palette.MUTED
             }
             radius.text(Component.literal("Radius $now"))
@@ -90,7 +89,7 @@ class BorderPage(private val kit: Kit) {
             val scale = max(BAR_MAX, max(ring.radius, target.toDouble()))
             val width = bar.width()
             filled.horizontalSizing(Sizing.fixed((width * (ring.radius / scale)).roundToInt().coerceIn(0, width)))
-            filled.surface(Surface.flat(if (BorderZone.motion() == BorderZone.Motion.SHRINKING) Palette.ERROR else Palette.BRAND))
+            filled.surface(Surface.flat(if (BorderZone.motion() == BorderZone.Motion.SHRINKING) Palette.ERROR else Palette.LABEL))
             val player = Minecraft.getInstance().player
             val edge = if (player == null) "" else {
                 val toEdge = (ring.radius - hypot(player.x - ring.centerX, player.z - ring.centerZ)).roundToInt()
@@ -99,9 +98,7 @@ class BorderPage(private val kit: Kit) {
             where.text(Component.literal("Mitte ${ring.centerX.roundToInt()} / ${ring.centerZ.roundToInt()}$edge"))
         }
         return UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(5)
-            padding(Insets.of(7, 7, 8, 8))
-            surface(Surface.flat(AdminStyle.TILE))
+            gap(6)
             child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
                 gap(8)
                 verticalAlignment(VerticalAlignment.CENTER)
@@ -115,10 +112,8 @@ class BorderPage(private val kit: Kit) {
 
     private fun drawPaces(row: FlowLayout) {
         row.clearChildren()
-        row.child(kit.text("Dauer", Palette.MUTED).apply { margins(Insets.right(4)) })
-        PACES.forEachIndexed { index, pace ->
-            row.child(kit.chip(pace.label, Palette.BRAND, filled = index == chosen) { chosen = index })
-        }
+        row.child(kit.text("Dauer", Palette.MUTED))
+        row.child(kit.choice(PACES.map { it.label }, chosen) { chosen = it })
     }
 
     private fun step(radius: Int): Kit.Action {
@@ -157,7 +152,7 @@ class BorderPage(private val kit: Kit) {
         private var chosen = 2
         private const val NUDGE = 50
         private const val MIN_RADIUS = 10
-        private const val BAR_HEIGHT = 4
+        private const val BAR_HEIGHT = 2
         private const val BAR_MAX = 600.0
     }
 }
