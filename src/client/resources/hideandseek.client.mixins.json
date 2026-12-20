@@ -17,6 +17,8 @@
 		"cinema.sound.VideoSoundMixin",
 		"cinema.entity.CinemaCrowdMixin",
 		"winter.snow.SnowCurtainMixin",
+		"winter.drink.KeyMappingAccess",
+		"winter.drink.SwappedKeysMixin",
 		"prop.PropWearerMixin",
 		"cinema.view.CinemaHandMixin",
 		"cinema.sound.IntroThunderMixin",
