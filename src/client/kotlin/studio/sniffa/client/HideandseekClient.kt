@@ -7,6 +7,7 @@ import studio.sniffa.client.cinema.Cinema
 import studio.sniffa.client.winter.drink.Tipsy
 import studio.sniffa.client.cinema.VideoIntro
 import studio.sniffa.client.setup.ShaderGuard
+import studio.sniffa.client.setup.PackGuard
 import studio.sniffa.client.setup.Keybindings
 import studio.sniffa.client.map.MapOverlay
 import studio.sniffa.client.net.BorderSync
@@ -51,6 +52,7 @@ object HideandseekClient : ClientModInitializer {
 		Handshake.install()
 		studio.sniffa.client.cinema.SeekerScene.install()
 		ShaderGuard.install()
+		PackGuard.install()
 		RoleHud.install()
 		QuestLine.install()
 		ScanPulse.install()
