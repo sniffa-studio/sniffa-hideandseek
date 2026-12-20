@@ -81,7 +81,9 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     private fun contentHeight(): Int = HEADER_HEIGHT + entries.sumOf { rowHeight(it) } + OUTRO_GAP + OUTRO_HEIGHT
 
-    private fun lengthSeconds(): Float = (height + contentHeight() / 2f + height / 2f) / SPEED + HOLD_SECONDS
+    private fun stopScroll(): Float = height / 2f + contentHeight() - OUTRO_HEIGHT / 2f
+
+    private fun lengthSeconds(): Float = BLACK_FADE_SECONDS + stopScroll() / SPEED + HOLD_SECONDS + FADE_OUT_SECONDS
 
     private fun music() {
         val chord = CHORDS[(step / ARPEGGIO.size) % CHORDS.size]
@@ -127,7 +129,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val fade = fade()
         val centre = width / 2
-        val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(height / 2f + contentHeight() / 2f).toInt()
+        val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(stopScroll()).toInt()
         var y = height - scrolled
         centred(graphics, "Danke fürs Mitspielen!", centre, y, TITLE_SCALE, Vignette.alpha(GREEN, fade))
         centred(graphics, "Hide & Seek · Weihnachten 2026", centre, y + 30, 1f, Vignette.alpha(MUTED, fade))
@@ -195,7 +197,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val FLAKES = 110
         const val FALL_PER_SECOND = 0.06f
         const val SPEED = 24f
-        const val HOLD_SECONDS = 4f
+        const val HOLD_SECONDS = 3f
         const val FADE_IN_SECONDS = 1.2f
         const val FADE_OUT_SECONDS = 2f
 
