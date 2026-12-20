@@ -16,6 +16,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.util.LightCoordsUtil
+import net.minecraft.resources.Identifier
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import org.slf4j.LoggerFactory
 import org.joml.Vector3f
 import net.minecraft.world.phys.Vec3
@@ -75,7 +78,15 @@ object Props {
         override fun addRenderData(animatable: Prop, relatedObject: Prop?, renderState: GeoRenderState.Impl, partialTick: Float) {
             renderState.addGeckolibData(DataTickets.TICK, animatable.age * TICKS_PER_SECOND)
             renderState.addGeckolibData(BLINK, ScanPulse.blink(animatable))
+            renderState.addGeckolibData(OUTLINE_PASS, animatable.outlinePass)
+            if (animatable.outlinePass) {
+                renderState.addGeckolibData(DataTickets.RENDER_COLOR, animatable.kind.outline)
+            }
         }
+
+        override fun getRenderType(renderState: GeoRenderState.Impl, texture: Identifier): RenderType? =
+            if (renderState.getOrDefaultGeckolibData(OUTLINE_PASS, false) == true) RenderTypes.outline(texture)
+            else super.getRenderType(renderState, texture)
 
         override fun adjustModelBonesForRender(pass: RenderPassInfo<GeoRenderState.Impl>, snapshots: BoneSnapshots) {
             val blink = pass.renderState().getOrDefaultGeckolibData(BLINK, 0f) ?: 0f
@@ -93,6 +104,7 @@ object Props {
         AutoGlowingGeoLayer<Prop, Prop, GeoRenderState.Impl>(renderer) {
 
         override fun submitRenderTask(pass: RenderPassInfo<GeoRenderState.Impl>, collector: SubmitNodeCollector) {
+            if (pass.renderState().getOrDefaultGeckolibData(OUTLINE_PASS, false) == true) return
             if (PropModel.kindOf(pass.renderState()).glows) super.submitRenderTask(pass, collector)
         }
     }
@@ -110,6 +122,12 @@ object Props {
     private const val NOSE = "nose"
 
     private val BLINK: DataTicket<Float> = DataTicket.create("sniffa_prop_blink", Float::class.javaObjectType)
+
+    private val OUTLINE_PASS: DataTicket<Boolean> = DataTicket.create("sniffa_prop_outline", Boolean::class.javaObjectType)
+
+    @JvmStatic
+    fun hidesWearer(entityId: Int): Boolean =
+        worn.any { (key, prop) -> key.first == entityId && prop.kind.hidesWearer && prop.alive() }
 
     fun accept(kind: String, x: Double, y: Double, z: Double, yaw: Float, seconds: Int) {
         val known = PropKind.byId(kind)
@@ -199,15 +217,32 @@ object Props {
             matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-prop.yaw))
             matrices.scale(prop.kind.scale, prop.kind.scale, prop.kind.scale)
 
+            val light = if (prop.kind.outline != 0) LightCoordsUtil.FULL_BRIGHT else lightAt(level, prop)
             renderer.performRenderPass(
                 prop,
                 prop,
                 matrices,
                 context.submitNodeCollector(),
                 context.levelState().cameraRenderState,
-                lightAt(level, prop),
+                light,
                 0f,
             )
+            if (prop.kind.outline != 0) {
+                prop.outlinePass = true
+                try {
+                    renderer.performRenderPass(
+                        prop,
+                        prop,
+                        matrices,
+                        context.submitNodeCollector(),
+                        context.levelState().cameraRenderState,
+                        light,
+                        0f,
+                    )
+                } finally {
+                    prop.outlinePass = false
+                }
+            }
 
             matrices.popPose()
         }
