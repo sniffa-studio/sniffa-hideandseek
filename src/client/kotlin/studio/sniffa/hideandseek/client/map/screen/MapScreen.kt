@@ -47,8 +47,10 @@ class MapScreen(
         graphics.enableScissor(inside.left(), inside.top(), inside.right(), inside.bottom())
         drawTerrain(graphics)
         drawBorder(graphics, inside)
-        drawSelf(graphics)
-        drawPick(graphics, mouseX, mouseY, inside)
+        if (!readOnly) {
+            drawSelf(graphics)
+            drawPick(graphics, mouseX, mouseY, inside)
+        }
         graphics.disableScissor()
 
         WinterScene.lights(graphics, width)
@@ -134,7 +136,7 @@ class MapScreen(
         val worldZ = floor(view.toWorldZ(mouseY.toDouble())).toInt()
 
         val line = if (readOnly) {
-            "$worldX, $worldZ  ·  Ziehen verschiebt  ·  Rad zoomt  ·  Esc schließt"
+            "Ziehen verschiebt  ·  Rad zoomt  ·  Esc schließt"
         } else if (armed) {
             if (zoneRadius != null) {
                 "$worldX, $worldZ  ·  Klicken lässt den Schneesturm los  ·  Esc bricht ab"
