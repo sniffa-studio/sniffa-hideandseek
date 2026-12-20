@@ -8,13 +8,13 @@ import studio.sniffa.hideandseek.client.map.MapState
 import studio.sniffa.hideandseek.client.seeker.radar.ScanTags
 import studio.sniffa.hideandseek.client.state.AbilityCooldowns
 import studio.sniffa.hideandseek.client.state.RoundState
-import studio.sniffa.hideandseek.net.payload.round.ClockPayload
-import studio.sniffa.hideandseek.net.payload.round.CrewPayload
-import studio.sniffa.hideandseek.net.payload.round.RolePayload
-import studio.sniffa.hideandseek.net.payload.round.RoundStatePayload
-import studio.sniffa.hideandseek.net.payload.round.SeekerStatePayload
-import studio.sniffa.hideandseek.net.payload.round.ZoneArmPayload
-import studio.sniffa.hideandseek.net.payload.round.ZonePayload
+import studio.sniffa.hideandseek.net.payload.round.state.ClockPayload
+import studio.sniffa.hideandseek.net.payload.round.player.CrewPayload
+import studio.sniffa.hideandseek.net.payload.round.state.RolePayload
+import studio.sniffa.hideandseek.net.payload.round.state.RoundStatePayload
+import studio.sniffa.hideandseek.net.payload.round.state.SeekerStatePayload
+import studio.sniffa.hideandseek.net.payload.round.zone.ZoneArmPayload
+import studio.sniffa.hideandseek.net.payload.round.zone.ZonePayload
 
 object RoundSync {
 

@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.net.payload.cinema
+package studio.sniffa.hideandseek.net.payload.cinema.film
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs

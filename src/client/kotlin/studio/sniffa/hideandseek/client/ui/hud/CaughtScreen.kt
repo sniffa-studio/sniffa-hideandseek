@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.client.ui.exit.CaughtExit
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.client.ui.text.ShineText
-import studio.sniffa.hideandseek.net.payload.round.CaughtPayload
+import studio.sniffa.hideandseek.net.payload.round.player.CaughtPayload
 import kotlin.math.sin
 import kotlin.random.Random
 

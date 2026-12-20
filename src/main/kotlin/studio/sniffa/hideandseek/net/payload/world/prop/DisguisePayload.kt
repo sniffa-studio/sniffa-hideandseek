@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.net.payload.world
+package studio.sniffa.hideandseek.net.payload.world.prop
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs

@@ -3,7 +3,7 @@ package studio.sniffa.hideandseek.client.net
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import studio.sniffa.hideandseek.client.border.BorderZone
-import studio.sniffa.hideandseek.net.payload.round.BorderPayload
+import studio.sniffa.hideandseek.net.payload.round.zone.BorderPayload
 
 object BorderSync {
 

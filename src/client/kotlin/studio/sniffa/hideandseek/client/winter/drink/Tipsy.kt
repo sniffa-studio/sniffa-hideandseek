@@ -22,7 +22,7 @@ import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
 import studio.sniffa.hideandseek.client.render.SceneCopy
-import studio.sniffa.hideandseek.net.payload.round.TipsyPayload
+import studio.sniffa.hideandseek.net.payload.round.player.TipsyPayload
 import kotlin.math.sin
 
 object Tipsy {

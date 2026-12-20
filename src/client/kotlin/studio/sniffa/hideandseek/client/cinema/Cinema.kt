@@ -10,9 +10,9 @@ import studio.sniffa.hideandseek.client.cinema.film.Film
 import studio.sniffa.hideandseek.client.cinema.film.FilmBars
 import studio.sniffa.hideandseek.client.cinema.film.FilmCamera
 import studio.sniffa.hideandseek.client.cinema.film.RoundFilms
-import studio.sniffa.hideandseek.net.payload.cinema.CameraPayload
-import studio.sniffa.hideandseek.net.payload.cinema.CeremonyPayload
-import studio.sniffa.hideandseek.net.payload.cinema.IntroPayload
+import studio.sniffa.hideandseek.net.payload.cinema.film.CameraPayload
+import studio.sniffa.hideandseek.net.payload.cinema.film.CeremonyPayload
+import studio.sniffa.hideandseek.net.payload.cinema.film.IntroPayload
 import studio.sniffa.hideandseek.net.payload.round.MomentPayload
 
 object Cinema {

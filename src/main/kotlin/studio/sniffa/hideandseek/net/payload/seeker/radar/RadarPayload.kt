@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.net.payload.seeker
+package studio.sniffa.hideandseek.net.payload.seeker.radar
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs

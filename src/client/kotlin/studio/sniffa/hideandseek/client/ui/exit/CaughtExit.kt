@@ -3,7 +3,7 @@ package studio.sniffa.hideandseek.client.ui.exit
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.Screen
 import studio.sniffa.hideandseek.client.state.RoundState
-import studio.sniffa.hideandseek.net.payload.round.CaughtPayload
+import studio.sniffa.hideandseek.net.payload.round.player.CaughtPayload
 
 object CaughtExit {
 

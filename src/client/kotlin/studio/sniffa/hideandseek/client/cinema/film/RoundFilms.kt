@@ -6,7 +6,7 @@ import studio.sniffa.hideandseek.client.cinema.IntroMusic
 import studio.sniffa.hideandseek.client.cinema.PedestalFrames
 import studio.sniffa.hideandseek.client.cinema.Stage
 import studio.sniffa.hideandseek.client.ui.text.ShineText
-import studio.sniffa.hideandseek.net.payload.cinema.IntroPayload
+import studio.sniffa.hideandseek.net.payload.cinema.film.IntroPayload
 import studio.sniffa.hideandseek.net.payload.round.MomentPayload
 
 object RoundFilms {

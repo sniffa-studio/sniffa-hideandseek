@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.net.payload.round
+package studio.sniffa.hideandseek.net.payload.round.zone
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs

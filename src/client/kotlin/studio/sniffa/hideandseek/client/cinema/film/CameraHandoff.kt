@@ -1,7 +1,7 @@
 package studio.sniffa.hideandseek.client.cinema.film
 
 import net.minecraft.world.phys.Vec3
-import studio.sniffa.hideandseek.net.payload.cinema.CameraPayload
+import studio.sniffa.hideandseek.net.payload.cinema.film.CameraPayload
 
 object CameraHandoff {
 

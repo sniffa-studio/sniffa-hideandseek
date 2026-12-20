@@ -11,15 +11,15 @@ import studio.sniffa.hideandseek.client.seeker.track.HeatMap
 import studio.sniffa.hideandseek.client.seeker.track.HotCold
 import studio.sniffa.hideandseek.client.ui.hud.ScanReadout
 import studio.sniffa.hideandseek.client.ui.hud.SpottedWarning
-import studio.sniffa.hideandseek.net.payload.seeker.BearingPayload
-import studio.sniffa.hideandseek.net.payload.seeker.GlowPayload
-import studio.sniffa.hideandseek.net.payload.seeker.HeatPayload
-import studio.sniffa.hideandseek.net.payload.seeker.HotColdPayload
-import studio.sniffa.hideandseek.net.payload.seeker.RadarPayload
-import studio.sniffa.hideandseek.net.payload.seeker.ScanTagPayload
-import studio.sniffa.hideandseek.net.payload.seeker.ScanWavePayload
+import studio.sniffa.hideandseek.net.payload.seeker.track.BearingPayload
+import studio.sniffa.hideandseek.net.payload.seeker.radar.GlowPayload
+import studio.sniffa.hideandseek.net.payload.seeker.track.HeatPayload
+import studio.sniffa.hideandseek.net.payload.seeker.track.HotColdPayload
+import studio.sniffa.hideandseek.net.payload.seeker.radar.RadarPayload
+import studio.sniffa.hideandseek.net.payload.seeker.radar.ScanTagPayload
+import studio.sniffa.hideandseek.net.payload.seeker.radar.ScanWavePayload
 import studio.sniffa.hideandseek.net.payload.seeker.SpottedPayload
-import studio.sniffa.hideandseek.net.payload.seeker.TracksPayload
+import studio.sniffa.hideandseek.net.payload.seeker.track.TracksPayload
 
 object SeekerSync {
 

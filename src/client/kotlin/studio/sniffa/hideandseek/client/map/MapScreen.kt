@@ -11,7 +11,7 @@ import studio.sniffa.hideandseek.client.map.MapView.Companion.INSET
 import studio.sniffa.hideandseek.client.ui.title.WinterScene
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import studio.sniffa.hideandseek.net.payload.map.MapTeleportPayload
-import studio.sniffa.hideandseek.net.payload.round.ZonePickPayload
+import studio.sniffa.hideandseek.net.payload.round.zone.ZonePickPayload
 import kotlin.math.floor
 import kotlin.math.hypot
 

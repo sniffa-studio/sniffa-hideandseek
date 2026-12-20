@@ -4,7 +4,7 @@ import net.minecraft.world.phys.Vec3
 import studio.sniffa.hideandseek.client.cinema.PedestalFrames
 import studio.sniffa.hideandseek.client.cinema.Stage
 import studio.sniffa.hideandseek.client.ui.text.ShineText
-import studio.sniffa.hideandseek.net.payload.cinema.CeremonyPayload
+import studio.sniffa.hideandseek.net.payload.cinema.film.CeremonyPayload
 
 object CeremonyFilm {
 
