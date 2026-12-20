@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.film
+package studio.sniffa.hideandseek.client.cinema.film.script
 
 import net.minecraft.world.phys.Vec3
 import kotlin.math.cos

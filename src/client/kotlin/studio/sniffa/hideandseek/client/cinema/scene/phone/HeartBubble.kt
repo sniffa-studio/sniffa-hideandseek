@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema
+package studio.sniffa.hideandseek.client.cinema.scene.phone
 
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.buffers.GpuBuffer
@@ -21,6 +21,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.cinema.scene.SeekerScene
 import studio.sniffa.hideandseek.client.render.QuadPass
 import kotlin.math.sin
 

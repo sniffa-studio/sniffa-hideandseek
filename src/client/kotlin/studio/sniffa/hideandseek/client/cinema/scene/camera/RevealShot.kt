@@ -1,10 +1,11 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.camera
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
+import studio.sniffa.hideandseek.client.cinema.scene.PlayingScene
 import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector.REVEAL_MILLIS
 import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.cubic
 import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.smooth

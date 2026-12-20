@@ -1,10 +1,11 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.phone
 
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import org.joml.Vector4f
+import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
 import studio.sniffa.hideandseek.client.light.lamp.Lanterns
 
 object PhoneGlow {

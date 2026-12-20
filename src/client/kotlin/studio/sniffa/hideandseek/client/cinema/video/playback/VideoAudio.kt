@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.video
+package studio.sniffa.hideandseek.client.cinema.video.playback
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.AbstractSoundInstance
@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundSource
 import studio.sniffa.hideandseek.HideAndSeek
 import java.io.ByteArrayInputStream
+import studio.sniffa.hideandseek.client.cinema.video.VideoClip
 
 object VideoAudio {
 

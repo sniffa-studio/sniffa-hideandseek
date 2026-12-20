@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.video
+package studio.sniffa.hideandseek.client.cinema.video.playback
 
 import net.minecraft.client.sounds.AudioStream
 import java.nio.ByteBuffer

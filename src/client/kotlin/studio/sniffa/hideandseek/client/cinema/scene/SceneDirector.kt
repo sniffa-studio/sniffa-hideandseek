@@ -5,6 +5,9 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.entity.LivingEntity
 import studio.sniffa.hideandseek.client.cinema.Cinema
 import studio.sniffa.hideandseek.client.cinema.PedestalFrames
+import studio.sniffa.hideandseek.client.cinema.scene.pose.SceneClip
+import studio.sniffa.hideandseek.client.cinema.scene.pose.SceneClips
+import studio.sniffa.hideandseek.client.cinema.scene.score.SceneScore
 import studio.sniffa.hideandseek.net.payload.cinema.ScenePayload
 
 object SceneDirector {

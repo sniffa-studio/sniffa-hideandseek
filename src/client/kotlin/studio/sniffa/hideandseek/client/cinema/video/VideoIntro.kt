@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema
+package studio.sniffa.hideandseek.client.cinema.video
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
@@ -7,9 +7,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.sounds.AudioStream
 import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
-import studio.sniffa.hideandseek.client.cinema.video.VideoAudio
-import studio.sniffa.hideandseek.client.cinema.video.VideoDownload
-import studio.sniffa.hideandseek.client.cinema.video.VideoFrames
+import studio.sniffa.hideandseek.client.cinema.video.playback.VideoAudio
+import studio.sniffa.hideandseek.client.cinema.video.playback.VideoFrames
 import studio.sniffa.hideandseek.net.payload.cinema.VideoPayload
 import kotlin.math.min
 

@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema
+package studio.sniffa.hideandseek.client.cinema.stage
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -9,10 +9,7 @@ import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
-import studio.sniffa.hideandseek.client.cinema.stage.StageFireworks
-import studio.sniffa.hideandseek.client.cinema.stage.StageShow
 import studio.sniffa.hideandseek.client.cinema.stage.StageShow.Companion.DRUM_MILLIS
-import studio.sniffa.hideandseek.client.cinema.stage.StageSpotlights
 import studio.sniffa.hideandseek.client.prop.Props
 import studio.sniffa.hideandseek.prop.PropKind
 

@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema
+package studio.sniffa.hideandseek.client.cinema.scene
 
 import com.mojang.blaze3d.vertex.PoseStack
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -7,16 +7,15 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.model.HumanoidModel
-import studio.sniffa.hideandseek.client.cinema.scene.Bubble
-import studio.sniffa.hideandseek.client.cinema.scene.PhoneGlow
-import studio.sniffa.hideandseek.client.cinema.scene.RevealShot
-import studio.sniffa.hideandseek.client.cinema.scene.SceneBubbles
-import studio.sniffa.hideandseek.client.cinema.scene.SceneCamera
-import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
-import studio.sniffa.hideandseek.client.cinema.scene.ScenePose
-import studio.sniffa.hideandseek.client.cinema.scene.SceneScore
-import studio.sniffa.hideandseek.client.cinema.scene.SceneTears
-import studio.sniffa.hideandseek.client.cinema.scene.Tears
+import studio.sniffa.hideandseek.client.cinema.scene.phone.Bubble
+import studio.sniffa.hideandseek.client.cinema.scene.phone.PhoneGlow
+import studio.sniffa.hideandseek.client.cinema.scene.camera.RevealShot
+import studio.sniffa.hideandseek.client.cinema.scene.phone.SceneBubbles
+import studio.sniffa.hideandseek.client.cinema.scene.camera.SceneCamera
+import studio.sniffa.hideandseek.client.cinema.scene.pose.ScenePose
+import studio.sniffa.hideandseek.client.cinema.scene.score.SceneScore
+import studio.sniffa.hideandseek.client.cinema.scene.tears.SceneTears
+import studio.sniffa.hideandseek.client.cinema.scene.tears.Tears
 import studio.sniffa.hideandseek.net.payload.cinema.ScenePayload
 
 object SeekerScene {

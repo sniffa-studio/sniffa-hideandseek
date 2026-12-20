@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.score
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -6,6 +6,8 @@ import net.minecraft.client.sounds.SoundManager
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.cinema.scene.PlayingScene
+import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
 import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.smooth
 
 object SceneScore {

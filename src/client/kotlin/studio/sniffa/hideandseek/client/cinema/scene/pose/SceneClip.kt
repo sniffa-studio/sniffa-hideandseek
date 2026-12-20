@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.pose
 
 class SceneTrack(private val times: FloatArray, private val values: Array<FloatArray>) {
 

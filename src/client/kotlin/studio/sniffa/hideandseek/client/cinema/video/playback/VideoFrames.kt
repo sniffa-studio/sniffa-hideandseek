@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.video
+package studio.sniffa.hideandseek.client.cinema.video.playback
 
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.Minecraft
@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.imageio.ImageIO
 import kotlin.math.min
+import studio.sniffa.hideandseek.client.cinema.video.VideoClip
 
 object VideoFrames {
 

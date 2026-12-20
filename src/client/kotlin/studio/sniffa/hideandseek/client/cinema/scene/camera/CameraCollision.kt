@@ -1,9 +1,10 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.camera
 
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import studio.sniffa.hideandseek.client.cinema.scene.PlayingScene
 import studio.sniffa.hideandseek.client.cinema.scene.SceneEasing.ease
 
 object CameraCollision {

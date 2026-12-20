@@ -5,7 +5,7 @@ import studio.sniffa.hideandseek.client.border.BorderRenderer
 import studio.sniffa.hideandseek.client.seeker.track.Footprints
 import studio.sniffa.hideandseek.client.cinema.Cinema
 import studio.sniffa.hideandseek.client.winter.drink.Tipsy
-import studio.sniffa.hideandseek.client.cinema.VideoIntro
+import studio.sniffa.hideandseek.client.cinema.video.VideoIntro
 import studio.sniffa.hideandseek.client.setup.ShaderGuard
 import studio.sniffa.hideandseek.client.setup.PackGuard
 import studio.sniffa.hideandseek.client.setup.Keybindings
@@ -50,7 +50,7 @@ import studio.sniffa.hideandseek.client.ui.title.TitleScreenSkin
 object HideAndSeekClient : ClientModInitializer {
 	override fun onInitializeClient() {
 		Handshake.install()
-		studio.sniffa.hideandseek.client.cinema.SeekerScene.install()
+		studio.sniffa.hideandseek.client.cinema.scene.SeekerScene.install()
 		ShaderGuard.install()
 		PackGuard.install()
 		RoleHud.install()
@@ -86,8 +86,8 @@ object HideAndSeekClient : ClientModInitializer {
 		ShootingStars.install()
 		WinterSky.install()
 		Breath.install()
-		studio.sniffa.hideandseek.client.cinema.HeartBubble.install()
-		studio.sniffa.hideandseek.client.cinema.TearLayer.install()
+		studio.sniffa.hideandseek.client.cinema.scene.phone.HeartBubble.install()
+		studio.sniffa.hideandseek.client.cinema.scene.tears.TearLayer.install()
 		studio.sniffa.hideandseek.client.cinema.CreditsRoll.install()
 		VoucherGlow.install()
 		VoucherPop.install()

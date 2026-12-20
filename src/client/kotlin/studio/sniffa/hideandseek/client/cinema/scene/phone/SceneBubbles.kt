@@ -1,7 +1,8 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.phone
 
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.LivingEntity
+import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
 
 class Bubble(val x: Double, val y: Double, val z: Double, val yaw: Float, val shown: Float, val fade: Float)
 

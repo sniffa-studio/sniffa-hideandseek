@@ -1,8 +1,9 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.tears
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
+import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
 
 class Tears(val streak: Float, val dropSide: Int, val drop: Float)
 

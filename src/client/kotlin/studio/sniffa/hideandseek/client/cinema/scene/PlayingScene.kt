@@ -1,6 +1,7 @@
 package studio.sniffa.hideandseek.client.cinema.scene
 
 import net.minecraft.world.phys.Vec3
+import studio.sniffa.hideandseek.client.cinema.scene.pose.SceneClip
 
 class PlayingScene(val clip: SceneClip, val startedAt: Long, val cameraStart: Vec3?) {
     var chair: Vec3? = null

@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import studio.sniffa.hideandseek.client.cinema.Cinema;
-import studio.sniffa.hideandseek.client.cinema.VideoIntro;
+import studio.sniffa.hideandseek.client.cinema.video.VideoIntro;
 
 @Mixin(Hud.class)
 public abstract class CinemaHudMixin {

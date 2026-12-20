@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema.scene
+package studio.sniffa.hideandseek.client.cinema.scene.pose
 
 import com.google.gson.JsonParser
 import java.io.InputStreamReader

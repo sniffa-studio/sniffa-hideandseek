@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import studio.sniffa.hideandseek.client.cinema.SeekerScene;
+import studio.sniffa.hideandseek.client.cinema.scene.SeekerScene;
 
 @Mixin(Camera.class)
 public abstract class SceneFovMixin {

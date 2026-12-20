@@ -1,4 +1,4 @@
-package studio.sniffa.hideandseek.client.cinema
+package studio.sniffa.hideandseek.client.cinema.scene.tears
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.cinema.scene.SeekerScene
 
 class TearLayer(parent: RenderLayerParent<AvatarRenderState, PlayerModel>) : RenderLayer<AvatarRenderState, PlayerModel>(parent) {
 
