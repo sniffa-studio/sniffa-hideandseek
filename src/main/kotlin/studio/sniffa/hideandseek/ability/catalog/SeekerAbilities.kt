@@ -71,7 +71,7 @@ object SeekerAbilities {
     val REINFORCEMENT = Ability(
         id = "reinforcement",
         displayName = "Verstärkung",
-        description = "Nur für den Hauptsucher: Du holst einen Verstecker, der 15 Sekunden mitsucht. Danach steht er wieder in seinem Versteck und versteckt sich weiter. Schließt du die Auswahl, bekommst du die Punkte zurück. Einmal pro Runde.",
+        description = "Nur für den Hauptsucher: Du holst einen Verstecker, der 15 Minuten mitsucht. Danach steht er wieder in seinem Versteck und versteckt sich weiter. Schließt du die Auswahl, bekommst du die Punkte zurück. Einmal pro Runde.",
         side = Side.SEEKER,
         cost = 30,
         cooldownSeconds = 3600,
