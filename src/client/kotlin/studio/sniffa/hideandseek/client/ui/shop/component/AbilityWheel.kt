@@ -115,8 +115,10 @@ class AbilityWheel(
             graphics.item(ItemStack(ability.icon), -8, -8)
         }
         if (locked) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCK, size / 2 - LOCK_W, size / 2 - LOCK_H, LOCK_W, LOCK_H,
-                Radial.fade(WHITE, alpha))
+            val factor = size / LOCK_STEP + 1
+            val width = LOCK_W * factor
+            val height = LOCK_H * factor
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCK, -width / 2, -height / 2, width, height, Radial.fade(WHITE, alpha))
         }
         graphics.pose().popMatrix()
     }
@@ -171,6 +173,7 @@ class AbilityWheel(
         val LOCK: net.minecraft.resources.Identifier = studio.sniffa.hideandseek.HideAndSeek.id("hud/lock")
         const val LOCK_W = 8
         const val LOCK_H = 9
+        const val LOCK_STEP = 16
         const val NANOS_PER_MILLI = 1_000_000.0
         const val OPEN_MILLIS = 120.0
         const val OPEN_SCALE = 0.94f
