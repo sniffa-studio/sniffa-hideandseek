@@ -73,9 +73,32 @@ object Cinema {
     @JvmStatic
     fun blurs(): Boolean = running()?.let { it.moves && it.blur } == true
 
+    private const val REDRAW_AFTER_MILLIS = 2_500L
+
+    private var wasFilming = false
+    private var redrawAt = 0L
+
+    private fun redrawAfterScene(filming: Boolean) {
+        val now = System.currentTimeMillis()
+        if (wasFilming && !filming) {
+            redrawAt = now + REDRAW_AFTER_MILLIS
+        }
+        wasFilming = filming
+        if (redrawAt != 0L && now >= redrawAt) {
+            redrawAt = 0L
+            val client = net.minecraft.client.Minecraft.getInstance()
+            val level = client.level ?: return
+            runCatching {
+                client.levelRenderer.invalidateCompiledGeometry(level, client.options, client.gameRenderer.mainCamera(), client.blockColors)
+            }
+        }
+    }
+
     @JvmStatic
     fun frame(homeX: Double, homeY: Double, homeZ: Double, homeYaw: Float, homePitch: Float): DoubleArray? {
-        if (SeekerScene.filming()) {
+        val filming = SeekerScene.filming()
+        redrawAfterScene(filming)
+        if (filming) {
             SeekerScene.camera()?.let { return it }
         }
         val playing = running() ?: return null
