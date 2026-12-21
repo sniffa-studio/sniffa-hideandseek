@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.ability.Ability
 import studio.sniffa.hideandseek.client.setup.Switches
+import studio.sniffa.hideandseek.client.state.ServerPrices
 import studio.sniffa.hideandseek.client.state.ShopSession
 import studio.sniffa.hideandseek.client.ui.shop.component.radial.Radial
 import studio.sniffa.hideandseek.client.ui.shop.component.radial.WedgeMesh
@@ -83,7 +84,9 @@ class WheelCentre(private val metrics: WheelMetrics) {
     private fun status(ability: Ability): String {
         val price = ShopSession.price(ability)
         val cooling = ShopSession.cooldownLeft(ability)
+        val locked = ServerPrices.locked(ability)
         return when {
+            locked != null -> locked
             cooling > 0 -> "wieder bereit in ${readyIn(cooling)}"
             ShopSession.restocking(ability) -> "Knallbonbons  ·  $price Punkte"
             price == 0 -> "gekauft"

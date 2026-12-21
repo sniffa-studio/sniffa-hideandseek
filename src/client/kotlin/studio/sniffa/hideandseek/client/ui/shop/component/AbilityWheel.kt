@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.world.item.ItemStack
 import studio.sniffa.hideandseek.ability.Ability
+import studio.sniffa.hideandseek.client.state.ServerPrices
 import studio.sniffa.hideandseek.client.state.ShopSession
 import studio.sniffa.hideandseek.client.ui.shop.component.radial.Radial
 import studio.sniffa.hideandseek.client.ui.shop.component.radial.RadialPainter
@@ -97,8 +98,9 @@ class AbilityWheel(
         val iconY = (Radial.y(centerY, degrees, metrics.slotRadius) - metrics.iconLift).toFloat()
         val size = metrics.iconSize
         val scale = 1f + HOVER_SCALE * painter.burn(index)
+        val locked = ServerPrices.locked(ability) != null
         val tint = when {
-            coolingDown -> Radial.fade(Palette.ICON_COOLING, alpha * COOLING_ALPHA)
+            locked || coolingDown -> Radial.fade(Palette.ICON_COOLING, alpha * COOLING_ALPHA)
             !ShopSession.canAfford(ability) -> Radial.fade(WHITE, alpha * MUTED_ALPHA)
             else -> Radial.fade(WHITE, alpha)
         }
@@ -111,6 +113,10 @@ class AbilityWheel(
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, -size / 2, -size / 2, size, size, tint)
         } else {
             graphics.item(ItemStack(ability.icon), -8, -8)
+        }
+        if (locked) {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCK, size / 2 - LOCK_W, size / 2 - LOCK_H, LOCK_W, LOCK_H,
+                Radial.fade(WHITE, alpha))
         }
         graphics.pose().popMatrix()
     }
@@ -162,6 +168,9 @@ class AbilityWheel(
         if (seconds < 60) "${seconds}s" else "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 
     private companion object {
+        val LOCK: net.minecraft.resources.Identifier = studio.sniffa.hideandseek.HideAndSeek.id("hud/lock")
+        const val LOCK_W = 8
+        const val LOCK_H = 9
         const val NANOS_PER_MILLI = 1_000_000.0
         const val OPEN_MILLIS = 120.0
         const val OPEN_SCALE = 0.94f

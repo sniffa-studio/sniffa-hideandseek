@@ -25,7 +25,8 @@ object ShopSession {
     fun canAfford(ability: Ability): Boolean = points >= price(ability)
 
     fun available(ability: Ability): Boolean =
-        RoundState.clock != RoundState.Clock.PAUSED && canAfford(ability) && AbilityCooldowns.ready(ability.id)
+        RoundState.clock != RoundState.Clock.PAUSED && canAfford(ability) && AbilityCooldowns.ready(ability.id) &&
+            ServerPrices.locked(ability) == null
 
     fun cooldownLeft(ability: Ability): Int = AbilityCooldowns.remaining(ability.id)
 

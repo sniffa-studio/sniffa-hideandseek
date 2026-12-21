@@ -6,6 +6,7 @@ import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import studio.sniffa.hideandseek.net.payload.admin.AdminStatePayload
 import studio.sniffa.hideandseek.net.payload.session.ClientConfigPayload
+import studio.sniffa.hideandseek.net.payload.shop.AbilityLocksPayload
 import studio.sniffa.hideandseek.net.payload.cinema.CreditsPayload
 import studio.sniffa.hideandseek.net.payload.cinema.ScenePayload
 import studio.sniffa.hideandseek.net.payload.cinema.VideoPayload
@@ -103,6 +104,7 @@ object Payloads {
         toClient(CreditsPayload.TYPE, CreditsPayload.CODEC)
         toClient(AdminStatePayload.TYPE, AdminStatePayload.CODEC)
         toClient(ClientConfigPayload.TYPE, ClientConfigPayload.CODEC)
+        toClient(AbilityLocksPayload.TYPE, AbilityLocksPayload.CODEC)
     }
 
     private fun <T : CustomPacketPayload> toServer(type: CustomPacketPayload.Type<T>, codec: StreamCodec<in RegistryFriendlyByteBuf, T>) {
