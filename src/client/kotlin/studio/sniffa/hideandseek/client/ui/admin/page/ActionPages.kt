@@ -25,8 +25,12 @@ object ActionPages {
             Action("Gate schließen", "nur wer drin war", "hsgate close"),
             Action("Markt an", "Warten am Markt, Radius 80", "hsmarkt an 80"),
             Action("Markt aus", "kein Warten am Markt", "hsmarkt aus", Tone.QUIET),
-            Action("Vorschau an", "Map ansehen, Markt aus", "hspreview"),
+            Action("Vorschau an", "Map ansehen, Markt aus", "hspreview an"),
             Action("Vorschau aus", "Markt wieder wie vorher", "hspreview aus"),
+        )))
+        child(kit.section("Voice-Chat", "Wer gerade sprechen darf.", listOf(
+            Action("Nur Bühne", "nur Marguhl und Regie sprechen", "hsvoice bühne"),
+            Action("Alle sprechen", "Voice-Chat wieder für alle", "hsvoice alle"),
         )))
         child(kit.section("Show", "Zum Testen, nicht während der Runde.", listOf(
             Action("Handy-Intro ansehen", "nur für dich", "hsscene preview", closes = true),
