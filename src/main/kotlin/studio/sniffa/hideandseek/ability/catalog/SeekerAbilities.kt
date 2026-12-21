@@ -131,7 +131,7 @@ object SeekerAbilities {
     val GRINCH = Ability(
         id = "grinch",
         displayName = "Grinch",
-        description = "Du klaust allen Versteckern bis 30 Blöcke ihre Fähigkeiten. 30 Sekunden lang können sie keine benutzen. Geschenkpapier schützt davor.",
+        description = "Du klaust allen Versteckern bis 30 Blöcke ihre Fähigkeiten. 3 Minuten lang können sie keine benutzen. Geschenkpapier schützt davor.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 90,
