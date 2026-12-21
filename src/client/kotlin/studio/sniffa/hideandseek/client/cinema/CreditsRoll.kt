@@ -77,9 +77,9 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     private fun contentHeight(): Int = HEADER_HEIGHT + entries.sumOf { rowHeight(it) } + OUTRO_GAP + OUTRO_HEIGHT
 
-    private fun stopScroll(): Float = height / 2f + contentHeight() - OUTRO_HEIGHT / 2f + GROUND_RISE
+    private fun stopScroll(): Float = height.toFloat() + contentHeight() + PAST_TOP
 
-    private fun lengthSeconds(): Float = BLACK_FADE_SECONDS + stopScroll() / SPEED + HOLD_SECONDS + FADE_OUT_SECONDS
+    private fun lengthSeconds(): Float = BLACK_FADE_SECONDS + stopScroll() / SPEED + FADE_OUT_SECONDS
 
     private fun music(tick: Int) {
         val at = tick - MUSIC_DELAY_TICKS
@@ -185,7 +185,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val w = minOf(LOGO_SHOWN_W, width - 40)
         val h = w * LOGO_H / LOGO_W
         graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, centre - w / 2, y + 52, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H,
-            Vignette.alpha(WHITE, fade * edge(y + 52 + h)))
+            Vignette.alpha(WHITE, fade * minOf(edge(y + 52), edge(y + 52 + h))))
         val hint = "ESC zum Ausblenden"
         graphics.text(font, hint, width - HINT_EDGE - font.width(hint), HINT_EDGE + GARLAND_DROP + 6, Vignette.alpha(FROST, fade * 0.6f), false)
         super.extractRenderState(graphics, mouseX, mouseY, delta)
@@ -255,10 +255,9 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val GARLAND_DROP = 14
         const val MOON_R = 11
         const val MOON_EDGE = 28
-        const val GROUND_RISE = 34
+        const val PAST_TOP = 20
 
         const val SPEED = 24f
-        const val HOLD_SECONDS = 8f
         const val FADE_IN_SECONDS = 1.2f
         const val FADE_OUT_SECONDS = 2.5f
 
