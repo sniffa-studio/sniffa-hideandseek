@@ -35,6 +35,8 @@ object Footprints {
     private const val SIDE_OFFSET = 0.13f
     private const val LIFT = 0.025f
     private const val MAX_PRINTS = 4000
+    private const val FRESH_HOLD_MILLIS = 1_500L
+    private const val FRESH_FADE_MILLIS = 4_500L
 
     private class Print(val x: Double, val y: Double, val z: Double, val yaw: Float, val left: Boolean, val at: Long)
 
@@ -101,11 +103,12 @@ object Footprints {
                 val fx = forwardX * LENGTH / 2f
                 val fz = forwardZ * LENGTH / 2f
                 val mirror = if (print.left) 1f else 0f
+                val fresh = (1f - (age - FRESH_HOLD_MILLIS) / FRESH_FADE_MILLIS.toFloat()).coerceIn(0f, 1f)
 
-                builder.addVertex(cx - hx - fx, y, cz - hz - fz).setUv(0f, 0f).setColor(mirror, 0f, 0f, fade)
-                builder.addVertex(cx + hx - fx, y, cz + hz - fz).setUv(1f, 0f).setColor(mirror, 0f, 0f, fade)
-                builder.addVertex(cx + hx + fx, y, cz + hz + fz).setUv(1f, 1f).setColor(mirror, 0f, 0f, fade)
-                builder.addVertex(cx - hx + fx, y, cz - hz + fz).setUv(0f, 1f).setColor(mirror, 0f, 0f, fade)
+                builder.addVertex(cx - hx - fx, y, cz - hz - fz).setUv(0f, 0f).setColor(mirror, fresh, 0f, fade)
+                builder.addVertex(cx + hx - fx, y, cz + hz - fz).setUv(1f, 0f).setColor(mirror, fresh, 0f, fade)
+                builder.addVertex(cx + hx + fx, y, cz + hz + fz).setUv(1f, 1f).setColor(mirror, fresh, 0f, fade)
+                builder.addVertex(cx - hx + fx, y, cz - hz + fz).setUv(0f, 1f).setColor(mirror, fresh, 0f, fade)
             }
 
             builder.buildOrThrow().use { mesh ->

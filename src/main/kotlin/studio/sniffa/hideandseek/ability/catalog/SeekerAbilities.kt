@@ -22,7 +22,7 @@ object SeekerAbilities {
     val FOOTPRINTS = Ability(
         id = "footprints",
         displayName = "Spurenleser",
-        description = "Du siehst die Fußspuren aller Verstecker: die von den letzten 30 Sekunden und 20 Sekunden lang alle neuen. Filzpantoffeln schützen davor.",
+        description = "Du siehst die Fußspuren aller Verstecker bis 50 Blöcke um dich: die der letzten 30 Sekunden und 20 Sekunden lang alle neuen. Frische Spuren leuchten. Filzpantoffeln schützen davor.",
         side = Side.SEEKER,
         cost = 5,
         cooldownSeconds = 60,
