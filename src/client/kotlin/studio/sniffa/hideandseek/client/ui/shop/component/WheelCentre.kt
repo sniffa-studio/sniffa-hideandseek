@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.ability.Ability
+import studio.sniffa.hideandseek.client.setup.Switches
 import studio.sniffa.hideandseek.client.state.ShopSession
 import studio.sniffa.hideandseek.client.ui.shop.component.radial.Radial
 import studio.sniffa.hideandseek.client.ui.shop.component.radial.WedgeMesh
@@ -58,7 +59,7 @@ class WheelCentre(private val metrics: WheelMetrics) {
         val width = metrics.hubRadius * TEXT_WIDTH_SHARE
 
         val status = status(ability)
-        val lines = font.split(Component.literal(ability.description), (width / small).toInt())
+        val lines = font.split(Component.literal(Switches.description(ability)), (width / small).toInt())
         val lineHeight = (font.lineHeight + LINE_SPACING) * small
         val titleHeight = font.lineHeight * metrics.textScale
         val statusHeight = font.lineHeight * small
@@ -67,7 +68,7 @@ class WheelCentre(private val metrics: WheelMetrics) {
         val total = titleHeight + BLOCK_GAP + statusHeight + BLOCK_GAP + shown.size * lineHeight
 
         var y = centerY - total / 2f
-        y = line(graphics, ability.displayName, centerX, y, metrics.textScale, Radial.fade(Palette.TEXT, alpha)) + BLOCK_GAP
+        y = line(graphics, Switches.name(ability), centerX, y, metrics.textScale, Radial.fade(Palette.TEXT, alpha)) + BLOCK_GAP
         y = line(graphics, status, centerX, y, small, Radial.fade(Palette.LABEL, alpha)) + BLOCK_GAP
         for (text in shown) {
             graphics.pose().pushMatrix()

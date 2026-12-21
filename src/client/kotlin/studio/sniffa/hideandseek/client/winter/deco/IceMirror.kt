@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.setup.Switches
 import studio.sniffa.hideandseek.client.render.CameraSpace
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
@@ -147,7 +148,7 @@ object IceMirror {
 
     private fun draw() {
         val current = batch ?: return
-        if (WinterPost.quality == WinterPost.Quality.OFF) return
+        if (WinterPost.quality == WinterPost.Quality.OFF || !Switches.on(Switches.ICE_MIRROR)) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
         val target = client.gameRenderer.mainRenderTarget()

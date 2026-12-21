@@ -22,6 +22,7 @@ import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
 import studio.sniffa.hideandseek.client.render.SceneCopy
+import studio.sniffa.hideandseek.client.setup.Switches
 import studio.sniffa.hideandseek.net.payload.round.player.TipsyPayload
 import kotlin.math.sin
 
@@ -108,7 +109,7 @@ object Tipsy {
 
     private fun draw() {
         val now = System.currentTimeMillis()
-        val strength = strength(now)
+        val strength = if (Switches.on(Switches.TIPSY_VIEW)) strength(now) else 0f
         if (strength <= 0f) {
             if (swayYaw != 0.0 || swayPitch != 0.0) sway(0f, 0.0)
             return

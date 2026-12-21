@@ -86,7 +86,7 @@ object WinterPost {
     )
 
     private fun draw(fog: Boolean) {
-        if (quality == Quality.OFF) return
+        if (quality == Quality.OFF || !studio.sniffa.hideandseek.client.setup.Switches.on(studio.sniffa.hideandseek.client.setup.Switches.WINTER_LIGHT)) return
         val client = Minecraft.getInstance()
         if (client.level == null) return
         if (!fog) watchSpeed()

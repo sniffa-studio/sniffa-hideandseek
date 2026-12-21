@@ -2,6 +2,7 @@ package studio.sniffa.hideandseek.client.winter.drink
 
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
+import studio.sniffa.hideandseek.client.setup.Switches
 
 object SwappedKeys {
 
@@ -19,7 +20,7 @@ object SwappedKeys {
     }
 
     fun partner(key: KeyMapping): KeyMapping? {
-        if (System.currentTimeMillis() >= until) return null
+        if (System.currentTimeMillis() >= until || !Switches.on(Switches.SWAPPED_KEYS)) return null
         val options = Minecraft.getInstance().options
         return when {
             key === options.keyUp -> options.keyDown
