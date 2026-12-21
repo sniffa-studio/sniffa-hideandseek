@@ -173,7 +173,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
                 centred(graphics, entry.name, centre, y, NAME_SCALE, Vignette.alpha(WHITE, fade))
                 val roles = roles(entry)
                 if (roles.isNotEmpty()) {
-                    centred(graphics, roles, centre, y + 16, 1f, Vignette.alpha(FROST, fade))
+                    centred(graphics, roles, centre, y + 16, 1f, Vignette.alpha(if (AMOUNT.matches(roles)) GOLD else FROST, fade))
                 }
             }
             y += rowHeight(entry)
@@ -273,6 +273,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val GROUP_LINE_GAP = 10
         const val GROUP_LINE_ALPHA = 0.7f
         const val GROUP_MARK = "::group"
+        val AMOUNT = Regex("^[0-9][0-9.,]*\\s?[KkMmBb].*")
         const val OUTRO_GAP = 48
         const val OUTRO_HEIGHT = 132
 
