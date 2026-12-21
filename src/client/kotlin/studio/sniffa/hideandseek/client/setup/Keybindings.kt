@@ -100,6 +100,10 @@ object Keybindings {
     private fun map(client: Minecraft) {
         val player = client.player ?: return
         if (client.gui.screen() != null) return
+        if (!Switches.on(Switches.HIDER_MAP)) {
+            player.sendOverlayMessage(Component.literal("Die Karte ist gerade ausgeschaltet."))
+            return
+        }
         if (RoundState.role != RoundState.Role.HIDER || !RoundState.running) {
             player.sendOverlayMessage(Component.literal("Die Karte gibt es nur für Verstecker, während eine Runde läuft."))
             return

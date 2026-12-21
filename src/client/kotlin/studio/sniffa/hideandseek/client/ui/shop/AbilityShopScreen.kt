@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW
 import studio.sniffa.hideandseek.ability.Ability
 import studio.sniffa.hideandseek.ability.AbilityCatalog
 import studio.sniffa.hideandseek.client.setup.Keybindings
+import studio.sniffa.hideandseek.client.setup.Switches
 import studio.sniffa.hideandseek.client.state.RoundState
 import studio.sniffa.hideandseek.client.state.ShopSession
 import studio.sniffa.hideandseek.client.ui.shop.component.AbilityWheel
@@ -28,7 +29,7 @@ import net.minecraft.network.chat.Component as McText
 
 class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
 
-    private val abilities = AbilityCatalog.forSide(RoundState.side)
+    private val abilities = AbilityCatalog.forSide(RoundState.side).filter { Switches.offered(it) }
 
     private var wheel: AbilityWheel? = null
     private lateinit var metrics: WheelMetrics
