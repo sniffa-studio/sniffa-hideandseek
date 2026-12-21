@@ -16,6 +16,9 @@ const float COMB_CELL_PIXELS = 13.0;
 const float COMB_STRENGTH = 0.45;
 
 const vec3 OUTSIDE = vec3(0.03, 0.05, 0.09);
+const vec3 FROST = vec3(0.94, 0.97, 1.0);
+const vec3 ICE = vec3(0.7, 0.88, 1.0);
+const float TINT_SHARE = 0.25;
 const float OUTSIDE_STRENGTH = 0.55;
 const float OUTSIDE_FADE_PIXELS = 6.0;
 
@@ -69,7 +72,8 @@ void main() {
         discard;
     }
 
-    vec3 ringColour = mix(tint.rgb, vec3(1.0), smoothstep(0.5, 1.0, line) * 0.7);
+    vec3 ice = mix(mix(ICE, tint.rgb, TINT_SHARE), FROST, 0.45);
+    vec3 ringColour = mix(ice, FROST, smoothstep(0.4, 1.0, line));
     vec3 colour = (ringColour * ring + OUTSIDE * outside * (1.0 - ring)) / alpha;
 
     fragColor = vec4(colour, alpha);
