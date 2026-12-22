@@ -1,5 +1,6 @@
 package studio.sniffa.hideandseek.client.border.seam
 
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet
 import net.minecraft.core.BlockPos
 import studio.sniffa.hideandseek.client.border.BorderZone
 import kotlin.math.abs
@@ -52,7 +53,7 @@ class SeamGeometry(private val rise: Float) {
     fun strip(ring: BorderZone.Ring, arc: SeamArc, groundAt: (Int, Int) -> Int?, quads: SeamQuads) {
         val radius = ring.radius
         val band = HALF_WIDTH + COLUMN_SLACK
-        val columns = LinkedHashSet<Long>()
+        val columns = LongLinkedOpenHashSet()
         val step = COLUMN_SCAN_BLOCKS / radius
         var angle = arc.from
         while (angle <= arc.to) {
@@ -60,13 +61,15 @@ class SeamGeometry(private val rise: Float) {
             while (across <= band + 1.0) {
                 val x = ring.centerX + cos(angle) * (radius + across)
                 val z = ring.centerZ + sin(angle) * (radius + across)
-                columns += BlockPos.asLong(floor(x).toInt(), 0, floor(z).toInt())
+                columns.add(BlockPos.asLong(floor(x).toInt(), 0, floor(z).toInt()))
                 across += COLUMN_SCAN_BLOCKS
             }
             angle += step
         }
 
-        for (column in columns) {
+        val each = columns.iterator()
+        while (each.hasNext()) {
+            val column = each.nextLong()
             val bx = BlockPos.getX(column)
             val bz = BlockPos.getZ(column)
             val centre = hypot(bx + 0.5 - ring.centerX, bz + 0.5 - ring.centerZ)

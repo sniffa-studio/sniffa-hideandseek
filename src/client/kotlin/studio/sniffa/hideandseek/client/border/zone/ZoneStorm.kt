@@ -35,6 +35,10 @@ object ZoneStorm {
     private var wantedVolume = 0f
     private var wind: Wind? = null
 
+    private const val CHECK_EVERY_TICKS = 40
+
+    private var unchecked = 0
+
     fun install() {
         ClientTickEvents.END_CLIENT_TICK.register { client -> tick(client) }
     }
@@ -67,7 +71,9 @@ object ZoneStorm {
 
     private fun keepWindGoing(client: Minecraft) {
         val playing = wind
-        if (wantedVolume > 0.01f && (playing == null || playing.isStopped)) {
+        val silenced = playing != null && ++unchecked >= CHECK_EVERY_TICKS && !client.soundManager.isActive(playing)
+        if (unchecked >= CHECK_EVERY_TICKS) unchecked = 0
+        if (wantedVolume > 0.01f && (playing == null || playing.isStopped || silenced)) {
             wind = Wind().also { client.soundManager.play(it) }
         }
     }

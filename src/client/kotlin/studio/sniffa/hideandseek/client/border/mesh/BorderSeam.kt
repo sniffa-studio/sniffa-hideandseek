@@ -6,7 +6,9 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
@@ -15,6 +17,7 @@ import studio.sniffa.hideandseek.client.border.seam.SeamArc
 import studio.sniffa.hideandseek.client.border.seam.SeamGeometry
 import studio.sniffa.hideandseek.client.border.seam.SeamGround
 import studio.sniffa.hideandseek.client.border.seam.SeamQuads
+import java.lang.ref.WeakReference
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -27,6 +30,8 @@ class BorderSeam(rise: Float = 0f) {
         const val MOVE_BLOCKS = 6.0
         const val RADIUS_BLOCKS = 0.5
         const val REACH_BLOCKS = 96.0
+        const val HEIGHTS_MILLIS = 8000L
+        const val UNKNOWN = Int.MIN_VALUE
     }
 
     private val geometry = SeamGeometry(rise)
@@ -35,6 +40,9 @@ class BorderSeam(rise: Float = 0f) {
     private var builtFor: BorderZone.Ring? = null
     private var builtFrom: Vec3 = Vec3.ZERO
     private var builtAt = 0L
+    private val heights = Long2IntOpenHashMap().apply { defaultReturnValue(UNKNOWN) }
+    private var heightsOf = WeakReference<ClientLevel>(null)
+    private var heightsSince = 0L
 
     fun meshFor(ring: BorderZone.Ring, camera: Vec3): Mesh? {
         val now = System.currentTimeMillis()
@@ -81,6 +89,13 @@ class BorderSeam(rise: Float = 0f) {
         return Matrix4f().set(values)
     }
 
+    private fun ground(level: ClientLevel, x: Int, z: Int, pos: BlockPos.MutableBlockPos): Int? {
+        val key = BlockPos.asLong(x, 0, z)
+        val known = heights.get(key)
+        if (known != UNKNOWN) return known
+        return SeamGround.at(level, x, z, pos)?.also { heights.put(key, it) }
+    }
+
     private fun build(ring: BorderZone.Ring, camera: Vec3): Mesh? {
         val client = Minecraft.getInstance()
         val level = client.level ?: return null
@@ -88,8 +103,13 @@ class BorderSeam(rise: Float = 0f) {
         val reach = minOf(client.options.renderDistance().get() * 16.0, REACH_BLOCKS)
         val arc = SeamArc.visible(ring, camera, reach) ?: return null
         val pos = BlockPos.MutableBlockPos()
-        val heights = HashMap<Long, Int?>()
-        val groundAt = { bx: Int, bz: Int -> heights.getOrPut(BlockPos.asLong(bx, 0, bz)) { SeamGround.at(level, bx, bz, pos) } }
+        val now = System.currentTimeMillis()
+        if (level !== heightsOf.get() || now - heightsSince > HEIGHTS_MILLIS) {
+            heights.clear()
+            heightsOf = WeakReference(level)
+            heightsSince = now
+        }
+        val groundAt = { bx: Int, bz: Int -> ground(level, bx, bz, pos) }
 
         val quads = SeamQuads()
         geometry.wall(ring, arc, groundAt, quads)
@@ -101,7 +121,7 @@ class BorderSeam(rise: Float = 0f) {
             val builder = BufferBuilder(storage, PrimitiveTopology.QUADS, format)
             val floats = quads.floats
             var i = 0
-            while (i < floats.size) {
+            while (i < quads.size) {
                 builder.addVertex(floats[i], floats[i + 1], floats[i + 2]).setUv(floats[i + 3], floats[i + 4])
                 i += SeamQuads.FLOATS_PER_VERTEX
             }
