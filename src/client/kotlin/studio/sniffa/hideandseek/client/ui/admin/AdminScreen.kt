@@ -2,6 +2,7 @@ package studio.sniffa.hideandseek.client.ui.admin
 
 import io.wispforest.owo.ui.base.BaseOwoScreen
 import io.wispforest.owo.ui.component.LabelComponent
+import io.wispforest.owo.ui.component.UIComponents
 import io.wispforest.owo.ui.container.FlowLayout
 import io.wispforest.owo.ui.container.ScrollContainer
 import io.wispforest.owo.ui.container.UIContainers
@@ -28,6 +29,8 @@ import studio.sniffa.hideandseek.client.ui.admin.widget.Kit
 import studio.sniffa.hideandseek.client.ui.admin.widget.Live
 import studio.sniffa.hideandseek.client.ui.admin.widget.StatusBar
 import studio.sniffa.hideandseek.client.ui.theme.Palette
+import studio.sniffa.hideandseek.client.ui.theme.Spacing
+import studio.sniffa.hideandseek.client.ui.theme.Textures
 import kotlin.math.min
 
 class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
@@ -55,21 +58,23 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
             alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER)
             child(UIContainers.verticalFlow(Sizing.fixed(panelWidth), Sizing.fixed(panelHeight)).apply {
                 surface(Surface.flat(AdminStyle.PANEL).and(Surface.outline(AdminStyle.EDGE)))
+                padding(Insets.of(1))
                 child(header())
                 child(rule())
                 child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.expand(100)).apply {
                     child(UIContainers.verticalFlow(Sizing.fixed(AdminStyle.SIDEBAR_WIDTH), Sizing.fill(100)).apply {
-                        padding(Insets.top(8))
+                        surface(Surface.flat(AdminStyle.RAIL))
+                        padding(Insets.vertical(6))
                         child(tabs)
                     })
-                    child(UIContainers.verticalFlow(Sizing.fixed(1), Sizing.fill(100)).apply { surface(Surface.flat(AdminStyle.RULE)) })
                     child(UIContainers.verticalFlow(Sizing.expand(100), Sizing.fill(100)).apply {
-                        padding(Insets.of(AdminStyle.PAD, 2, AdminStyle.PAD + 2, 4))
+                        padding(Insets.of(AdminStyle.CARD_GAP, AdminStyle.CARD_GAP, AdminStyle.CARD_GAP, 2))
                         child(content)
                     })
                 })
                 child(rule())
-                child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16)).apply {
+                child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.FOOTER_HEIGHT)).apply {
+                    surface(Surface.flat(AdminStyle.RAIL))
                     padding(Insets.horizontal(AdminStyle.PAD))
                     verticalAlignment(VerticalAlignment.CENTER)
                     child(footer)
@@ -80,11 +85,23 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
         show(PAGES[selected])
     }
 
-    private fun header(): FlowLayout = UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-        padding(Insets.of(9, 8, AdminStyle.PAD, AdminStyle.PAD))
-        gap(5)
-        child(screenKit.text(AdminStyle.TITLE, Palette.TEXT))
-        child(StatusBar(screenKit).build())
+    private fun header(): FlowLayout = UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.HEADER_HEIGHT)).apply {
+        surface(Surface.flat(AdminStyle.RAIL))
+        verticalAlignment(VerticalAlignment.CENTER)
+        child(UIContainers.horizontalFlow(Sizing.fixed(AdminStyle.SIDEBAR_WIDTH), Sizing.content()).apply {
+            padding(Insets.left(AdminStyle.PAD))
+            gap(6)
+            verticalAlignment(VerticalAlignment.CENTER)
+            child(UIComponents.texture(
+                Textures.SNIFFA, 0, 0, Textures.MARK_SOURCE_WIDTH, Textures.MARK_SOURCE_HEIGHT,
+                Textures.MARK_SOURCE_WIDTH, Textures.MARK_SOURCE_HEIGHT,
+            ).apply {
+                sizing(Sizing.fixed(Spacing.MARK_WIDTH), Sizing.fixed(Spacing.LOCKUP_HEIGHT))
+                blend(true)
+            })
+            child(screenKit.text(AdminStyle.TITLE, Palette.TEXT))
+        })
+        child(StatusBar(screenKit).build().apply { margins(Insets.left(AdminStyle.CARD_GAP)) })
     }
 
     private fun rule(): FlowLayout =
@@ -99,14 +116,21 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
             tab.apply {
                 verticalAlignment(VerticalAlignment.CENTER)
                 cursorStyle(CursorStyle.HAND)
-                child(UIContainers.horizontalFlow(Sizing.fixed(1), Sizing.fixed(10)).apply {
+                surface(Surface.flat(if (chosen) AdminStyle.TAB else 0))
+                child(UIContainers.horizontalFlow(Sizing.fixed(2), Sizing.fill(100)).apply {
                     surface(Surface.flat(if (chosen) Palette.BRAND else 0))
-                    margins(Insets.right(AdminStyle.PAD - 1))
+                    margins(Insets.right(AdminStyle.PAD - 2))
                 })
                 child(label)
                 if (!chosen) {
-                    mouseEnter().subscribe { label.color(Color.ofArgb(Palette.LABEL)) }
-                    mouseLeave().subscribe { label.color(Color.ofArgb(Palette.DETAIL)) }
+                    mouseEnter().subscribe {
+                        tab.surface(Surface.flat(AdminStyle.TAB_HOVER))
+                        label.color(Color.ofArgb(Palette.TEXT))
+                    }
+                    mouseLeave().subscribe {
+                        tab.surface(Surface.flat(0))
+                        label.color(Color.ofArgb(Palette.DETAIL))
+                    }
                 }
                 mouseDown().subscribe { _, _ ->
                     screenLive.later { open(page) }
@@ -140,7 +164,7 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
         content.clearChildren()
         content.child(UIContainers.verticalScroll(Sizing.fill(100), Sizing.fill(100), body).apply {
             scrollbar(ScrollContainer.Scrollbar.flat(Color.ofArgb(AdminStyle.OUTLINE)))
-            scrollbarThiccness(2)
+            scrollbarThiccness(3)
         })
     }
 
@@ -153,7 +177,7 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
             return
         }
         footer.text(Component.literal(label))
-        footer.color(Color.ofArgb(Palette.LABEL))
+        footer.color(Color.ofArgb(Palette.BRAND))
         flashAt = System.currentTimeMillis()
     }
 

@@ -3,13 +3,13 @@ package studio.sniffa.hideandseek.client.ui.admin.voice
 import io.wispforest.owo.ui.component.UIComponents
 import io.wispforest.owo.ui.container.FlowLayout
 import io.wispforest.owo.ui.container.UIContainers
-import io.wispforest.owo.ui.core.Insets
 import io.wispforest.owo.ui.core.Sizing
 import io.wispforest.owo.ui.core.VerticalAlignment
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle
+import studio.sniffa.hideandseek.client.ui.admin.widget.Face
 import studio.sniffa.hideandseek.client.ui.admin.widget.Kit
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.net.payload.admin.VoiceStatePayload
@@ -44,15 +44,14 @@ class VoicePage(private val kit: Kit) {
                 else -> "Niemand ist stumm"
             }))
             list.clearChildren()
-            list.child(kit.rule())
             rows.forEach {
-                list.child(row(it))
                 list.child(kit.rule())
+                list.child(row(it))
             }
             if (rows.isEmpty()) list.child(kit.text("Niemand online.", Palette.DETAIL))
         }
         return kit.page().apply {
-            child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
+            child(kit.card().apply { child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
                 gap(8)
                 verticalAlignment(VerticalAlignment.CENTER)
                 child(modeIcon)
@@ -63,23 +62,25 @@ class VoicePage(private val kit: Kit) {
                 })
                 child(kit.small("Alle sprechen") { kit.run("hsvoice alle", "Alle dürfen sprechen") })
                 child(kit.small("Nur Bühne") { kit.run("hsvoice bühne", "Nur die Bühne spricht") })
+            }) })
+            child(kit.card().apply {
+                child(kit.heading("Spieler", "Gruppen im Voice-Chat sind aus."))
+                child(list)
             })
-            child(list)
-            child(kit.text("Gruppen im Voice-Chat sind aus.", Palette.DETAIL))
         }
     }
 
     private fun row(row: Row): FlowLayout =
-        UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT + 2)).apply {
-            padding(Insets.horizontal(2))
+        UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT)).apply {
             gap(6)
             verticalAlignment(VerticalAlignment.CENTER)
             child(icon(row.mic, 1))
+            child(Face(row.name))
             child(UIContainers.horizontalFlow(Sizing.expand(100), Sizing.content()).apply {
                 gap(6)
                 child(kit.text(row.name, if (row.mic == Mic.ON) Palette.TEXT else Palette.DETAIL))
                 if (row.onStage) child(kit.text("Bühne", Palette.GOLD))
-                if (row.muted) child(kit.text("stumm", 0xFFE8394A.toInt()))
+                if (row.muted) child(kit.text("stumm", AdminStyle.DANGER_TEXT))
             })
             child(kit.small(if (row.onStage) "Von Bühne" else "Auf Bühne", Kit.Tone.QUIET, Sizing.fixed(STAGE_W)) {
                 kit.run("hsvoice ${if (row.onStage) "weg" else "dazu"} ${row.name}",

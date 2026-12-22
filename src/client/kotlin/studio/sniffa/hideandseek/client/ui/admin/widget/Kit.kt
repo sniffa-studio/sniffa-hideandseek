@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.core.Sizing
 import io.wispforest.owo.ui.core.Surface
 import io.wispforest.owo.ui.core.VerticalAlignment
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle
 import studio.sniffa.hideandseek.client.ui.theme.Palette
@@ -22,7 +23,7 @@ class Kit(val live: Live, private val runner: Runner) {
         fun run(command: String, label: String, closes: Boolean)
     }
 
-    enum class Tone { NORMAL, DANGER, QUIET }
+    enum class Tone { PRIMARY, NORMAL, DANGER, QUIET }
 
     class Action(
         val title: String,
@@ -50,72 +51,105 @@ class Kit(val live: Live, private val runner: Runner) {
 
     fun page(): FlowLayout =
         UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(14)
-            padding(Insets.of(2, 6, 0, 8))
+            gap(AdminStyle.CARD_GAP)
+            padding(Insets.of(0, 0, 0, 6))
+        }
+
+    fun card(): FlowLayout =
+        UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
+            gap(8)
+            padding(Insets.of(AdminStyle.CARD_PAD))
+            surface(Surface.flat(AdminStyle.CARD))
         }
 
     fun section(title: String, hint: String, actions: List<Action>, columns: Int = 3): FlowLayout =
-        UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(7)
+        card().apply {
             child(heading(title, hint))
-            child(grid(actions, columns))
+            child(grid(actions, if (narrow()) minOf(columns, 2) else columns))
         }
 
-    fun grid(actions: List<Action>, columns: Int): FlowLayout {
-        val share = Sizing.fill((100 - 2 * (columns - 1)) / columns)
-        return UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
+    fun narrow(): Boolean = Minecraft.getInstance().window.guiScaledWidth < AdminStyle.NARROW_WIDTH
+
+    fun grid(actions: List<Action>, columns: Int): FlowLayout =
+        UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
             gap(AdminStyle.GAP)
             actions.chunked(columns).forEach { chunk ->
                 child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
                     gap(AdminStyle.GAP)
-                    chunk.forEach { child(button(it, share)) }
+                    repeat(columns) { index ->
+                        val share = Sizing.expand(100 * (index + 1) / columns - 100 * index / columns)
+                        val action = chunk.getOrNull(index)
+                        child(if (action != null) button(action, share) else UIContainers.horizontalFlow(share, Sizing.fixed(1)))
+                    }
                 })
             }
         }
-    }
 
     fun rule(): FlowLayout =
         UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1)).apply { surface(Surface.flat(AdminStyle.RULE)) }
 
+    private class Look(val fill: Int, val hover: Int, val text: Int)
+
+    private fun look(tone: Tone): Look = when (tone) {
+        Tone.PRIMARY -> Look(Palette.BRAND, AdminStyle.PRIMARY_HOVER, AdminStyle.PRIMARY_TEXT)
+        Tone.NORMAL -> Look(AdminStyle.BUTTON, AdminStyle.BUTTON_HOVER, Palette.TEXT)
+        Tone.QUIET -> Look(AdminStyle.QUIET, AdminStyle.BUTTON_HOVER, Palette.LABEL)
+        Tone.DANGER -> Look(AdminStyle.DANGER, AdminStyle.DANGER_HOVER, AdminStyle.DANGER_TEXT)
+    }
+
     fun button(action: Action, width: Sizing): FlowLayout {
         val danger = action.tone == Tone.DANGER
-        val label = text(action.title, when (action.tone) {
-            Tone.DANGER -> Palette.ERROR
-            Tone.QUIET -> Palette.DETAIL
-            Tone.NORMAL -> Palette.TEXT
-        })
-        val outline = if (danger) AdminStyle.DANGER_OUTLINE else AdminStyle.OUTLINE
-        val hover = if (danger) AdminStyle.DANGER_HOVER else AdminStyle.HOVER
-        var armedAt = 0L
+        val look = look(action.tone)
+        val label = text(action.title, look.text)
         val box = UIContainers.horizontalFlow(width, Sizing.fixed(AdminStyle.BUTTON_HEIGHT))
+        var armedAt = 0L
+        var over = false
+
+        fun paint() {
+            val armed = armedAt != 0L
+            box.surface(Surface.flat(if (armed) Palette.ERROR else if (over) look.hover else look.fill))
+            label.text(Component.literal(if (armed) CONFIRM else action.title))
+            label.color(Color.ofArgb(if (armed) Palette.TEXT else look.text))
+            if (armed || action.detail.isEmpty()) {
+                box.tooltip(null as List<ClientTooltipComponent>?)
+            } else {
+                box.tooltip(Component.literal(action.detail))
+            }
+        }
+
         box.apply {
-            padding(Insets.horizontal(8))
+            padding(Insets.horizontal(AdminStyle.BUTTON_PAD))
             horizontalAlignment(HorizontalAlignment.CENTER)
             verticalAlignment(VerticalAlignment.CENTER)
-            surface(Surface.outline(outline))
             cursorStyle(CursorStyle.HAND)
-            if (action.detail.isNotEmpty()) tooltip(Component.literal(action.detail))
             child(label)
-            mouseEnter().subscribe { box.surface(Surface.flat(hover).and(Surface.outline(outline))) }
-            mouseLeave().subscribe { box.surface(Surface.outline(outline)) }
+            mouseEnter().subscribe {
+                over = true
+                paint()
+            }
+            mouseLeave().subscribe {
+                over = false
+                paint()
+            }
             mouseDown().subscribe { _, _ ->
                 val now = System.currentTimeMillis()
                 if (danger && now - armedAt > AdminStyle.CONFIRM_MILLIS) {
                     armedAt = now
-                    label.text(Component.literal("Sicher?"))
+                    paint()
                     return@subscribe true
                 }
                 armedAt = 0L
-                label.text(Component.literal(action.title))
+                paint()
                 live.later { action.press?.invoke() ?: run(action.command, action.title, action.closes) }
                 true
             }
         }
+        paint()
         if (danger) {
             live.add {
                 if (armedAt != 0L && System.currentTimeMillis() - armedAt > AdminStyle.CONFIRM_MILLIS) {
                     armedAt = 0L
-                    label.text(Component.literal(action.title))
+                    paint()
                 }
             }
         }
@@ -149,4 +183,8 @@ class Kit(val live: Live, private val runner: Runner) {
                 })
             }
         }
+
+    private companion object {
+        const val CONFIRM = "Sicher?"
+    }
 }

@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.world.level.GameType
 import studio.sniffa.hideandseek.client.state.RoundState
 import studio.sniffa.hideandseek.client.ui.admin.AdminStyle
+import studio.sniffa.hideandseek.client.ui.admin.widget.Face
 import studio.sniffa.hideandseek.client.ui.admin.widget.Kit
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 
@@ -28,30 +29,32 @@ class PlayersPage(private val kit: Kit) {
                 hint.text(net.minecraft.network.chat.Component.literal(
                     if (running) "Dazuholen macht ihn sofort zum Sucher." else "Sucher startet die Runde mit ihm."))
                 list.clearChildren()
-                list.child(kit.rule())
                 rows.forEach {
-                    list.child(row(it, running))
                     list.child(kit.rule())
+                    list.child(row(it, running))
                 }
                 if (rows.isEmpty()) list.child(kit.text("Niemand online.", Palette.DETAIL))
             }
         }
         return kit.page().apply {
-            child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-                gap(3)
-                child(kit.text(TITLE, Palette.TEXT))
-                child(hint)
+            child(kit.card().apply {
+                child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
+                    gap(3)
+                    child(kit.text(TITLE, Palette.TEXT))
+                    child(hint)
+                })
+                child(list)
             })
-            child(list)
         }
     }
 
     private fun row(row: Row, running: Boolean): FlowLayout =
-        UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT + 2)).apply {
-            padding(Insets.horizontal(2))
+        UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT)).apply {
             gap(4)
             verticalAlignment(VerticalAlignment.CENTER)
+            child(Face(row.name))
             child(UIContainers.horizontalFlow(Sizing.expand(100), Sizing.content()).apply {
+                margins(Insets.left(4))
                 gap(6)
                 child(kit.text(row.name, if (row.spectating) Palette.DETAIL else Palette.TEXT))
                 if (row.spectating) child(kit.text("zuschauer", Palette.MUTED))

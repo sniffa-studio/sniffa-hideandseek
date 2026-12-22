@@ -3,6 +3,7 @@ package studio.sniffa.hideandseek.client.ui.admin.page
 import io.wispforest.owo.ui.container.FlowLayout
 import io.wispforest.owo.ui.container.UIContainers
 import io.wispforest.owo.ui.core.Color
+import io.wispforest.owo.ui.core.Insets
 import io.wispforest.owo.ui.core.Sizing
 import io.wispforest.owo.ui.core.Surface
 import io.wispforest.owo.ui.core.VerticalAlignment
@@ -43,15 +44,13 @@ class BorderPage(private val kit: Kit) {
         }
         return kit.page().apply {
             child(status())
-            child(paces)
-            child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-                gap(7)
+            child(kit.card().apply {
                 child(kit.heading("Schrumpfen auf", "Radius in Blöcken"))
+                child(paces)
                 child(steps)
             })
-            child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-                gap(7)
-                child(kit.heading("Feinsteuern"))
+            child(kit.card().apply {
+                child(kit.heading("Feinsteuern", "±$NUDGE läuft über die gewählte Dauer"))
                 child(nudges)
             })
         }
@@ -79,7 +78,7 @@ class BorderPage(private val kit: Kit) {
             val target = BorderZone.target()?.roundToInt() ?: now
             val left = BorderZone.millisLeft()
             val (text, colour) = when (BorderZone.motion()) {
-                BorderZone.Motion.SHRINKING -> "schrumpft auf $target  ·  noch ${clock(left)}" to Palette.ERROR
+                BorderZone.Motion.SHRINKING -> "schrumpft auf $target  ·  noch ${clock(left)}" to AdminStyle.DANGER_TEXT
                 BorderZone.Motion.GROWING -> "wächst auf $target  ·  noch ${clock(left)}" to Palette.DETAIL
                 BorderZone.Motion.STATIONARY -> "steht" to Palette.MUTED
             }
@@ -89,7 +88,7 @@ class BorderPage(private val kit: Kit) {
             val scale = max(BAR_MAX, max(ring.radius, target.toDouble()))
             val width = bar.width()
             filled.horizontalSizing(Sizing.fixed((width * (ring.radius / scale)).roundToInt().coerceIn(0, width)))
-            filled.surface(Surface.flat(if (BorderZone.motion() == BorderZone.Motion.SHRINKING) Palette.ERROR else Palette.LABEL))
+            filled.surface(Surface.flat(if (BorderZone.motion() == BorderZone.Motion.SHRINKING) Palette.ERROR else Palette.BRAND))
             val player = Minecraft.getInstance().player
             val edge = if (player == null) "" else {
                 val toEdge = (ring.radius - hypot(player.x - ring.centerX, player.z - ring.centerZ)).roundToInt()
@@ -97,8 +96,7 @@ class BorderPage(private val kit: Kit) {
             }
             where.text(Component.literal("Mitte ${ring.centerX.roundToInt()} / ${ring.centerZ.roundToInt()}$edge"))
         }
-        return UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            gap(6)
+        return kit.card().apply {
             child(UIContainers.horizontalFlow(Sizing.fill(100), Sizing.content()).apply {
                 gap(8)
                 verticalAlignment(VerticalAlignment.CENTER)
@@ -112,7 +110,7 @@ class BorderPage(private val kit: Kit) {
 
     private fun drawPaces(row: FlowLayout) {
         row.clearChildren()
-        row.child(kit.text("Dauer", Palette.MUTED))
+        row.child(kit.text("Dauer", Palette.MUTED).apply { margins(Insets.bottom(CHOICE_LINE)) })
         row.child(kit.choice(PACES.map { it.label }, chosen) { chosen = it })
     }
 
@@ -152,7 +150,8 @@ class BorderPage(private val kit: Kit) {
         private var chosen = 2
         private const val NUDGE = 50
         private const val MIN_RADIUS = 10
-        private const val BAR_HEIGHT = 2
+        private const val CHOICE_LINE = 3
+        private const val BAR_HEIGHT = 4
         private const val BAR_MAX = 600.0
     }
 }

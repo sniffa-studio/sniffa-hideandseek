@@ -3,8 +3,9 @@ package studio.sniffa.hideandseek.client.ui.admin.page
 import io.wispforest.owo.ui.container.FlowLayout
 import io.wispforest.owo.ui.container.UIContainers
 import io.wispforest.owo.ui.core.Color
-import io.wispforest.owo.ui.core.Insets
+import io.wispforest.owo.ui.core.HorizontalAlignment
 import io.wispforest.owo.ui.core.Sizing
+import io.wispforest.owo.ui.core.Surface
 import io.wispforest.owo.ui.core.VerticalAlignment
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.client.state.RoundState
@@ -15,8 +16,10 @@ import studio.sniffa.hideandseek.client.ui.theme.Palette
 
 class FlowPage(private val kit: Kit, private val open: (String) -> Unit) {
 
-    private enum class Mark(val word: String, val colour: Int) {
-        DONE("erledigt", Palette.BRAND), OPEN("", Palette.MUTED), WARN("prüfen", Palette.WARNING)
+    private enum class Mark(val word: String, val colour: Int, val fill: Int) {
+        DONE("erledigt", Palette.BRAND, AdminStyle.DONE),
+        OPEN("", Palette.LABEL, AdminStyle.BUTTON),
+        WARN("prüfen", Palette.WARNING, AdminStyle.WARN)
     }
 
     private class Step(
@@ -28,13 +31,15 @@ class FlowPage(private val kit: Kit, private val open: (String) -> Unit) {
     )
 
     fun build(): FlowLayout = kit.page().apply {
-        child(kit.heading("Event-Abend", "Von oben nach unten. Der Stand kommt live vom Server."))
-        child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
-            child(kit.rule())
-            steps().forEachIndexed { index, step ->
-                child(row(index + 1, step))
-                child(kit.rule())
-            }
+        val steps = steps()
+        child(kit.card().apply {
+            child(kit.heading("Event-Abend", "Von oben nach unten. Der Stand kommt live vom Server."))
+            child(UIContainers.verticalFlow(Sizing.fill(100), Sizing.content()).apply {
+                steps.forEachIndexed { index, step ->
+                    child(kit.rule())
+                    child(row(index + 1, step) { steps.firstOrNull { it.mark() != Mark.DONE } === step })
+                }
+            })
         })
     }
 
@@ -72,23 +77,43 @@ class FlowPage(private val kit: Kit, private val open: (String) -> Unit) {
         )
     }
 
-    private fun row(number: Int, step: Step): FlowLayout {
+    private fun row(number: Int, step: Step, next: () -> Boolean): FlowLayout {
         val title = kit.text(step.title, Palette.TEXT)
         val status = kit.text("", Palette.MUTED)
+        val digit = kit.text("$number", Palette.LABEL)
+        val mark = UIContainers.horizontalFlow(Sizing.fixed(AdminStyle.MARK_SIZE), Sizing.fixed(AdminStyle.MARK_SIZE)).apply {
+            horizontalAlignment(HorizontalAlignment.CENTER)
+            verticalAlignment(VerticalAlignment.CENTER)
+            child(digit)
+        }
+        val button = UIContainers.horizontalFlow(Sizing.content(), Sizing.content())
+        var shownTone: Kit.Tone? = null
         kit.live.add {
             val now = step.mark()
+            val tone = when {
+                step.danger -> Kit.Tone.DANGER
+                now == Mark.DONE -> Kit.Tone.QUIET
+                next() -> Kit.Tone.PRIMARY
+                else -> Kit.Tone.NORMAL
+            }
+            mark.surface(Surface.flat(now.fill))
+            digit.color(Color.ofArgb(now.colour))
+            if (shownTone != tone) {
+                shownTone = tone
+                button.clearChildren()
+                button.child(kit.small(step.button, tone, Sizing.fixed(BUTTON_WIDTH), step.press))
+            }
             status.text(Component.literal(now.word))
             status.color(Color.ofArgb(now.colour))
             title.color(Color.ofArgb(if (now == Mark.DONE) Palette.DETAIL else Palette.TEXT))
         }
-        return UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT + 2)).apply {
-            padding(Insets.horizontal(2))
+        return UIContainers.horizontalFlow(Sizing.fill(100), Sizing.fixed(AdminStyle.ROW_HEIGHT)).apply {
             gap(10)
             verticalAlignment(VerticalAlignment.CENTER)
-            child(kit.text("$number", Palette.MUTED).apply { horizontalSizing(Sizing.fixed(8)) })
+            child(mark)
             child(UIContainers.horizontalFlow(Sizing.expand(100), Sizing.content()).apply { child(title) })
             child(status)
-            child(kit.small(step.button, if (step.danger) Kit.Tone.DANGER else Kit.Tone.NORMAL, Sizing.fixed(BUTTON_WIDTH), step.press))
+            child(button)
         }
     }
 
