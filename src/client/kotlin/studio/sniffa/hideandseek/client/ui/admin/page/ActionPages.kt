@@ -28,11 +28,6 @@ object ActionPages {
             Action("Vorschau an", "Map ansehen, Markt aus", "hspreview an"),
             Action("Vorschau aus", "Markt wieder wie vorher", "hspreview aus"),
         )))
-        child(kit.section("Voice-Chat", "Wer gerade sprechen darf.", listOf(
-            Action("Nur Bühne", "nur die Liste spricht", "hsvoice bühne"),
-            Action("Alle sprechen", "Voice-Chat wieder für alle", "hsvoice alle"),
-            Action("Wer spricht?", "Liste, einzeln stumm: Spieler › Mikro", "hsvoice", closes = true),
-        )))
         child(kit.section("Show", "Zum Testen, nicht während der Runde.", listOf(
             Action("Handy-Intro ansehen", "nur für dich", "hsscene preview", closes = true),
             Action("Siegerehrung testen", "mit Testnamen", "hspodium test", closes = true),

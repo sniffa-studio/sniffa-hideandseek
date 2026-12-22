@@ -5,6 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import studio.sniffa.hideandseek.net.payload.admin.AdminStatePayload
+import studio.sniffa.hideandseek.net.payload.admin.VoiceStatePayload
 import studio.sniffa.hideandseek.net.payload.session.ClientConfigPayload
 import studio.sniffa.hideandseek.net.payload.shop.AbilityLocksPayload
 import studio.sniffa.hideandseek.net.payload.cinema.CreditsPayload
@@ -103,6 +104,7 @@ object Payloads {
         toClient(ScenePayload.TYPE, ScenePayload.CODEC)
         toClient(CreditsPayload.TYPE, CreditsPayload.CODEC)
         toClient(AdminStatePayload.TYPE, AdminStatePayload.CODEC)
+        toClient(VoiceStatePayload.TYPE, VoiceStatePayload.CODEC)
         toClient(ClientConfigPayload.TYPE, ClientConfigPayload.CODEC)
         toClient(AbilityLocksPayload.TYPE, AbilityLocksPayload.CODEC)
     }
