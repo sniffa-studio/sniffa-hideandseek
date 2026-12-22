@@ -18,9 +18,11 @@ object MapSync {
             MapState.onSlice(payload.hash, payload.index, payload.bytes)
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            MapState.forget()
-            MapTexture.forget()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                MapState.forget()
+                MapTexture.forget()
+            }
         }
     }
 }

@@ -60,16 +60,18 @@ object SeekerSync {
             CompassRose.accept(payload.degrees, payload.live)
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            ScanPulse.forget()
-            HeatMap.forget()
-            GlowSight.forget()
-            HotCold.forget()
-            CompassRose.forget()
-            ScanTags.forget()
-            Footprints.forget()
-            ScanReadout.forget()
-            SpottedWarning.forget()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                ScanPulse.forget()
+                HeatMap.forget()
+                GlowSight.forget()
+                HotCold.forget()
+                CompassRose.forget()
+                ScanTags.forget()
+                Footprints.forget()
+                ScanReadout.forget()
+                SpottedWarning.forget()
+            }
         }
     }
 }

@@ -48,10 +48,12 @@ object WorldSync {
             Lanterns.accept(payload.uuid, payload.millis)
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            Props.forget()
-            SnowSplat.forget()
-            SnowClouds.forget()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                Props.forget()
+                SnowSplat.forget()
+                SnowClouds.forget()
+            }
         }
     }
 }

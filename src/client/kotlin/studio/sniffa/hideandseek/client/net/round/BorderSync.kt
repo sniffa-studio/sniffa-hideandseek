@@ -18,6 +18,6 @@ object BorderSync {
             )
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> BorderZone.forget() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { BorderZone.forget() } }
     }
 }

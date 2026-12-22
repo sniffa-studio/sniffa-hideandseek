@@ -64,7 +64,7 @@ object PedestalFrames {
 
     fun install() {
         RenderPipelines.register(PIPELINE)
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> show = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { show = null } }
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
     }
 

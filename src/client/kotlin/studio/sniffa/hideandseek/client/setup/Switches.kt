@@ -24,9 +24,11 @@ object Switches {
             off = payload.off.toSet()
             texts = payload.abilities.associateBy { it.id }
         }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            off = emptySet()
-            texts = emptyMap()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                off = emptySet()
+                texts = emptyMap()
+            }
         }
     }
 

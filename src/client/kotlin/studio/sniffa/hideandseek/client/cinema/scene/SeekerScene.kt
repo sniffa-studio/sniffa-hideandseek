@@ -22,7 +22,7 @@ object SeekerScene {
 
     fun install() {
         ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE) { payload, _ -> SceneDirector.start(payload) }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> SceneDirector.playing.clear() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { SceneDirector.playing.clear() } }
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { PhoneGlow.draw() })
         ClientTickEvents.END_CLIENT_TICK.register {
             SceneScore.tick()

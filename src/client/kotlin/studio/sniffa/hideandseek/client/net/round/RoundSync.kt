@@ -52,10 +52,12 @@ object RoundSync {
             DangerZone.accept(payload.x, payload.z, payload.radius, payload.secondsLeft)
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            RoundState.forget()
-            CrewView.forget()
-            DangerZone.forget()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                RoundState.forget()
+                CrewView.forget()
+                DangerZone.forget()
+            }
         }
     }
 }

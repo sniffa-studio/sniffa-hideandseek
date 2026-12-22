@@ -41,7 +41,7 @@ object VideoIntro {
                 VideoPayload.STOP -> stop()
             }
         }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> stop() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { stop() } }
     }
 
     @JvmStatic

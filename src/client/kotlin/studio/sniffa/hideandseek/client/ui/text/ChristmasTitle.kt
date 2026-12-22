@@ -23,7 +23,7 @@ object ChristmasTitle {
     private var shown: Shown? = null
 
     fun install() {
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> shown = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { shown = null } }
         HudElementRegistry.addLast(HideAndSeek.id("christmas_title")) { graphics, _ -> draw(graphics) }
     }
 

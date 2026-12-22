@@ -42,7 +42,7 @@ object QuestLine {
             quest = if (payload.active) payload else null
             receivedAt = System.currentTimeMillis()
         }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> quest = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { quest = null } }
     }
 
     fun active(): Boolean {

@@ -64,9 +64,11 @@ object Tipsy {
     fun install() {
         RenderPipelines.register(PIPELINE)
         ClientPlayNetworking.registerGlobalReceiver(TipsyPayload.TYPE) { payload, _ -> start(payload.ticks * TICK_MILLIS) }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            endsAt = 0L
-            SwappedKeys.clear()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                endsAt = 0L
+                SwappedKeys.clear()
+            }
         }
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain { draw() })
     }

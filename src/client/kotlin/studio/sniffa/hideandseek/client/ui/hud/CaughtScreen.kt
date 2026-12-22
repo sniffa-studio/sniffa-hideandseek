@@ -47,7 +47,7 @@ object CaughtScreen {
             }
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> caught = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { caught = null } }
 
         HudElementRegistry.addLast(HideAndSeek.id("caught_screen")) { graphics, _ ->
             val shown = caught ?: return@addLast

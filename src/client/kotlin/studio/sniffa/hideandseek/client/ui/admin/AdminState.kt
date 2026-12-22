@@ -12,6 +12,6 @@ object AdminState {
 
     fun install() {
         ClientPlayNetworking.registerGlobalReceiver(AdminStatePayload.TYPE) { payload, _ -> latest = payload }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> latest = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { latest = null } }
     }
 }

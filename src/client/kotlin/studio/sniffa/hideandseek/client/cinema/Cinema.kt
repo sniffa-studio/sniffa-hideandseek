@@ -29,10 +29,12 @@ object Cinema {
         ClientPlayNetworking.registerGlobalReceiver(IntroPayload.TYPE) { payload, _ -> film = RoundFilms.intro(payload) }
         ClientPlayNetworking.registerGlobalReceiver(CameraPayload.TYPE) { payload, _ -> CameraHandoff.offer(payload) }
         ClientPlayNetworking.registerGlobalReceiver(MomentPayload.TYPE) { payload, _ -> moment(payload) }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            film = null
-            wasFilming = false
-            WorldVeil.forget()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                film = null
+                wasFilming = false
+                WorldVeil.forget()
+            }
         }
         Stage.install()
         IntroMusic.install()

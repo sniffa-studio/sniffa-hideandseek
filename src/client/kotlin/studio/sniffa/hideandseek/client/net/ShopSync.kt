@@ -23,9 +23,11 @@ object ShopSync {
             ServerPrices.acceptLocks(payload.locks)
         }
 
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            AbilityCooldowns.forget()
-            ServerPrices.forget()
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
+            client.execute {
+                AbilityCooldowns.forget()
+                ServerPrices.forget()
+            }
         }
     }
 }

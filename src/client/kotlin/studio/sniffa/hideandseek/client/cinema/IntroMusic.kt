@@ -105,7 +105,7 @@ object IntroMusic {
 
     fun install() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> stop() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { stop() } }
     }
 
     fun play() {

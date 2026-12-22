@@ -12,6 +12,6 @@ object VoiceState {
 
     fun install() {
         ClientPlayNetworking.registerGlobalReceiver(VoiceStatePayload.TYPE) { payload, _ -> latest = payload }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> latest = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { latest = null } }
     }
 }
