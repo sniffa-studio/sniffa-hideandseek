@@ -120,6 +120,7 @@ object HideAndSeekClient : ClientModInitializer {
 		Cinema.install()
 		Tipsy.install()
 		AdminState.install()
+		studio.sniffa.hideandseek.client.ui.admin.voice.VoiceState.install()
 		studio.sniffa.hideandseek.client.setup.Switches.install()
 		VideoIntro.install()
 	}

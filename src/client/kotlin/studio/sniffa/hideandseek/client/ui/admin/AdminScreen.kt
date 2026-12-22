@@ -130,6 +130,7 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
         pageLive.clear()
         val body = when (page) {
             PlayersPage.TITLE -> PlayersPage(pageKit).build()
+            studio.sniffa.hideandseek.client.ui.admin.voice.VoicePage.TITLE -> studio.sniffa.hideandseek.client.ui.admin.voice.VoicePage(pageKit).build()
             BorderPage.TITLE -> BorderPage(pageKit).build()
             ActionPages.ROUND -> ActionPages.round(pageKit)
             ActionPages.EXTRAS -> ActionPages.extras(pageKit)
@@ -188,7 +189,7 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
 
     private companion object {
-        val PAGES = listOf("Ablauf", ActionPages.ROUND, BorderPage.TITLE, PlayersPage.TITLE, ActionPages.EXTRAS, ActionPages.SETUP)
+        val PAGES = listOf("Ablauf", ActionPages.ROUND, BorderPage.TITLE, PlayersPage.TITLE, studio.sniffa.hideandseek.client.ui.admin.voice.VoicePage.TITLE, ActionPages.EXTRAS, ActionPages.SETUP)
         var selected = 0
         const val CLICK_VOLUME = 0.3f
         const val TAB_PITCH = 1.6f
