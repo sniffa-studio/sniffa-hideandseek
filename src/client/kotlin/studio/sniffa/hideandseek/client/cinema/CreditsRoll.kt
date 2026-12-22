@@ -17,6 +17,7 @@ import studio.sniffa.hideandseek.client.ui.title.winter.TitlePaint.argb
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleGround
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSky
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSnow
+import studio.sniffa.hideandseek.client.ui.title.winter.garland.TitleGarland
 import studio.sniffa.hideandseek.net.payload.cinema.CreditsPayload
 import kotlin.math.pow
 import kotlin.math.sin
@@ -102,7 +103,7 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         TitleSnow.fall(graphics, width, height, now, TitleSnow.FAR)
         TitleSnow.fall(graphics, width, height, now, TitleSnow.MID)
         TitleGround.draw(graphics, width, height)
-        garland(graphics, now)
+        TitleGarland.draw(graphics, width, now)
         TitleSnow.fall(graphics, width, height, now, TitleSnow.NEAR)
         graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, 1f - blackness()))
     }
@@ -118,31 +119,6 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
                     d <= MOON_R + 3 -> graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, argb(((MOON_R + 3 - d) * 14).toInt(), 0xFFF6D8))
                 }
             }
-        }
-    }
-
-    private fun garland(graphics: GuiGraphicsExtractor, now: Long) {
-        var x = 0
-        val span = GARLAND_SPAN
-        while (x <= width) {
-            val within = (x % span).toFloat() / span
-            val sag = (4f * within * (1f - within) * GARLAND_DROP).toInt()
-            graphics.fill(x, sag, x + 1, sag + 1, argb(0xFF, WIRE))
-            x++
-        }
-        var bulb = 0
-        var bx = span / 4
-        while (bx < width) {
-            val within = (bx % span).toFloat() / span
-            val sag = (4f * within * (1f - within) * GARLAND_DROP).toInt()
-            val colour = GARLAND_BULBS[bulb % GARLAND_BULBS.size]
-            val glow = 0.55 + 0.45 * sin(now / 600.0 + bulb * 1.7)
-            graphics.fill(bx - 1, sag + 1, bx + 2, sag + 2, argb(0xFF, CAP))
-            graphics.fill(bx - 3, sag, bx + 4, sag + 9, argb((26 * glow).toInt(), colour))
-            graphics.fill(bx - 1, sag + 2, bx + 2, sag + 6, argb((150 + 105 * glow).toInt(), colour))
-            graphics.fill(bx, sag + 6, bx + 1, sag + 7, argb((150 + 105 * glow).toInt(), colour))
-            bulb++
-            bx += span / 2
         }
     }
 
@@ -248,10 +224,6 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val GOLD = 0xFFF2C65A.toInt()
         const val RED = 0xFFE8394A.toInt()
         const val FROST = 0xFFB9C6DE.toInt()
-        const val WIRE = 0x1C2A20
-        const val CAP = 0x9AA0A8
-        val GARLAND_BULBS = intArrayOf(0xE8394A, 0xF2C65A, 0xFFF4DC, 0x6FB6FF)
-        const val GARLAND_SPAN = 120
         const val GARLAND_DROP = 14
         const val MOON_R = 11
         const val MOON_EDGE = 28

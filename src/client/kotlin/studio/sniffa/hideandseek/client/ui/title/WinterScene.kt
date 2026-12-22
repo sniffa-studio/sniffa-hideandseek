@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.util.Util
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.title.winter.GiftButtons
-import studio.sniffa.hideandseek.client.ui.title.winter.TitleGarland
+import studio.sniffa.hideandseek.client.ui.title.winter.garland.TitleGarland
 import studio.sniffa.hideandseek.client.ui.title.winter.TitlePaint.argb
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleGround
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSky
