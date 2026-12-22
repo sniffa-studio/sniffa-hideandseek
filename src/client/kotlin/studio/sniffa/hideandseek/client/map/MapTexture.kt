@@ -15,10 +15,13 @@ object MapTexture {
 
     private const val LEVELS = 4
 
+    @Volatile
     private var builtFor = 0
     private var levels: List<Identifier> = emptyList()
 
     private var prepared: Pair<Int, List<NativeImage>>? = null
+
+    fun painted(map: MapState.ReadyMap): Boolean = builtFor == map.meta.hash
 
     fun prepare(map: MapState.ReadyMap) = synchronized(this) {
         if (builtFor == map.meta.hash || prepared?.first == map.meta.hash) return

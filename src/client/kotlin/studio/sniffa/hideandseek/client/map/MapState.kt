@@ -2,9 +2,11 @@ package studio.sniffa.hideandseek.client.map
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
 import org.slf4j.LoggerFactory
 import studio.sniffa.hideandseek.client.map.screen.MapScreen
+import studio.sniffa.hideandseek.client.map.store.MapCache
 import studio.sniffa.hideandseek.net.payload.map.MapMetaPayload
 import studio.sniffa.hideandseek.net.payload.map.MapNeedPayload
 import studio.sniffa.hideandseek.net.payload.map.view.MapViewPayload
@@ -12,6 +14,7 @@ import java.io.ByteArrayOutputStream
 import java.util.TreeMap
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
+import kotlin.math.max
 
 object MapState {
 
@@ -19,6 +22,7 @@ object MapState {
 
     private const val LARGEST_RELIEF = 1600
     private const val PATIENCE_MILLIS = 5_000L
+    private const val GIVE_UP_MILLIS = 30_000L
 
     class ReadyMap(
         val meta: MapMetaPayload,
@@ -57,6 +61,7 @@ object MapState {
     private var receivedSlices = 0
     private val scene = TreeMap<Int, ByteArray>()
     private var heardAt = 0L
+    private var loadingSince = 0L
 
     fun onMeta(meta: MapMetaPayload) {
         val ready = synchronized(lock) {
@@ -74,9 +79,40 @@ object MapState {
 
         if (ready != null) {
             open(ready)
-        } else {
-            ClientPlayNetworking.send(MapNeedPayload(meta.hash))
+            return
         }
+
+        loadingSince = System.currentTimeMillis()
+        announce()
+        val minecraft = Minecraft.getInstance()
+        val connection = minecraft.connection
+        Util.backgroundExecutor().execute {
+            val stored = MapCache.read(meta.hash)?.let { unpacked(meta, it) }
+            minecraft.execute {
+                if (minecraft.connection !== connection || assembling !== meta) return@execute
+                if (stored != null) {
+                    drop()
+                    keep(stored)
+                } else {
+                    ClientPlayNetworking.send(MapNeedPayload(meta.hash))
+                }
+            }
+        }
+    }
+
+    fun announce() {
+        if (loadingSince == 0L) return
+        if (System.currentTimeMillis() - max(loadingSince, heardAt) > GIVE_UP_MILLIS) {
+            loadingSince = 0L
+            return
+        }
+        Minecraft.getInstance().player?.sendOverlayMessage(Component.literal("Map lädt …"))
+    }
+
+    private fun loaded() {
+        if (loadingSince == 0L) return
+        loadingSince = 0L
+        Minecraft.getInstance().player?.sendOverlayMessage(Component.empty())
     }
 
     fun onSlice(hash: Int, index: Int, bytes: ByteArray) {
@@ -95,31 +131,38 @@ object MapState {
             if (receivedSlices == meta.sliceCount) meta else null
         } ?: return
 
-        val compressed = ByteArray(complete.compressedLength)
-        var at = 0
-        synchronized(lock) {
-            for (slice in slices) {
-                slice!!.copyInto(compressed, at)
-                at += slice.size
-            }
-            assembling = null
-            slices = emptyArray()
-        }
+        val packed = MapCache.Packed(joined(slices.map { it!! }), joined(scene.values))
+        drop()
 
-        val blocks = complete.size * complete.size
-        val pixels = inflated(compressed, blocks * 2)
-        if (pixels == null) {
-            LOGGER.warn("Map does not hold {} blocks - dropped.", blocks)
+        val ready = unpacked(complete, packed)
+        if (ready == null) {
+            LOGGER.warn("Map does not hold {} blocks - dropped.", complete.size * complete.size)
+            loaded()
             return
         }
+        Util.backgroundExecutor().execute { MapCache.write(complete.hash, packed) }
+        keep(ready)
+    }
 
-        val ready = ReadyMap(complete, pixels, inflated(joined(scene.values), blocks * MapGround.BYTES_PER_COLUMN))
-        scene.clear()
+    private fun unpacked(meta: MapMetaPayload, packed: MapCache.Packed): ReadyMap? {
+        val blocks = meta.size * meta.size
+        val pixels = inflated(packed.pixels, blocks * 2) ?: return null
+        return ReadyMap(meta, pixels, inflated(packed.scene, blocks * MapGround.BYTES_PER_COLUMN))
+    }
+
+    private fun keep(ready: ReadyMap) {
         synchronized(lock) {
-            known[complete.hash] = ready
+            known[ready.meta.hash] = ready
             while (known.size > 2) known.remove(known.keys.first())
         }
         open(ready)
+    }
+
+    private fun drop() = synchronized(lock) {
+        assembling = null
+        slices = emptyArray()
+        receivedSlices = 0
+        scene.clear()
     }
 
     private fun joined(parts: Collection<ByteArray>): ByteArray =
@@ -141,12 +184,8 @@ object MapState {
         armedZoneRadius = null
         viewing = false
         pickedAt = 0L
-        synchronized(lock) {
-            assembling = null
-            slices = emptyArray()
-            receivedSlices = 0
-            scene.clear()
-        }
+        loadingSince = 0L
+        drop()
     }
 
     private fun open(ready: ReadyMap) {
@@ -155,10 +194,13 @@ object MapState {
         val readOnly = viewing && zoneRadius == null
         viewing = false
 
+        if (loadingSince == 0L && !MapTexture.painted(ready)) loadingSince = System.currentTimeMillis()
+        announce()
         val minecraft = Minecraft.getInstance()
         Util.backgroundExecutor().execute {
             MapTexture.prepare(ready)
             minecraft.execute {
+                loaded()
                 if (minecraft.level != null) {
                     minecraft.gui.setScreen(MapScreen(ready, zoneRadius, readOnly))
                 }
