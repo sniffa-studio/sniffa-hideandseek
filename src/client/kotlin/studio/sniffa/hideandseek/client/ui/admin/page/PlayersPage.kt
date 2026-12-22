@@ -62,6 +62,7 @@ class PlayersPage(private val kit: Kit) {
                 child(kit.small("Sucher") { kit.run("hsround start ${row.name}", "Runde mit ${row.name} als Sucher", true) })
             }
             child(kit.small("Regie", Kit.Tone.QUIET) { kit.run("hsregie add ${row.name}", "${row.name} ist Regie") })
+            child(kit.small("Mikro", Kit.Tone.QUIET) { kit.run("hsvoice mute ${row.name}", "Mikro von ${row.name} umgeschaltet") })
             child(kit.small("TP", Kit.Tone.QUIET) { kit.run("tp ${row.name}", "Zu ${row.name}", true) })
         }
 
