@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.hud.Vignette
+import studio.sniffa.hideandseek.client.ui.text.ShineText
 import studio.sniffa.hideandseek.client.ui.theme.Palette
 
 object SpottedWarning {
@@ -16,6 +17,10 @@ object SpottedWarning {
     private const val RISE_MILLIS = 140f
     private const val FALL_MILLIS = 900f
 
+    private const val HEADLINE = "ERFASST"
+    private const val HEADLINE_SCALE = 3f
+    private const val HEADLINE_LIFT = 72
+    private const val DETAIL_LIFT = 42
 
     @Volatile
     private var range = 0
@@ -58,20 +63,20 @@ object SpottedWarning {
         val width = graphics.guiWidth()
         val height = graphics.guiHeight()
 
-        val headline = "ERFASST"
         val detail = "Rudolph hat dich gewittert  ·  ${blocks(range)}"
+        val centre = width / 2f
+        val middle = height / 2
 
-        val top = height / 2 - 34
+        graphics.pose().pushMatrix()
+        graphics.pose().translate(centre, (middle - HEADLINE_LIFT).toFloat())
+        graphics.pose().scale(HEADLINE_SCALE, HEADLINE_SCALE)
+        ShineText.drawCentred(graphics, font, HEADLINE, 0f, 0f, ShineText.Style.RED, falling, sinceLanded.toLong())
+        graphics.pose().popMatrix()
 
-        graphics.text(
-            font, headline,
-            (width - font.width(headline)) / 2, top,
-            alpha(Palette.ERROR, strength), true,
-        )
         graphics.text(
             font, detail,
-            (width - font.width(detail)) / 2, top + 12,
-            alpha(Palette.TEXT, strength * 0.9f), true,
+            (width - font.width(detail)) / 2, middle - DETAIL_LIFT,
+            alpha(Palette.TEXT, strength), true,
         )
     }
 
