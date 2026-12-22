@@ -34,9 +34,11 @@ object Props {
 
     private const val RADAR_REACH = 1.6
 
-    private const val NOSE_UP = 0.93f
+    private const val OWN_GLOW = 11
 
-    private const val NOSE_AHEAD = -0.73f
+    private const val NOSE_UP = 0.59f
+
+    private const val NOSE_AHEAD = -0.72f
 
     private val renderer: GeoObjectRenderer<Prop, Prop, GeoRenderState.Impl> = PropRenderer()
 
@@ -171,7 +173,7 @@ object Props {
     }
 
     private fun lightAt(level: Level, prop: Prop): Int {
-        var block = 0
+        var block = if (prop.kind.glows) OWN_GLOW else 0
         var sky = 0
         for (lift in LIGHT_SAMPLES) {
             val at = BlockPos.containing(prop.x, prop.y + lift, prop.z)
