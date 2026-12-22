@@ -114,9 +114,9 @@ object BorderRenderer {
             aurora?.close()
             AuroraMesh.build(ring).also { aurora = it }
         }
-        if (current.indexCount == 0) return
         val values = Matrix4f().zero()
         values.m23(BorderMesh.DOME_BASE.toFloat())
+        values.m03(current.size.toFloat())
         pass(BorderPipeline.AURORA, current.vertices, current.indexCount, ring, auroraTint(), camera, values, current.scaleFor(ring) ?: 1.0)
     }
 

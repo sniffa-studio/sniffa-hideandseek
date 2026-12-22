@@ -10,6 +10,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import studio.sniffa.hideandseek.client.winter.sky.WinterSky;
 
@@ -29,14 +30,15 @@ public abstract class WinterSkyMixin {
         }
     }
 
-    @Inject(method = "renderMoon", at = @At("TAIL"))
-    private void hideandseek$moonHalo(MoonPhase moonPhase, float rainBrightness, PoseStack poseStack, CallbackInfo info) {
-        WinterSky.drawMoonHalo(poseStack, rainBrightness);
+    @ModifyVariable(method = "renderMoon", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private float hideandseek$fadeVanillaMoon(float rainBrightness) {
+        return WinterSky.vanillaMoon(rainBrightness);
     }
 
     @Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
-    private void hideandseek$horizonHaze(PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase,
+    private void hideandseek$moonAndHaze(PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase,
                                          float rainBrightness, float starBrightness, CallbackInfo info) {
+        WinterSky.drawMoon(poseStack, moonAngle, rainBrightness);
         WinterSky.drawHaze();
     }
 }

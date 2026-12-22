@@ -21,13 +21,15 @@ import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.border.BorderZone
 import studio.sniffa.hideandseek.client.render.QuadPass
+import kotlin.math.PI
 
 object WinterSky {
 
-    private const val ZENITH = 0xFF0A1329.toInt()
-    private const val HORIZON = 0xFF2B2B44.toInt()
-    private const val GLOW = 0xFF323A52.toInt()
-    private const val CLOUD = 0xFF2C3250.toInt()
+    private const val ZENITH = 0xFF050B1E.toInt()
+    private const val HORIZON = 0xFF18253F.toInt()
+    private const val GLOW = 0xFF2B4163.toInt()
+    private const val MIDDLE = 0xFF0C1938.toInt()
+    private const val CLOUD = 0xFF26304E.toInt()
 
     private const val CLOUD_THINNING = 0.4f
 
@@ -37,7 +39,7 @@ object WinterSky {
     private const val HALO_SIZE = 72f
 
     private val STARS: RenderPipeline = pipeline("winter_stars", "core/winterstars", DefaultVertexFormat.POSITION_TEX_COLOR, BlendFunction.LIGHTNING, globals = true)
-    private val HALO: RenderPipeline = pipeline("moon_halo", "core/moonhalo", DefaultVertexFormat.POSITION_TEX, BlendFunction.LIGHTNING, globals = false)
+    private val HALO: RenderPipeline = pipeline("moon_halo", "core/moonhalo", DefaultVertexFormat.POSITION_TEX, BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, globals = false)
     private val HAZE: RenderPipeline = pipeline("sky_haze", "core/skyhaze", DefaultVertexFormat.POSITION_TEX, BlendFunction.TRANSLUCENT, globals = false)
 
     private var stars: SkyMeshes.Mesh? = null
@@ -109,16 +111,21 @@ object WinterSky {
     }
 
     @JvmStatic
-    fun drawMoonHalo(poseStack: PoseStack, rainBrightness: Float) {
+    fun vanillaMoon(brightness: Float): Float = brightness * (1f - strength)
+
+    @JvmStatic
+    fun drawMoon(poseStack: PoseStack, moonAngle: Float, rainBrightness: Float) {
         val fade = strength * rainBrightness
         if (fade <= 0f) return
         val buffer = halo ?: SkyMeshes.halo().also { halo = it }
         val modelView = RenderSystem.getModelViewStack()
         modelView.pushMatrix()
         modelView.mul(poseStack.last().pose())
+        modelView.rotateY(-PI.toFloat() / 2f)
+        modelView.rotateX(moonAngle)
         modelView.translate(0f, MOON_HEIGHT, 0f)
         modelView.scale(HALO_SIZE, 1f, HALO_SIZE)
-        draw(HALO, "sniffa moon halo", buffer, 6, Matrix4f(modelView), Vector4f(0.8f, 0.86f, 1f, fade), Matrix4f())
+        draw(HALO, "sniffa moon halo", buffer, 6, Matrix4f(modelView), Vector4f(0.68f, 0.8f, 1f, fade), Matrix4f())
         modelView.popMatrix()
     }
 
@@ -129,6 +136,7 @@ object WinterSky {
         val colours = Matrix4f().zero()
         colours.m00(ARGB.redFloat(HORIZON)).m01(ARGB.greenFloat(HORIZON)).m02(ARGB.blueFloat(HORIZON))
         colours.m10(ARGB.redFloat(GLOW)).m11(ARGB.greenFloat(GLOW)).m12(ARGB.blueFloat(GLOW))
+        colours.m20(ARGB.redFloat(MIDDLE)).m21(ARGB.greenFloat(MIDDLE)).m22(ARGB.blueFloat(MIDDLE))
         draw(HAZE, "sniffa sky haze", mesh.vertices, mesh.indexCount, RenderSystem.getModelViewMatrixCopy(), Vector4f(1f, 1f, 1f, strength), colours)
     }
 
