@@ -13,13 +13,14 @@ import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.ui.hud.Vignette
-import studio.sniffa.hideandseek.client.ui.title.winter.TitlePaint.argb
+import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.CreditsNight
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleGround
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSky
 import studio.sniffa.hideandseek.client.ui.title.winter.backdrop.TitleSnow
 import studio.sniffa.hideandseek.client.ui.title.winter.garland.TitleGarland
 import studio.sniffa.hideandseek.net.payload.cinema.CreditsPayload
 import kotlin.math.pow
+import kotlin.math.round
 import kotlin.math.sin
 
 object CreditsRoll {
@@ -71,7 +72,13 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     private fun isGroup(entry: CreditsPayload.Entry): Boolean = entry.roles == listOf(GROUP_MARK)
 
-    private fun rowHeight(entry: CreditsPayload.Entry): Int = if (isGroup(entry)) GROUP_HEIGHT else ENTRY_HEIGHT
+    private fun isGift(entry: CreditsPayload.Entry): Boolean = AMOUNT.matches(roles(entry))
+
+    private fun rowHeight(entry: CreditsPayload.Entry): Int = when {
+        isGroup(entry) -> GROUP_HEIGHT
+        isGift(entry) -> GIFT_HEIGHT
+        else -> ENTRY_HEIGHT
+    }
 
     private fun roles(entry: CreditsPayload.Entry): String =
         entry.roles.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("  ·  ")
@@ -99,27 +106,15 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         val now = System.currentTimeMillis()
         graphics.fillGradient(0, 0, width, height, NIGHT_TOP, NIGHT_LOW)
         TitleSky.stars(graphics, width, height, now)
-        moon(graphics)
+        TitleSky.aurora(graphics, width, height, now)
+        CreditsNight.moon(graphics, width - MOON_EDGE, MOON_EDGE)
         TitleSnow.fall(graphics, width, height, now, TitleSnow.FAR)
+        CreditsNight.forest(graphics, width, height, now)
         TitleSnow.fall(graphics, width, height, now, TitleSnow.MID)
         TitleGround.draw(graphics, width, height)
         TitleGarland.draw(graphics, width, now)
         TitleSnow.fall(graphics, width, height, now, TitleSnow.NEAR)
         graphics.fill(0, 0, width, height, Vignette.alpha(BLACK, 1f - blackness()))
-    }
-
-    private fun moon(graphics: GuiGraphicsExtractor) {
-        val x = width - MOON_EDGE - MOON_R
-        val y = MOON_EDGE + MOON_R + GARLAND_DROP
-        for (dy in -MOON_R - 3..MOON_R + 3) {
-            for (dx in -MOON_R - 3..MOON_R + 3) {
-                val d = kotlin.math.sqrt((dx * dx + dy * dy).toFloat())
-                when {
-                    d <= MOON_R -> graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, argb(0xF0, if ((dx * 7 + dy * 3) % 11 == 0) 0xE4E2D2 else 0xF4F1E2))
-                    d <= MOON_R + 3 -> graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, argb(((MOON_R + 3 - d) * 14).toInt(), 0xFFF6D8))
-                }
-            }
-        }
     }
 
     private fun blackness(): Float {
@@ -136,20 +131,21 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val fade = fade()
         val centre = width / 2
-        val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(stopScroll()).toInt()
-        var y = height - scrolled
+        val scrolled = ((seconds() - BLACK_FADE_SECONDS).coerceAtLeast(0f) * SPEED).coerceAtMost(stopScroll())
+        val pixels = Minecraft.getInstance().window.guiScale.toFloat()
+        var y = round((height - scrolled) * pixels) / pixels
         star(graphics, centre, y - 16, fade)
         centred(graphics, "Danke fürs Mitspielen!", centre, y, TITLE_SCALE, Vignette.alpha(GOLD, fade))
         centred(graphics, "Hide & Seek  ·  Weihnachten 2026", centre, y + 30, 1f, Vignette.alpha(FROST, fade))
         y += HEADER_HEIGHT
         for (entry in entries) {
-            if (isGroup(entry)) {
-                group(graphics, entry.name, centre, y + GROUP_TOP, fade)
-            } else {
-                centred(graphics, entry.name, centre, y, NAME_SCALE, Vignette.alpha(WHITE, fade))
-                val roles = roles(entry)
-                if (roles.isNotEmpty()) {
-                    centred(graphics, roles, centre, y + 16, 1f, Vignette.alpha(if (AMOUNT.matches(roles)) GOLD else FROST, fade))
+            when {
+                isGroup(entry) -> group(graphics, entry.name, centre, y + GROUP_TOP, fade)
+                isGift(entry) -> gift(graphics, entry.name, roles(entry), centre, y, fade)
+                else -> {
+                    centred(graphics, entry.name, centre, y, NAME_SCALE, Vignette.alpha(WHITE, fade))
+                    val roles = roles(entry)
+                    if (roles.isNotEmpty()) centred(graphics, roles, centre, y + 17, 1f, Vignette.alpha(FROST, fade))
                 }
             }
             y += rowHeight(entry)
@@ -160,49 +156,69 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         centred(graphics, "und bis zum nächsten Event", centre, y + 30, 1f, Vignette.alpha(FROST, fade))
         val w = minOf(LOGO_SHOWN_W, width - 40)
         val h = w * LOGO_H / LOGO_W
-        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, centre - w / 2, y + 52, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H,
+        graphics.pose().pushMatrix()
+        graphics.pose().translate(0f, y + 52)
+        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, centre - w / 2, 0, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H,
             Vignette.alpha(WHITE, fade * minOf(edge(y + 52), edge(y + 52 + h))))
+        graphics.pose().popMatrix()
         val hint = "ESC zum Ausblenden"
-        graphics.text(font, hint, width - HINT_EDGE - font.width(hint), HINT_EDGE + GARLAND_DROP + 6, Vignette.alpha(FROST, fade * 0.6f), false)
+        graphics.text(font, hint, width - HINT_EDGE - font.width(hint), HINT_EDGE + HINT_DROP, Vignette.alpha(HINT, fade), false)
         super.extractRenderState(graphics, mouseX, mouseY, delta)
     }
 
-    private fun edge(y: Int): Float =
+    private fun edge(y: Float): Float =
         minOf((y - EDGE_TOP) / EDGE_SOFT, (height - EDGE_BOTTOM - y) / EDGE_SOFT).coerceIn(0f, 1f)
 
-    private fun star(graphics: GuiGraphicsExtractor, x: Int, y: Int, shown: Float) {
+    private fun star(graphics: GuiGraphicsExtractor, x: Int, y: Float, shown: Float) {
         val fade = shown * edge(y)
         if (fade <= 0f) return
-        val glow = 0.6 + 0.4 * sin(System.currentTimeMillis() / 420.0)
-        val core = Vignette.alpha(GOLD, fade)
-        val ray = Vignette.alpha(GOLD, fade * (0.35f + 0.4f * glow.toFloat()))
-        graphics.fill(x - 1, y - 1, x + 2, y + 2, core)
-        graphics.fill(x - 5, y, x + 6, y + 1, ray)
-        graphics.fill(x, y - 5, x + 1, y + 6, ray)
+        val glow = (0.6 + 0.4 * sin(System.currentTimeMillis() / 700.0)).toFloat()
+        val ray = Vignette.alpha(GOLD, fade * (0.35f + 0.35f * glow))
+        at(graphics, x.toFloat(), y, 1f) {
+            graphics.fill(-1, -1, 2, 2, Vignette.alpha(GOLD, fade))
+            graphics.fill(-5, 0, 6, 1, ray)
+            graphics.fill(0, -5, 1, 6, ray)
+        }
     }
 
-    private fun group(graphics: GuiGraphicsExtractor, title: String, x: Int, y: Int, shown: Float) {
+    private fun group(graphics: GuiGraphicsExtractor, title: String, x: Int, y: Float, shown: Float) {
         val fade = shown * edge(y)
         if (fade <= 0f) return
-        val text = title.uppercase()
-        val half = (font.width(text) * GROUP_SCALE / 2f).toInt()
-        val line = y + (font.lineHeight * GROUP_SCALE / 2f).toInt() - 1
-        val colour = Vignette.alpha(GOLD, fade * GROUP_LINE_ALPHA)
-        graphics.fill(x - half - GROUP_LINE_GAP - GROUP_LINE, line, x - half - GROUP_LINE_GAP, line + 1, colour)
-        graphics.fill(x + half + GROUP_LINE_GAP, line, x + half + GROUP_LINE_GAP + GROUP_LINE, line + 1, colour)
-        graphics.fill(x - half - GROUP_LINE_GAP - GROUP_LINE - 3, line - 1, x - half - GROUP_LINE_GAP - GROUP_LINE, line + 2, colour)
-        graphics.fill(x + half + GROUP_LINE_GAP + GROUP_LINE, line - 1, x + half + GROUP_LINE_GAP + GROUP_LINE + 3, line + 2, colour)
-        centred(graphics, text, x, y, GROUP_SCALE, Vignette.alpha(RED, fade))
+        centred(graphics, title, x, y, GROUP_SCALE, Vignette.alpha(GOLD, shown))
+        at(graphics, x.toFloat(), y + font.lineHeight * GROUP_SCALE + 3, 1f) {
+            for (step in 0 until GROUP_LINE) {
+                val colour = Vignette.alpha(GOLD, fade * GROUP_LINE_ALPHA * (1f - step / GROUP_LINE.toFloat()))
+                graphics.fill(step, 0, step + 1, 1, colour)
+                graphics.fill(-step - 1, 0, -step, 1, colour)
+            }
+        }
     }
 
-    private fun centred(graphics: GuiGraphicsExtractor, text: String, x: Int, y: Int, scale: Float, full: Int) {
+    private fun gift(graphics: GuiGraphicsExtractor, name: String, amount: String, x: Int, y: Float, shown: Float) {
+        val fade = shown * edge(y)
+        if (fade <= 0f) return
+        val half = minOf(GIFT_HALF, width / 2 - 24)
+        val nameWidth = (font.width(name) * GIFT_SCALE).toInt()
+        val amountWidth = (font.width(amount) * GIFT_SCALE).toInt()
+        at(graphics, (x - half).toFloat(), y, GIFT_SCALE) { graphics.text(font, name, 0, 0, Vignette.alpha(WHITE, fade), true) }
+        at(graphics, (x + half - amountWidth).toFloat(), y, GIFT_SCALE) { graphics.text(font, amount, 0, 0, Vignette.alpha(GOLD, fade), true) }
+        at(graphics, x.toFloat(), y + font.lineHeight * GIFT_SCALE - 3, 1f) {
+            for (dot in -half + nameWidth + 8..half - amountWidth - 8 step 6) graphics.fill(dot, 0, dot + 1, 1, Vignette.alpha(FROST, fade * 0.4f))
+        }
+    }
+
+    private fun centred(graphics: GuiGraphicsExtractor, text: String, x: Int, y: Float, scale: Float, full: Int) {
         val seen = edge(y)
         if (seen <= 0f) return
         val colour = Vignette.alpha(full, ((full ushr 24) / 255f) * seen)
+        at(graphics, x.toFloat(), y, scale) { graphics.text(font, text, -font.width(text) / 2, 0, colour, true) }
+    }
+
+    private inline fun at(graphics: GuiGraphicsExtractor, x: Float, y: Float, scale: Float, draw: () -> Unit) {
         graphics.pose().pushMatrix()
-        graphics.pose().translate(x.toFloat(), y.toFloat())
+        graphics.pose().translate(x, y)
         graphics.pose().scale(scale, scale)
-        graphics.text(font, text, -font.width(text) / 2, 0, colour, true)
+        draw()
         graphics.pose().popMatrix()
     }
 
@@ -215,33 +231,34 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
         const val NIGHT_TOP = 0xFF060B1C.toInt()
         const val NIGHT_LOW = 0xFF1A2347.toInt()
         const val EDGE_TOP = 34
-        const val EDGE_BOTTOM = 44
+        const val EDGE_BOTTOM = 58
         const val EDGE_SOFT = 26f
         const val BLACK = 0xFF000000.toInt()
         const val BLACK_FADE_SECONDS = 0.6f
         const val HINT_EDGE = 8
+        const val HINT_DROP = 14
         const val WHITE = 0xFFFFFFFF.toInt()
         const val GOLD = 0xFFF2C65A.toInt()
-        const val RED = 0xFFE8394A.toInt()
+        const val HINT = 0xFF6F80A6.toInt()
         const val FROST = 0xFFB9C6DE.toInt()
-        const val GARLAND_DROP = 14
-        const val MOON_R = 11
-        const val MOON_EDGE = 28
+        const val MOON_EDGE = 72
         const val PAST_TOP = 20
 
         const val SPEED = 24f
         const val FADE_IN_SECONDS = 1.2f
         const val FADE_OUT_SECONDS = 2.5f
 
-        const val TITLE_SCALE = 2.6f
-        const val NAME_SCALE = 1.6f
+        const val TITLE_SCALE = 3f
+        const val NAME_SCALE = 1.5f
         const val HEADER_HEIGHT = 74
         const val ENTRY_HEIGHT = 40
-        const val GROUP_HEIGHT = 46
+        const val GROUP_HEIGHT = 50
         const val GROUP_TOP = 12
-        const val GROUP_SCALE = 1.25f
-        const val GROUP_LINE = 30
-        const val GROUP_LINE_GAP = 10
+        const val GROUP_SCALE = 1.5f
+        const val GROUP_LINE = 70
+        const val GIFT_HEIGHT = 22
+        const val GIFT_HALF = 110
+        const val GIFT_SCALE = 1.25f
         const val GROUP_LINE_ALPHA = 0.7f
         const val GROUP_MARK = "::group"
         val AMOUNT = Regex("^[0-9][0-9.,]*\\s?[KkMmBb].*")
