@@ -10,8 +10,10 @@ import studio.sniffa.hideandseek.client.cinema.film.FilmCamera
 import studio.sniffa.hideandseek.client.cinema.film.script.CameraHandoff
 import studio.sniffa.hideandseek.client.cinema.film.script.CeremonyFilm
 import studio.sniffa.hideandseek.client.cinema.film.script.RoundFilms
+import studio.sniffa.hideandseek.client.cinema.scene.SceneDirector
 import studio.sniffa.hideandseek.client.cinema.scene.SeekerScene
 import studio.sniffa.hideandseek.client.cinema.stage.Stage
+import studio.sniffa.hideandseek.client.cinema.veil.WorldVeil
 import studio.sniffa.hideandseek.net.payload.cinema.film.CameraPayload
 import studio.sniffa.hideandseek.net.payload.cinema.film.CeremonyPayload
 import studio.sniffa.hideandseek.net.payload.cinema.film.IntroPayload
@@ -27,7 +29,11 @@ object Cinema {
         ClientPlayNetworking.registerGlobalReceiver(IntroPayload.TYPE) { payload, _ -> film = RoundFilms.intro(payload) }
         ClientPlayNetworking.registerGlobalReceiver(CameraPayload.TYPE) { payload, _ -> CameraHandoff.offer(payload) }
         ClientPlayNetworking.registerGlobalReceiver(MomentPayload.TYPE) { payload, _ -> moment(payload) }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> film = null }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+            film = null
+            wasFilming = false
+            WorldVeil.forget()
+        }
         Stage.install()
         IntroMusic.install()
         PedestalFrames.install()
@@ -73,40 +79,32 @@ object Cinema {
     @JvmStatic
     fun blurs(): Boolean = running()?.let { it.moves && it.blur } == true
 
-    private const val REDRAW_AFTER_MILLIS = 2_500L
-
     private var wasFilming = false
-    private var redrawAt = 0L
+    private var sceneEye: Vec3? = null
 
-    private fun redrawAfterScene(filming: Boolean) {
-        val now = System.currentTimeMillis()
-        if (wasFilming && !filming) {
-            redrawAt = now + REDRAW_AFTER_MILLIS
-        }
+    private fun followScene(filming: Boolean, home: Vec3): DoubleArray? {
+        val shot = if (filming) SeekerScene.camera() else null
+        if (filming && !wasFilming) WorldVeil.arriving()
+        if (!filming && wasFilming) WorldVeil.returning(sceneEye)
         wasFilming = filming
-        if (redrawAt != 0L && now >= redrawAt) {
-            redrawAt = 0L
-            val client = net.minecraft.client.Minecraft.getInstance()
-            val level = client.level ?: return
-            runCatching {
-                client.levelRenderer.invalidateCompiledGeometry(level, client.options, client.gameRenderer.mainCamera(), client.blockColors)
-            }
-        }
+        if (shot != null) sceneEye = Vec3(shot[0], shot[1], shot[2])
+        WorldVeil.watch(if (filming) sceneEye ?: home else home)
+        return shot
     }
 
     @JvmStatic
     fun frame(homeX: Double, homeY: Double, homeZ: Double, homeYaw: Float, homePitch: Float): DoubleArray? {
         val filming = SeekerScene.filming()
-        redrawAfterScene(filming)
-        if (filming) {
-            SeekerScene.camera()?.let { return it }
-        }
+        followScene(filming, Vec3(homeX, homeY, homeZ))?.let { return it }
         val playing = running() ?: return null
         if (!playing.moves) {
             return null
         }
         return FilmCamera.frame(playing, homeX, homeY, homeZ, homeYaw, homePitch)
     }
+
+    @JvmStatic
+    fun drawVeil(graphics: GuiGraphicsExtractor) = WorldVeil.draw(graphics, SceneDirector.closing())
 
     @JvmStatic
     fun drawBars(graphics: GuiGraphicsExtractor) {

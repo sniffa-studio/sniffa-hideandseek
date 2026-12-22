@@ -20,6 +20,7 @@ public abstract class CinemaHudMixin {
             info.cancel();
             return;
         }
+        Cinema.drawVeil(graphics);
         if (!Cinema.takesOver()) {
             return;
         }

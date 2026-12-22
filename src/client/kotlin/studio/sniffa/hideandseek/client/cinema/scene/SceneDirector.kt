@@ -14,6 +14,7 @@ object SceneDirector {
 
     const val TICK_NANOS = 50_000_000L
     const val REVEAL_MILLIS = 6500L
+    private const val CLOSING_MILLIS = 400f
     private const val TICK_SECONDS = 0.05f
     private const val FIGURE_LOAD_NANOS = 40_000_000_000L
 
@@ -68,6 +69,12 @@ object SceneDirector {
 
     fun revealDone(scene: PlayingScene): Boolean =
         scene.revealAt != 0L && System.nanoTime() - scene.revealAt > REVEAL_MILLIS * 1_000_000L
+
+    fun closing(): Float {
+        val scene = playing.values.firstOrNull { it.revealAt != 0L && !revealDone(it) } ?: return 0f
+        val left = REVEAL_MILLIS - (System.nanoTime() - scene.revealAt) / 1_000_000L
+        return (1f - left / CLOSING_MILLIS).coerceIn(0f, 1f)
+    }
 
     fun seconds(entityId: Int): Pair<SceneClip, Float>? {
         val scene = playing[entityId] ?: return null
