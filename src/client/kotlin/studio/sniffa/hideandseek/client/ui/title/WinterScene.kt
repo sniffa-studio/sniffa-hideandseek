@@ -46,11 +46,7 @@ object WinterScene {
 
     fun front(graphics: GuiGraphicsExtractor, width: Int, height: Int, widgets: List<AbstractWidget>) {
         val now = Util.getMillis()
-        val gifts = widgets.filter { it.visible && it is AbstractButton && it.width >= GiftButtons.GIFT_MIN_WIDTH }
-        val main = gifts.filter { GiftButtons.primary(it) }
-        gifts.forEach { button -> GiftButtons.wrap(graphics, button, if (GiftButtons.primary(button)) GiftButtons.WRAPS[0] else GiftButtons.WRAPS[1], GiftButtons.primary(button)) }
-        widgets.filter { it.visible && it is AbstractButton }.forEach { GiftButtons.cap(graphics, it) }
-        main.forEach { GiftButtons.bow(graphics, it, now) }
+        GiftButtons.draw(graphics, widgets.filter { it.visible && it is AbstractButton }, GiftButtons::primary, now)
         TitleGarland.draw(graphics, width, now)
         TitleSnow.fall(graphics, width, height, now, NEAR)
     }
