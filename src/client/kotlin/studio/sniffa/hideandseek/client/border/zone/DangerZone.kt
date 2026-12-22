@@ -40,6 +40,8 @@ object DangerZone {
         return if (left <= 0L) 0 else ((left + 999L) / 1000L).toInt()
     }
 
+    fun exactSecondsLeft(): Float = (endsAt - System.currentTimeMillis()).coerceAtLeast(0L) / 1000f
+
     fun caughtInside(): Boolean {
         val standing = current() ?: return false
         val player = Minecraft.getInstance().player ?: return false

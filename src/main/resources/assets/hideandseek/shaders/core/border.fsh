@@ -6,7 +6,6 @@
 in vec2 wallCoord;
 in float heightFromViewer;
 in float distanceFromViewer;
-in float distanceToEye;
 in vec3 viewPos;
 in vec3 sphereNormal;
 in vec3 shardPos;
@@ -21,9 +20,22 @@ const float SHARD_JITTER = 0.85;
 
 const float EDGE_PIXELS = 1.3;
 const float EDGE_CELLS = 0.035;
-const float EDGE_STRENGTH = 0.38;
+const float EDGE_STRENGTH = 0.3;
 const float EDGE_GLOW_CELLS = 0.03;
-const float EDGE_GLOW_STRENGTH = 0.16;
+const float EDGE_GLOW_STRENGTH = 0.08;
+
+const float BEVEL_CELLS = 0.016;
+const float BEVEL_WIDTH = 0.0035;
+const float BEVEL_STRENGTH = 0.06;
+
+const float RIME_CELLS = 0.04;
+const float RIME_FROM = 0.25;
+const float RIME_TO = 0.95;
+const float RIME_SOFT = 0.5;
+const float RIME_STRENGTH = 0.085;
+
+const float FACET_TILT = 0.26;
+const float GLEAM_FAR = 0.35;
 
 const float FILL = 0.07;
 const float FILL_FAR = 0.035;
@@ -35,7 +47,7 @@ const float FROST_EDGE = 0.014;
 const float FROST_BELOW_FROM = 0.5;
 const float FROST_BELOW_TO = 6.0;
 const float FROST_BELOW = 0.35;
-const float FROST_STRENGTH = 0.3;
+const float FROST_STRENGTH = 0.2;
 
 const float SHIMMER_CELLS = 30.0;
 const float SHIMMER_CYCLES = 35.0;
@@ -68,7 +80,7 @@ const float NEAR_BOOST = 0.95;
 
 const float HOT_BLOCKS = 7.0;
 const float HOT_FROST = 0.45;
-const float HOT_LIGHT = 1.6;
+const float HOT_LIGHT = 0.3;
 
 const int RIPPLES = 3;
 const float CRACK_SECONDS = 1.6;
@@ -122,6 +134,9 @@ const vec3 ICE_DEEP = vec3(0.38, 0.66, 0.95);
 const vec3 FROST = vec3(0.93, 0.97, 1.0);
 const float TINT_SHARE = 0.22;
 
+const float SITE_SPREAD = 0.5 * SHARD_JITTER;
+const float CREEP_REACH = 0.12;
+
 float borderHash(vec2 id) {
     vec3 p = fract(vec3(id.xyx) * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yzx + 33.33);
@@ -162,10 +177,17 @@ float frostNoise(vec3 p) {
 
 vec3 site(vec3 id, float time, float creep) {
     vec3 base = borderHash33(id);
+    if (creep <= 0.0) {
+        return 0.5 + (base - 0.5) * SHARD_JITTER;
+    }
     vec3 drift = creep * vec3(sin(TAU * (time * CREEP_CYCLES + base.x)),
                               cos(TAU * (time * CREEP_CYCLES + base.y)),
                               sin(TAU * (time * CREEP_CYCLES + base.z)));
-    return 0.5 + (base - 0.5) * SHARD_JITTER + drift * 0.12;
+    return 0.5 + (base - 0.5) * SHARD_JITTER + drift * CREEP_REACH;
+}
+
+float closestSite(vec3 cellCentre, float spread) {
+    return length(max(abs(cellCentre) - spread, 0.0));
 }
 
 vec4 shards(vec3 p, float time, float creep, out vec3 fromSite, out vec3 edgeNormal) {
@@ -174,12 +196,20 @@ vec4 shards(vec3 p, float time, float creep, out vec3 fromSite, out vec3 edgeNor
 
     vec3 nearestOffset = vec3(0.0);
     vec3 nearestId = vec3(0.0);
-    float nearest = 8.0;
+    float spread = SITE_SPREAD + creep * CREEP_REACH;
+
+    nearestOffset = site(cell, time, creep) - inside;
+    nearestId = cell;
+    float nearest = dot(nearestOffset, nearestOffset);
 
     for (int z = -1; z <= 1; z++) {
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 vec3 neighbour = vec3(float(x), float(y), float(z));
+                float least = closestSite(neighbour + 0.5 - inside, spread);
+                if (least * least >= nearest) {
+                    continue;
+                }
                 vec3 offset = neighbour + site(cell + neighbour, time, creep) - inside;
                 float reach = dot(offset, offset);
                 if (reach < nearest) {
@@ -194,10 +224,14 @@ vec4 shards(vec3 p, float time, float creep, out vec3 fromSite, out vec3 edgeNor
     float toEdge = 8.0;
     edgeNormal = vec3(0.0, 1.0, 0.0);
     vec3 nearestCell = nearestId;
+    float nearestReach = sqrt(nearest);
     for (int z = -1; z <= 1; z++) {
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 vec3 id = nearestCell + vec3(float(x), float(y), float(z));
+                if (0.5 * (closestSite(id + 0.5 - cell - inside, spread) - nearestReach) >= toEdge) {
+                    continue;
+                }
                 vec3 offset = id + site(id, time, creep) - cell - inside;
                 vec3 between = offset - nearestOffset;
                 if (dot(between, between) > 1.0e-5) {
@@ -251,6 +285,12 @@ float cracks(vec2 point, float around, float perPixel) {
 }
 
 void main() {
+    float distanceToEye = length(viewPos);
+    float visible = 1.0 - smoothstep(VISIBLE_FROM, VISIBLE_TO, distanceToEye);
+    if (visible <= 0.0) {
+        discard;
+    }
+
     float columns = max(TextureMat[3][0], 1.0);
     float around = columns * PERIOD_CELLS;
     float time = GameTime;
@@ -295,13 +335,20 @@ void main() {
     float seedMilky = borderHash(vec2(seed * 57.3, 3.7));
     float milky = smoothstep(1.0 - MILKY_SHARE, 1.0, seedMilky) * MILKY_STRENGTH * (0.6 + 0.4 * frostField) * legible;
 
+    float bevelOff = (toEdge - BEVEL_CELLS) / BEVEL_WIDTH;
+    float bevelLine = exp(-bevelOff * bevelOff) * BEVEL_STRENGTH * bevel * edgeVary * close * legible;
+    float rimeNeed = mix(RIME_FROM, RIME_TO, smoothstep(0.0, RIME_CELLS * (0.5 + edgeVary), toEdge));
+    float edgeRime = smoothstep(rimeNeed, rimeNeed + RIME_SOFT, frostField) * RIME_STRENGTH * close * legible;
+
     float thickness = smoothstep(0.0, DEPTH_CELLS, toEdge);
 
     float streakPhase = dot(p, STREAK_DIRECTION) / 3.0 + seed * 0.3 - time * STREAK_CYCLES;
-    float streak = exp(-pow((fract(streakPhase) - 0.5) / STREAK_WIDTH, 2.0)) * STREAK_STRENGTH * thickness * legible;
+    float streakOff = (fract(streakPhase) - 0.5) / STREAK_WIDTH;
+    float streak = exp(-streakOff * streakOff) * STREAK_STRENGTH * thickness * legible;
 
     float band = fract(dot(shardPos, normalize(SHIMMER_DIRECTION)) / SHIMMER_CELLS - time * SHIMMER_CYCLES);
-    float shimmer = exp(-pow((band - 0.5) / SHIMMER_WIDTH, 2.0)) * SHIMMER_STRENGTH * facet * legible;
+    float shimmerOff = (band - 0.5) / SHIMMER_WIDTH;
+    float shimmer = exp(-shimmerOff * shimmerOff) * SHIMMER_STRENGTH * facet * legible;
 
     float twinkleSeed = borderHash(vec2(seed * 91.7, floor(time * SPARKLE_CYCLES + seed * 13.0)));
     float twinkle = step(1.0 - SPARKLE_SHARE, twinkleSeed);
@@ -328,23 +375,24 @@ void main() {
 
     float facing = abs(dot(normalize(viewPos), sphereNormal));
     float rim = pow(1.0 - facing, RIM_POWER) * RIM_STRENGTH;
-    vec3 mirrored = reflect(normalize(viewPos), normalize(sphereNormal));
+    vec3 tilt = vec3(fract(seed * 17.31), fract(seed * 41.73), fract(seed * 97.17)) - 0.5;
+    vec3 facetNormal = normalize(normalize(sphereNormal) + tilt * FACET_TILT);
+    vec3 mirrored = reflect(normalize(viewPos), facetNormal);
     float turn = TAU * time * GLEAM_CYCLES;
     vec3 wander = vec3(LIGHT.x * cos(turn) - LIGHT.z * sin(turn), LIGHT.y, LIGHT.x * sin(turn) + LIGHT.z * cos(turn));
     float toLight = max(dot(mirrored, normalize(wander)), 0.0);
-    float gleam = (pow(toLight, GLEAM_POWER) * GLEAM_STRENGTH + pow(toLight, GLEAM_SOFT_POWER) * GLEAM_SOFT_STRENGTH) * (0.4 + 0.6 * legible);
+    float gleam = (pow(toLight, GLEAM_POWER) * GLEAM_STRENGTH * mix(GLEAM_FAR, 1.0, close) + pow(toLight, GLEAM_SOFT_POWER) * GLEAM_SOFT_STRENGTH) * (0.4 + 0.6 * legible);
 
     float near = 1.0 + NEAR_BOOST * (1.0 - smoothstep(NEAR_BLOCKS, NEAR_FADE, distanceFromViewer));
     float breath = (0.5 + 0.5 * sin(TAU * time * BREATH_CYCLES)) * BREATH_STRENGTH * shrinking;
-    float visible = 1.0 - smoothstep(VISIBLE_FROM, VISIBLE_TO, distanceToEye);
     float strength = near * shown * visible;
 
     float lift = breath + flash + HOT_LIGHT * hot * 0.5;
 
     float glass = mix(FILL_FAR, FILL, legible) * shade * (1.0 + FACET_STRENGTH * (facet - 0.5)) * (1.0 + lift) * strength;
     float clearing = 1.0 - smoothstep(CLEAR_FROM, CLEAR_TO, distanceToEye);
-    float rime = ((frost + milky) * clearing + flash * 0.6) * strength;
-    float glint = (edgeGlow * legible * drawn + shimmer + streak) * (1.0 + lift) * strength;
+    float rime = ((frost + milky + edgeRime) * clearing + flash * 0.6) * strength;
+    float glint = (edgeGlow * legible * drawn + bevelLine + shimmer + streak) * (1.0 + lift) * strength;
     float film = (rim + gleam) * (1.0 + lift) * strength;
     float bright = (edge * legible * drawn * (1.0 + lift) + sparkle + flake + crack) * strength;
 

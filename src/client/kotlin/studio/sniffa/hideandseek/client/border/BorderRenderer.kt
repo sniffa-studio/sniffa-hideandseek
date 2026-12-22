@@ -131,7 +131,7 @@ object BorderRenderer {
 
     private fun zoneUniforms(columns: Int): Matrix4f {
         val values = FloatArray(16)
-        values[0] = DangerZone.secondsLeft().toFloat()
+        values[0] = DangerZone.exactSecondsLeft()
         values[12] = columns.toFloat()
         return Matrix4f().set(values)
     }

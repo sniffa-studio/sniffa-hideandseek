@@ -79,9 +79,9 @@ float noise(vec2 p, float period) {
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-float clouds(vec2 coord, float around, float seconds, float speed) {
+float clouds(vec2 coord, float around, float seconds, float wind) {
     float columns = max(1.0, floor(around / CLOUD_BLOCKS + 0.5));
-    vec2 p = vec2(coord.x / around * columns - seconds * CLOUD_WIND * speed / CLOUD_BLOCKS,
+    vec2 p = vec2(coord.x / around * columns - wind * CLOUD_WIND / CLOUD_BLOCKS,
                   coord.y / CLOUD_BLOCKS + seconds * 0.05);
     float value = 0.0;
     float weight = 0.5;
@@ -115,15 +115,21 @@ float streaks(vec2 coord, float around, float seconds, float cell, float wind, f
     return step(hash(id + 21.0), share) * along * fade * line;
 }
 
-float flakes(vec2 coord, float around, float seconds, float speed, float share, float perPixel) {
+float flakes(vec2 coord, float around, float wind, float share, float perPixel) {
     float columns = max(1.0, floor(around / FLAKE_CELL + 0.5));
-    vec2 grid = vec2(coord.x / around * columns - seconds * FLAKE_WIND * speed / FLAKE_CELL,
-                     coord.y / FLAKE_CELL + seconds * FLAKE_FALL * speed / FLAKE_CELL);
+    vec2 grid = vec2(coord.x / around * columns - wind * FLAKE_WIND / FLAKE_CELL,
+                     coord.y / FLAKE_CELL + wind * FLAKE_FALL / FLAKE_CELL);
     vec2 id = vec2(mod(floor(grid.x), columns), floor(grid.y));
     vec2 at = vec2(hash(id + 3.0), hash(id + 9.0));
     vec2 from = (fract(grid) - at) * FLAKE_CELL;
     float pixels = length(from) / max(perPixel, 1.0e-6);
     return step(hash(id + 21.0), share) * (1.0 - smoothstep(0.0, FLAKE_PIXELS, pixels));
+}
+
+float urgentSeconds(float secondsLeft) {
+    float ramp = URGENT_SECONDS * 0.5;
+    float t = clamp((URGENT_SECONDS - secondsLeft) / ramp, 0.0, 1.0);
+    return ramp * t * t * t * (1.0 - 0.5 * t) + max(ramp - secondsLeft, 0.0);
 }
 
 void main() {
@@ -141,7 +147,7 @@ void main() {
     float secondsLeft = TextureMat[0][0];
     float urgent = 1.0 - smoothstep(URGENT_SECONDS * 0.5, URGENT_SECONDS, secondsLeft);
     float whiteout = (1.0 - smoothstep(0.0, WHITEOUT_SECONDS, secondsLeft)) * WHITEOUT_STRENGTH;
-    float speed = 1.0 + URGENT_SPEED * urgent;
+    float wind = seconds + URGENT_SPEED * urgentSeconds(secondsLeft);
     float density = 1.0 + URGENT_DENSITY * urgent;
 
     vec3 toEye = normalize(-viewPos);
@@ -152,15 +158,15 @@ void main() {
     float near = mix(NEAR_FLOOR, 1.0, 1.0 - smoothstep(NEAR_FROM, NEAR_TO, distanceToEye));
     float low = exp(-max(heightFromViewer + 2.0, 0.0) / HAZE_LOW_BLOCKS) * HAZE_LOW;
 
-    float cloud = clouds(wallCoord, around, seconds, speed);
+    float cloud = clouds(wallCoord, around, seconds, wind);
     float puffs = smoothstep(0.42, 0.78, cloud) * CLOUD_STRENGTH * density;
     float shade = smoothstep(0.55, 0.25, cloud) * SHADOW_STRENGTH;
 
-    float driven = streaks(wallCoord, around, seconds * speed, STREAK_NEAR_CELL, STREAK_NEAR_WIND, STREAK_SHARE * density, perPixel) * near
-                 + streaks(wallCoord + vec2(17.0, 3.0), around, seconds * speed, STREAK_FAR_CELL, STREAK_FAR_WIND, STREAK_SHARE, perPixel) * 0.6;
+    float driven = streaks(wallCoord, around, wind, STREAK_NEAR_CELL, STREAK_NEAR_WIND, STREAK_SHARE * density, perPixel) * near
+                 + streaks(wallCoord + vec2(17.0, 3.0), around, wind, STREAK_FAR_CELL, STREAK_FAR_WIND, STREAK_SHARE, perPixel) * 0.6;
     driven *= STREAK_STRENGTH * legible;
 
-    float snow = flakes(wallCoord, around, seconds, speed, FLAKE_SHARE * density, perPixel) * FLAKE_STRENGTH * legible * near;
+    float snow = flakes(wallCoord, around, wind, FLAKE_SHARE * density, perPixel) * FLAKE_STRENGTH * legible * near;
 
     float body = (HAZE + low + graze) * density + shade;
     float white = puffs + driven + snow + whiteout;

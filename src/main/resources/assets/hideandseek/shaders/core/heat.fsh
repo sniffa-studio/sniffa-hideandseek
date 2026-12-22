@@ -118,7 +118,8 @@ void main() {
             rimPixels = (edge - miss) / max(along * pixelAngle, 1.0e-6);
             float height = dot(nearest - body.xyz, up) / (BODY_HALF_LENGTH + BODY_RADIUS);
             float sweepAt = sin(seconds * 6.2831853 / SWEEP_SECONDS);
-            sweep = exp(-pow((height - sweepAt) * SWEEP_SHARPNESS, 2.0));
+            float sweepOff = (height - sweepAt) * SWEEP_SHARPNESS;
+            sweep = exp(-sweepOff * sweepOff);
         }
     }
 
