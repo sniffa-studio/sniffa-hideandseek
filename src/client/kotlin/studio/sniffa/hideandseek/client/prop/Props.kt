@@ -32,6 +32,10 @@ object Props {
 
     private val LIGHT_SAMPLES = doubleArrayOf(0.5, 1.2, 1.9)
 
+    private val CARRIERS = PropKind.entries.filter { it.hidesWearer }.map { it.id }
+
+    private const val DRAWN_WITHIN = 128.0
+
     private const val RADAR_REACH = 1.6
 
     private const val OWN_GLOW = 11
@@ -44,7 +48,7 @@ object Props {
 
     @JvmStatic
     fun hidesWearer(entityId: Int): Boolean =
-        worn.any { (key, prop) -> key.first == entityId && prop.kind.hidesWearer && prop.alive() }
+        !worn.isEmpty() && CARRIERS.any { worn[entityId to it]?.alive() == true }
 
     fun accept(kind: String, x: Double, y: Double, z: Double, yaw: Float, seconds: Int) {
         val known = PropKind.byId(kind)
@@ -116,6 +120,7 @@ object Props {
         val dressed = dressed(level, view, partialTick)
 
         for (prop in standing + dressed) {
+            if (camera.distanceToSqr(prop.x, prop.y, prop.z) > DRAWN_WITHIN * DRAWN_WITHIN) continue
             render(matrices, context, level, camera, prop)
         }
     }

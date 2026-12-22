@@ -19,6 +19,7 @@ import kotlin.math.sin
 object Lanterns {
 
     private const val RANGE = 16f
+    private const val MOST_LIT = 8
     private const val FADE_IN_MILLIS = 400L
     private const val FADE_OUT_MILLIS = 900L
     private const val LIFT_GAIN = 1.5f
@@ -102,8 +103,11 @@ object Lanterns {
         val firstPerson = client.options.cameraType.isFirstPerson
         val zeroToOne = if (RenderSystem.getDevice().deviceInfo.isZZeroToOne) 1f else 0f
 
-        for ((id, glow) in glows) {
-            val player = level.getPlayerByUUID(id) ?: continue
+        val nearest = glows.entries
+            .mapNotNull { (id, glow) -> level.getPlayerByUUID(id)?.let { it to glow } }
+            .sortedBy { (player, _) -> player.distanceToSqr(eye) }
+            .take(MOST_LIT)
+        for ((player, glow) in nearest) {
             val fade = strength(glow, now)
             if (fade <= 0.01f) continue
             val lamp = lampOf(player, partial)

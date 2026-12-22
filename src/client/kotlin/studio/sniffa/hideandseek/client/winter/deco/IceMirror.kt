@@ -81,8 +81,9 @@ object IceMirror {
 
     private val MIRROR_ICE = Identifier.withDefaultNamespace("waxed_oxidized_copper")
 
-    private fun isIce(state: BlockState): Boolean =
-        BuiltInRegistries.BLOCK.getKey(state.block) == MIRROR_ICE
+    private val mirrorBlock by lazy { BuiltInRegistries.BLOCK.getOptional(MIRROR_ICE).orElse(null) }
+
+    private fun isIce(state: BlockState): Boolean = state.block === mirrorBlock
 
     private fun tick(client: Minecraft) {
         val level = client.level
