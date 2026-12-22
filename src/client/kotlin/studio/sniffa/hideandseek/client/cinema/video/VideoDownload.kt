@@ -92,6 +92,8 @@ object VideoDownload {
             }
         } catch (error: Exception) {
             LOGGER.warn("Could not load the intro video", error)
+        } finally {
+            if (wanted?.sha256 == payload.sha256 && clip?.sha != payload.sha256) wanted = null
         }
     }
 
