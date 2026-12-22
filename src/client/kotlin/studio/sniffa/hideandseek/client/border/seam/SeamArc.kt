@@ -2,6 +2,7 @@ package studio.sniffa.hideandseek.client.border.seam
 
 import net.minecraft.world.phys.Vec3
 import studio.sniffa.hideandseek.client.border.BorderZone
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -15,6 +16,7 @@ class SeamArc(val from: Double, val to: Double, val facing: Double) {
             val dx = camera.x - ring.centerX
             val dz = camera.z - ring.centerZ
             val away = hypot(dx, dz)
+            if (abs(radius - away) > reach) return null
             val facing = atan2(dz, dx)
             val spread = if (away < 1.0e-6) {
                 Math.PI
