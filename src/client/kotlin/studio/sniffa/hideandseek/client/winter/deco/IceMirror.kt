@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.net.Handshake
 import studio.sniffa.hideandseek.client.setup.Switches
 import studio.sniffa.hideandseek.client.render.CameraSpace
 import studio.sniffa.hideandseek.client.render.QuadPass
@@ -85,7 +86,7 @@ object IceMirror {
 
     private fun tick(client: Minecraft) {
         val level = client.level
-        if (level == null || WinterPost.quality == WinterPost.Quality.OFF) {
+        if (level == null || !Handshake.onEventServer || WinterPost.quality == WinterPost.Quality.OFF) {
             forget()
             return
         }
@@ -148,6 +149,7 @@ object IceMirror {
 
     private fun draw() {
         val current = batch ?: return
+        if (!Handshake.onEventServer) return
         if (WinterPost.quality == WinterPost.Quality.OFF || !Switches.on(Switches.ICE_MIRROR)) return
         val client = Minecraft.getInstance()
         if (client.level == null) return

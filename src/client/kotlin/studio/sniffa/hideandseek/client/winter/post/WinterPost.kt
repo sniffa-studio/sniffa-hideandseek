@@ -12,6 +12,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
+import studio.sniffa.hideandseek.client.net.Handshake
 import studio.sniffa.hideandseek.client.render.QuadPass
 import studio.sniffa.hideandseek.client.render.Samplers
 import studio.sniffa.hideandseek.client.winter.post.pass.PostPasses
@@ -86,6 +87,7 @@ object WinterPost {
     )
 
     private fun draw(fog: Boolean) {
+        if (!Handshake.onEventServer) return
         if (quality == Quality.OFF || !studio.sniffa.hideandseek.client.setup.Switches.on(studio.sniffa.hideandseek.client.setup.Switches.WINTER_LIGHT)) return
         val client = Minecraft.getInstance()
         if (client.level == null) return

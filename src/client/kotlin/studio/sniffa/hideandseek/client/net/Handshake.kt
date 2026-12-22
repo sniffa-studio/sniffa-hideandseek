@@ -28,6 +28,9 @@ object Handshake {
         REGISTERED,
     }
 
+    val onEventServer: Boolean
+        get() = state == State.REGISTERED
+
     fun install() {
         ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
             state = State.SERVER_UNAWARE
