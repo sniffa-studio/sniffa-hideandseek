@@ -51,14 +51,6 @@ object WinterScene {
         TitleSnow.fall(graphics, width, height, now, NEAR)
     }
 
-    fun drift(graphics: GuiGraphicsExtractor, width: Int, height: Int) {
-        TitleSnow.fall(graphics, width, height, Util.getMillis(), FAR)
-    }
-
-    fun lights(graphics: GuiGraphicsExtractor, width: Int) {
-        TitleGarland.draw(graphics, width, Util.getMillis())
-    }
-
     @JvmStatic
     fun logo(graphics: GuiGraphicsExtractor, width: Int, height: Int, alpha: Float) {
         val w = minOf(LOGO_SHOWN_W, width - LOGO_EDGE * 2)

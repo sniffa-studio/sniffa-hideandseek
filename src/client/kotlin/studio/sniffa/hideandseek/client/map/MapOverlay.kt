@@ -24,10 +24,6 @@ object MapOverlay {
 
     val PICK: RenderPipeline = pipeline("pick", "core/mappick")
 
-    val SHEET: RenderPipeline = pipeline("sheet", "core/mapsheet")
-
-    val ROSE: RenderPipeline = pipeline("rose", "core/maprose")
-
     val VIGNETTE: RenderPipeline = pipeline("vignette", "core/vignette")
 
     private fun pipeline(name: String, fragment: String): RenderPipeline = RenderPipeline.builder()
@@ -44,8 +40,6 @@ object MapOverlay {
     fun install() {
         RenderPipelines.register(BORDER)
         RenderPipelines.register(PICK)
-        RenderPipelines.register(SHEET)
-        RenderPipelines.register(ROSE)
         RenderPipelines.register(VIGNETTE)
     }
 

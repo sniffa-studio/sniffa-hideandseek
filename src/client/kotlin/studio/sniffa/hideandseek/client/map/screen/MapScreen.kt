@@ -2,17 +2,19 @@ package studio.sniffa.hideandseek.client.map.screen
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.PlayerFaceExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import studio.sniffa.hideandseek.client.border.BorderZone
 import studio.sniffa.hideandseek.client.map.MapOverlay
 import studio.sniffa.hideandseek.client.map.MapState
 import studio.sniffa.hideandseek.client.map.MapTexture
-import studio.sniffa.hideandseek.client.map.screen.MapView.Companion.INSET
-import studio.sniffa.hideandseek.client.ui.title.WinterScene
+import studio.sniffa.hideandseek.client.map.paint.IceField
+import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.net.payload.map.MapTeleportPayload
 import studio.sniffa.hideandseek.net.payload.round.zone.ZonePickPayload
 import kotlin.math.floor
@@ -24,9 +26,12 @@ class MapScreen(
     private val readOnly: Boolean = false,
 ) : Screen(Component.literal("Karte")) {
 
-    private val view = MapView(map, { width }, { height })
+    private val view = MapView(map) { ScreenRectangle(0, 0, width, height) }
 
     private var pressTravel = 0.0
+
+    private var liftFor: Pair<Double, Double>? = null
+    private var lift = 0.0
 
     private val openedAt = System.currentTimeMillis().let { now ->
         if (now - MapState.pickedAt < REOPEN_MILLIS) now - ARM_MILLIS else now
@@ -38,44 +43,40 @@ class MapScreen(
     private val armed: Boolean get() = waitingMillis == 0L
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        val sheet = ScreenRectangle(0, 0, width, height)
-        val inside = ScreenRectangle(INSET, INSET, width - 2 * INSET, height - 2 * INSET)
+        view.glide(Util.getMillis())
+        val window = ScreenRectangle(0, 0, width, height)
 
-        MapOverlay.panel(graphics, MapOverlay.SHEET, sheet, OPAQUE)
-        WinterScene.drift(graphics, width, height)
-
-        graphics.enableScissor(inside.left(), inside.top(), inside.right(), inside.bottom())
+        IceField.draw(graphics, view, width, height)
         drawTerrain(graphics)
-        drawBorder(graphics, inside)
+        drawBorder(graphics, window)
         if (!readOnly) {
             drawSelf(graphics)
-            drawPick(graphics, mouseX, mouseY, inside)
+            drawPick(graphics, mouseX, mouseY, window)
         }
-        graphics.disableScissor()
+        drawLabels(graphics, mouseX, mouseY)
+    }
 
-        WinterScene.lights(graphics, width)
-        MapCompass.draw(graphics, font, sheet)
-        drawReadout(graphics, mouseX, mouseY, sheet)
+    override fun init() {
+        IceField.load()
     }
 
     private fun drawTerrain(graphics: GuiGraphicsExtractor) {
-        val texture = MapTexture.of(map)
         val size = map.meta.size
+        val texture = MapTexture.of(map, 1.0 / (view.scale * minecraft.window.guiScale))
 
-        graphics.blit(
-            RenderPipelines.GUI_TEXTURED, texture,
-            view.toScreenX(map.meta.originX.toDouble()).toInt(),
-            view.toScreenZ(map.meta.originZ.toDouble()).toInt(),
-            0f, 0f,
-            (size * view.scale).toInt(), (size * view.scale).toInt(),
-            size, size,
-            size, size,
+        graphics.pose().pushMatrix()
+        graphics.pose().translate(
+            view.toScreenX(map.meta.originX.toDouble()).toFloat(),
+            view.toScreenZ(map.meta.originZ.toDouble()).toFloat(),
         )
+        graphics.pose().scale(view.scale.toFloat(), view.scale.toFloat())
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0f, 0f, size, size, size, size, size, size)
+        graphics.pose().popMatrix()
     }
 
     private fun drawPick(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, clip: ScreenRectangle) {
         val worldX = view.toWorldX(mouseX.toDouble())
-        val worldZ = view.toWorldZ(mouseY.toDouble())
+        val worldZ = shownZ(worldX, mouseY.toDouble())
         if (worldX < map.meta.originX || worldX >= map.meta.originX + map.meta.size ||
             worldZ < map.meta.originZ || worldZ >= map.meta.originZ + map.meta.size
         ) {
@@ -113,45 +114,57 @@ class MapScreen(
         MapOverlay.circle(
             graphics,
             MapOverlay.BORDER,
-            MapOverlay.wholeScreen(width, height),
+            clip,
             view.toScreenX(ring.centerX),
-            view.toScreenZ(ring.centerZ),
+            view.toScreenZ(ring.centerZ - borderLift(ring.centerX, ring.centerZ)),
             ring.radius * view.scale,
             (BorderZone.tint() and 0xFFFFFF) or BORDER_OPACITY,
             clip,
         )
     }
 
-    private fun drawSelf(graphics: GuiGraphicsExtractor) {
-        val player = minecraft.player ?: return
-        val x = view.toScreenX(player.x).toInt()
-        val z = view.toScreenZ(player.z).toInt()
+    private fun shownZ(worldX: Double, atZ: Double): Double =
+        view.toWorldZ(atZ).let { map.ground?.shownAt(worldX, it) ?: it }
 
-        graphics.fill(x - 3, z - 3, x + 3, z + 3, SNOW)
-        graphics.fill(x - 2, z - 2, x + 2, z + 2, SELF)
+    private fun borderLift(centerX: Double, centerZ: Double): Double {
+        val centre = centerX to centerZ
+        if (liftFor != centre) {
+            liftFor = centre
+            lift = map.ground?.levelAround(centerX, centerZ) ?: 0.0
+        }
+        return lift
     }
 
-    private fun drawReadout(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, sheet: ScreenRectangle) {
-        val worldX = floor(view.toWorldX(mouseX.toDouble())).toInt()
-        val worldZ = floor(view.toWorldZ(mouseY.toDouble())).toInt()
+    private fun drawSelf(graphics: GuiGraphicsExtractor) {
+        val player = minecraft.player ?: return
 
-        val line = if (readOnly) {
-            "Ziehen verschiebt  ·  Rad zoomt  ·  Esc schließt"
-        } else if (armed) {
-            if (zoneRadius != null) {
-                "$worldX, $worldZ  ·  Klicken lässt den Schneesturm los  ·  Esc bricht ab"
-            } else {
-                "$worldX, $worldZ  ·  Klicken teleportiert  ·  Rad zoomt  ·  Esc schließt"
-            }
-        } else {
-            "$worldX, $worldZ  ·  Gerät fährt hoch  ·  noch ${(waitingMillis + 999) / 1000} s"
+        graphics.pose().pushMatrix()
+        graphics.pose().translate(view.toScreenX(player.x).toFloat(), view.toScreenZ(player.z - (map.ground?.lift(player.x, player.z) ?: 0.0)).toFloat())
+        graphics.pose().pushMatrix()
+        graphics.pose().rotate(Math.toRadians(player.yRot + 180.0).toFloat())
+        for (row in 0 until POINTER) {
+            graphics.fill(-row, -FACE / 2 - 1 - POINTER + row, row + 1, -FACE / 2 - POINTER + row, SNOW)
         }
-        graphics.text(
-            font, line,
-            (width - font.width(line)) / 2,
-            sheet.bottom() - INSET - font.lineHeight,
-            SNOW, true,
-        )
+        graphics.pose().popMatrix()
+        graphics.fill(-FACE / 2 - 1, -FACE / 2 - 1, FACE / 2 + 1, FACE / 2 + 1, SNOW)
+        PlayerFaceExtractor.extractRenderState(graphics, player.skin, -FACE / 2, -FACE / 2, FACE)
+        graphics.pose().popMatrix()
+    }
+
+    private fun drawLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        val worldX = floor(view.toWorldX(mouseX.toDouble())).toInt()
+        val worldZ = floor(shownZ(worldX + 0.5, mouseY.toDouble())).toInt()
+
+        val hint = when {
+            readOnly -> "Ziehen verschiebt  ·  Rad zoomt  ·  Esc schließt"
+            !armed -> "Bereit in ${(waitingMillis + 999) / 1000} s"
+            zoneRadius != null -> "Klicken lässt den Schneesturm los"
+            else -> "Klicken teleportiert"
+        }
+        val row = height - EDGE - font.lineHeight
+        graphics.fillGradient(0, height - FADE, width, height, CLEAR, NIGHT)
+        graphics.text(font, hint, (width - font.width(hint)) / 2, row, SNOW, true)
+        if (!readOnly) graphics.text(font, "$worldX, $worldZ", EDGE, row, Palette.LABEL, true)
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
@@ -184,7 +197,7 @@ class MapScreen(
 
         if (event.button() == 0 && pressTravel <= CLICK_SLOP) {
             val worldX = floor(view.toWorldX(event.x())).toInt()
-            val worldZ = floor(view.toWorldZ(event.y())).toInt()
+            val worldZ = floor(shownZ(worldX + 0.5, event.y())).toInt()
 
             if (worldX >= map.meta.originX && worldX < map.meta.originX + map.meta.size &&
                 worldZ >= map.meta.originZ && worldZ < map.meta.originZ + map.meta.size
@@ -215,9 +228,12 @@ class MapScreen(
 
     companion object {
         private const val SNOW = 0xFFF2F6FF.toInt()
-        private const val SELF = 0xFFD62A47.toInt()
-
-        private const val OPAQUE = 0xFFFFFFFF.toInt()
+        private const val EDGE = 8
+        private const val FADE = 40
+        private const val CLEAR = 0x00070D18
+        private const val NIGHT = 0xD8070D18.toInt()
+        private const val FACE = 8
+        private const val POINTER = 4
 
         private const val CLICK_SLOP = 4.0
 

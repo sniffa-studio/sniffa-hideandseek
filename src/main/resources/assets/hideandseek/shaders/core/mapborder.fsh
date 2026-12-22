@@ -5,16 +5,16 @@ in vec4 tint;
 
 out vec4 fragColor;
 
-const float LINE_PIXELS = 2.5;
+const float LINE_PIXELS = 1.6;
 const float GLOW_PIXELS = 10.0;
-const float GLOW_STRENGTH = 0.35;
+const float GLOW_STRENGTH = 0.16;
 
 const vec3 FROST = vec3(0.94, 0.97, 1.0);
 const vec3 ICE = vec3(0.7, 0.88, 1.0);
 const float TINT_SHARE = 0.25;
 
 const vec3 OUTSIDE = vec3(0.03, 0.05, 0.09);
-const float OUTSIDE_STRENGTH = 0.55;
+const float OUTSIDE_STRENGTH = 0.62;
 const float OUTSIDE_FADE_PIXELS = 6.0;
 
 void main() {
