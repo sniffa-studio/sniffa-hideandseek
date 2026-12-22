@@ -5,12 +5,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.ui.exit.CaughtCard
 import studio.sniffa.hideandseek.client.ui.exit.CaughtExit
-import studio.sniffa.hideandseek.client.ui.text.ShineText
-import studio.sniffa.hideandseek.client.ui.theme.Palette
 import studio.sniffa.hideandseek.net.payload.round.player.CaughtPayload
 import kotlin.math.sin
 import kotlin.random.Random
@@ -21,15 +18,7 @@ object CaughtScreen {
     private const val SHOW_MILLIS = 5000L
 
     private const val SHADE = 0xD80B1530.toInt()
-    private const val RED = 0xFFE8394A.toInt()
-    private const val GOLD = 0xFFF2C65A.toInt()
     private const val SNOW = 0xFFF4F8FF.toInt()
-
-    private val GIFT: Identifier = HideAndSeek.id("hud/gift")
-    private const val GIFT_SIZE = 36
-    private const val GIFT_LIFT = 74
-    private const val POP_MILLIS = 420f
-    private const val LINE_WIDTH = 120
 
     private const val FLAKES = 90
     private const val FALL_PER_SECOND = 0.12f
@@ -38,9 +27,7 @@ object CaughtScreen {
 
     private var flakes: List<Flake> = emptyList()
 
-    private const val HEADLINE_SCALE = 4f
-    private const val HEADLINE_LIFT = 26
-    private const val DETAIL_DROP = 18
+    private const val CARD_DROP = 24
 
     @Volatile
     private var caught: CaughtPayload? = null
@@ -89,33 +76,7 @@ object CaughtScreen {
             graphics.fill(x.toInt(), y.toInt(), x.toInt() + flake.size, y.toInt() + flake.size, Vignette.alpha(SNOW, fade * flake.alpha))
         }
 
-        val pop = (elapsed / POP_MILLIS).coerceIn(0f, 1f)
-        val bounce = 1f + 0.35f * sin(pop * Math.PI.toFloat()) * (1f - pop)
-        val gift = (GIFT_SIZE * bounce).toInt()
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, GIFT, width / 2 - gift / 2, height / 2 - GIFT_LIFT - gift / 2, gift, gift,
-            Vignette.alpha(0xFFFFFFFF.toInt(), fade))
-
-        val headline = "GEFUNDEN"
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(width / 2f, height / 2f - HEADLINE_LIFT)
-        graphics.pose().scale(HEADLINE_SCALE, HEADLINE_SCALE)
-        ShineText.draw(graphics, font, headline, -font.width(headline) / 2f, -font.lineHeight / 2f, ShineText.Style.RED, fade, elapsed)
-        graphics.pose().popMatrix()
-
-        val lineY = height / 2 + 4
-        graphics.fill(width / 2 - LINE_WIDTH / 2, lineY, width / 2 + LINE_WIDTH / 2, lineY + 1, Vignette.alpha(GOLD, fade))
-        graphics.fill(width / 2 - 2, lineY - 2, width / 2 + 2, lineY + 3, Vignette.alpha(GOLD, fade))
-
-        val by = "von "
-        val name = shown.seeker
-        val place = "  ·  Platz #${shown.place} von ${shown.total}"
-        val total = font.width(by) + font.width(name) + font.width(place)
-        var x = (width - total) / 2
-        val y = height / 2 + DETAIL_DROP
-        graphics.text(font, by, x, y, Vignette.alpha(Palette.TEXT, fade), true)
-        x += font.width(by)
-        graphics.text(font, name, x, y, Vignette.alpha(RED, fade), true)
-        x += font.width(name)
-        graphics.text(font, place, x, y, Vignette.alpha(GOLD, fade), true)
+        val result = CaughtExit.Result(shown.seeker, shown.place, shown.total, survivedSeconds = null, points = null)
+        CaughtCard.draw(graphics, font, width / 2, height / 2 + CARD_DROP, result, fade, elapsed)
     }
 }
