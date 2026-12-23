@@ -4,6 +4,8 @@ import studio.sniffa.hideandseek.ability.Side
 
 object RoundState {
 
+    private const val FINALE_FROM = 10
+
     enum class Phase { IDLE, HIDING, HUNT, ENDED }
 
     enum class Role { SEEKER, HIDER, SPECTATOR, STAFF }
@@ -56,6 +58,11 @@ object RoundState {
             Role.HIDER -> Side.HIDER
             Role.SPECTATOR, Role.STAFF -> null
         }
+
+    val finale: Boolean
+        get() = phase == Phase.HUNT && remainingHiders in 1..FINALE_FROM && hidersAtStart > FINALE_FROM
+
+    val finaleProgress: Float get() = remainingHiders / FINALE_FROM.toFloat()
 
     val running: Boolean get() = phase == Phase.HIDING || phase == Phase.HUNT
 

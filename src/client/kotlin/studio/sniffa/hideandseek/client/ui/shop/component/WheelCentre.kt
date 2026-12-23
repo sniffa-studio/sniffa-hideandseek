@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import studio.sniffa.hideandseek.ability.Ability
+import studio.sniffa.hideandseek.client.light.lamp.Lanterns
 import studio.sniffa.hideandseek.client.setup.Switches
 import studio.sniffa.hideandseek.client.state.ServerPrices
 import studio.sniffa.hideandseek.client.state.ShopSession
@@ -85,8 +86,10 @@ class WheelCentre(private val metrics: WheelMetrics) {
         val price = ShopSession.price(ability)
         val cooling = ShopSession.cooldownLeft(ability)
         val locked = ServerPrices.locked(ability)
+        val burning = if (ability.id == LANTERN) Lanterns.secondsLeft() else 0
         return when {
             locked != null -> locked
+            burning > 0 -> "brennt noch ${readyIn(burning)}"
             cooling > 0 -> "wieder bereit in ${readyIn(cooling)}"
             ShopSession.restocking(ability) -> "Knallbonbons  ·  $price Punkte"
             price == 0 -> "gekauft"
@@ -109,6 +112,7 @@ class WheelCentre(private val metrics: WheelMetrics) {
         if (seconds < 60) "${seconds}s" else "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 
     private companion object {
+        const val LANTERN = "lantern"
         const val WHITE = 0xFFFFFFFF.toInt()
         const val LARGE_WHEEL = 220
         const val LARGE_SCALE = 1.5f

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.light.lamp.Lanterns
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.GOLD
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ICON
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ICON_GAP
@@ -25,6 +26,8 @@ object RoleCorner {
     private const val ABOVE_HOTBAR = 62
     private const val READY_MILLIS = 2_400f
     private const val MAP_ACTION = "Karte"
+    private const val LANTERN = "Laterne"
+    private const val LANTERN_ENDING = 10
 
     private var wasReady = false
     private var readySince = 0L
@@ -51,23 +54,33 @@ object RoleCorner {
     fun draw(graphics: GuiGraphicsExtractor, font: Font, look: RoleLook, points: Int?, now: Long) {
         val key = look.key
         val pointsText = points?.toString()
-        if (key == null && pointsText == null) return
+        val burning = Lanterns.secondsLeft()
+        val lanternText = if (burning > 0) "%d:%02d".format(burning / 60, burning % 60) else null
+        if (key == null && pointsText == null && lanternText == null) return
 
         val keyText = key?.let { "[" + it.string + "]" }
         val mapText = look.mapKey?.let { "[" + it.string + "]" }
         val hintWidth = maxOf(
             keyText?.let { font.width(look.action) + 4 + font.width(it) } ?: 0,
             mapText?.let { font.width(MAP_ACTION) + 4 + font.width(it) } ?: 0,
+            lanternText?.let { font.width(LANTERN) + 4 + font.width(it) } ?: 0,
         )
         val pointsWidth = pointsText?.let { ICON + ICON_GAP + font.width(it) } ?: 0
         val width = maxOf(hintWidth, pointsWidth)
-        val lines = (if (keyText != null) 1 else 0) + (if (mapText != null) 1 else 0) + (if (pointsText != null) 1 else 0)
+        val lines = (if (lanternText != null) 1 else 0) + (if (keyText != null) 1 else 0) + (if (mapText != null) 1 else 0) + (if (pointsText != null) 1 else 0)
         val height = lines * (font.lineHeight + 3) - 3
 
         val right = graphics.guiWidth() - MARGIN
         val overHotbar = right - width < graphics.guiWidth() / 2 + HOTBAR_HALF + 4
         var row = graphics.guiHeight() - (if (overHotbar) ABOVE_HOTBAR else MARGIN) - height
 
+        if (lanternText != null) {
+            val timeWidth = font.width(lanternText)
+            val colour = if (burning <= LANTERN_ENDING) Palette.ERROR else GOLD
+            graphics.text(font, lanternText, right - timeWidth, row, colour, true)
+            graphics.text(font, LANTERN, right - timeWidth - 4 - font.width(LANTERN), row, Palette.MUTED, true)
+            row += font.lineHeight + 3
+        }
         if (mapText != null) {
             val mapWidth = font.width(mapText)
             graphics.text(font, mapText, right - mapWidth, row, TITLE, true)

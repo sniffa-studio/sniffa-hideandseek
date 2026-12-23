@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.state.RoundState
 import studio.sniffa.hideandseek.client.ui.hud.QuestLine
+import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.GOLD
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ICON
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.ICON_GAP
 import studio.sniffa.hideandseek.client.ui.hud.role.RoleHudStyle.MARGIN
@@ -72,7 +73,7 @@ object RoleHud {
 
     private fun phaseLabel(): Pair<String, Int> = when (RoundState.clock) {
         RoundState.Clock.HIDING -> "ᴠᴇʀꜱᴛᴇᴄᴋᴇɴ" to Palette.BRAND
-        RoundState.Clock.HUNT -> "ᴊᴀɢᴅ" to Palette.ERROR
+        RoundState.Clock.HUNT -> if (RoundState.finale) "ꜰɪɴᴀʟᴇ" to GOLD else "ᴊᴀɢᴅ" to Palette.ERROR
         RoundState.Clock.PAUSED -> "ᴘᴀᴜꜱᴇ" to Palette.WARNING
     }
 
@@ -166,7 +167,8 @@ object RoleHud {
         val since = now?.let { (it - remainingChangedAt).toFloat() } ?: Float.MAX_VALUE
         val pop = 1f - (since / POP_MILLIS).coerceIn(0f, 1f)
         val scale = 1f + POP_SCALE * ease(pop)
-        val colour = if (now != null && since < FLASH_MILLIS) blend(Palette.ERROR, TITLE, since / FLASH_MILLIS) else TITLE
+        val calm = if (now != null && RoundState.finale) GOLD else TITLE
+        val colour = if (now != null && since < FLASH_MILLIS) blend(Palette.ERROR, calm, since / FLASH_MILLIS) else calm
         val countWidth = font.width(count)
 
         graphics.pose().pushMatrix()
@@ -182,11 +184,11 @@ object RoleHud {
     private fun line(graphics: GuiGraphicsExtractor, from: Int, row: Int, to: Int, progress: Float) {
         graphics.fill(from, row, to, row + LINE_HEIGHT, TRACK)
         val filled = to - ((to - from) * progress).toInt()
-        if (filled < to) graphics.fill(filled, row, to, row + LINE_HEIGHT, TITLE)
+        if (filled < to) graphics.fill(filled, row, to, row + LINE_HEIGHT, if (RoundState.finale) GOLD else TITLE)
     }
 
     private fun smoothed(now: Long): Float {
-        val target = RoundState.progress
+        val target = if (RoundState.finale) RoundState.finaleProgress else RoundState.progress
         val elapsed = if (drawnAt == 0L) 1f else ((now - drawnAt) / 1000f).coerceIn(0f, 1f)
         drawnAt = now
         shownProgress += (target - shownProgress) * (elapsed * 6f).coerceAtMost(1f)

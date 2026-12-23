@@ -53,6 +53,12 @@ object Lanterns {
         glows[id] = Glow(now + millis, now)
     }
 
+    fun secondsLeft(): Int {
+        val id = Minecraft.getInstance().player?.uuid ?: return 0
+        val left = (glows[id]?.until ?: return 0) - System.currentTimeMillis()
+        return if (left <= 0L) 0 else ((left + 999L) / 1000L).toInt()
+    }
+
     fun forget() {
         glows.clear()
         seenLevel = null
