@@ -10,7 +10,6 @@ uniform sampler2D FocusSampler;
 
 in vec2 uv;
 flat in mat4 clipToView;
-flat in mat4 viewToWorld;
 
 out vec4 fragColor;
 
@@ -33,7 +32,7 @@ void main() {
     vec4 clip = vec4(uv * 2.0 - 1.0, ndcDepth, 1.0);
     vec4 view = clipToView * clip;
     view /= max(abs(view.w), 1.0e-6) * sign(view.w + 1.0e-9);
-    vec3 relative = (viewToWorld * vec4(view.xyz, 0.0)).xyz;
+    vec3 relative = inverse(mat3(ModelViewMat)) * view.xyz;
     float distance = length(relative);
 
     vec3 coldDay = vec3(0.72, 0.8, 0.92);

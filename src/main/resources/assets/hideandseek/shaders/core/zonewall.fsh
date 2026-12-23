@@ -7,6 +7,7 @@ in vec2 wallCoord;
 in float heightFromViewer;
 in float distanceFromViewer;
 in float distanceToEye;
+in vec3 shardPos;
 in vec3 viewPos;
 in vec3 sphereNormal;
 
