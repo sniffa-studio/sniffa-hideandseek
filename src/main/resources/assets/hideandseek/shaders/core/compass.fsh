@@ -67,7 +67,7 @@ void main() {
         discard;
     }
 
-    float angle = atan(p.y, p.x);
+    float angle = radius > 1.0e-5 ? atan(p.y, p.x) : 0.0;
 
     float light = band(radius - DIAL_RADIUS, DIAL_HALF_WIDTH, soft) * DIAL_LIGHT;
 

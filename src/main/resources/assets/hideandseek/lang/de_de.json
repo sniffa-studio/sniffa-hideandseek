@@ -2,12 +2,16 @@
   "menu.hideandseek.join_event": "Event beitreten",
   "menu.hideandseek.discord": "Discord",
   "menu.hideandseek.back_to_event": "Zurück zum Event",
+  "menu.hideandseek.event_in_days": "Noch %s Tage · Sonntag, 27.12.",
+  "menu.hideandseek.event_tomorrow": "Morgen ist Event · Sonntag, 27.12.",
+  "menu.hideandseek.event_today": "Heute ist Event!",
 
   "key.category.hideandseek.main": "Hide & Seek",
   "key.hideandseek.open_shop": "Fähigkeiten-Rad öffnen",
-  "key.hideandseek.open_admin": "Admin-Menü öffnen",
+  "key.hideandseek.admin": "Admin-Menü öffnen",
   "key.hideandseek.open_watch": "Teleporter öffnen (Regie)",
-  "key.hideandseek.winter_fx": "Nebel und Leuchten (aus/niedrig/hoch)",
+  "key.hideandseek.map": "Karte öffnen (Verstecker)",
+  "key.hideandseek.fog": "Nebel und Leuchten (aus/niedrig/hoch)",
 
   "subtitles.hideandseek.round_opens": "Die Runde beginnt",
   "subtitles.hideandseek.hunt_begins": "Die Jagd beginnt",
@@ -18,5 +22,6 @@
   "subtitles.hideandseek.radar_ping": "Spürnase schnuppert",
   "subtitles.hideandseek.jam": "Geschenkpapier raschelt",
   "subtitles.hideandseek.snowman_alarm": "Schneemann schlägt Alarm",
-  "subtitles.hideandseek.zone_wind": "Schneesturm heult"
+  "subtitles.hideandseek.zone_wind": "Schneesturm heult",
+  "subtitles.hideandseek.intro_phone": "Handy-Video läuft"
 }

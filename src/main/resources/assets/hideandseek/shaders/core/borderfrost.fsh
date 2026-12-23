@@ -7,6 +7,9 @@ in vec2 wallCoord;
 in float heightFromViewer;
 in float distanceFromViewer;
 in float distanceToEye;
+in vec3 shardPos;
+in vec3 viewPos;
+in vec3 sphereNormal;
 
 out vec4 fragColor;
 
@@ -81,7 +84,7 @@ float pulse(float phase) {
     return 0.5 + 0.5 * sin(TAU * phase);
 }
 
-float glints(vec2 spot, float time) {
+float glints(vec2 spot, float gridPerPixel, float time) {
     vec2 grid = spot * GLINT_GRID;
     vec2 cell = floor(grid);
 
@@ -90,7 +93,7 @@ float glints(vec2 spot, float time) {
     }
 
     vec2 centre = vec2(hash(cell + 13.0), hash(cell + 29.0)) * 0.6 + 0.2;
-    float pixels = length(fract(grid) - centre) / max(length(fwidth(grid)), 1.0e-6);
+    float pixels = length(fract(grid) - centre) / max(gridPerPixel, 1.0e-6);
 
     float phase = fract(time * GLINT_CYCLES + hash(cell + 5.0) * 5.0);
     float size = GLINT_PIXELS * sin(3.1415927 * phase);
@@ -100,6 +103,7 @@ float glints(vec2 spot, float time) {
 void main() {
     float along = wallCoord.x;
     bool upright = wallCoord.y > RISE - 0.5;
+    vec2 perPixel = fwidth(wallCoord) * GLINT_GRID;
 
     float shrinking = step(TextureMat[0][3], -0.5);
     float pace = mix(1.0, SHRINK_PACE, shrinking);
@@ -125,7 +129,7 @@ void main() {
         float settle = 1.0 - smoothstep(0.0, tip, across);
 
         ice = (1.0 - smoothstep(tip * (1.0 - FROST_SOFT), tip, across)) * mix(0.35, 1.0, settle) * mix(0.7, 1.0, needles) * FROST_STRENGTH;
-        sparkle = glints(vec2(along, across * 1.6), time) * step(across, tip);
+        sparkle = glints(vec2(along, across * 1.6), length(vec2(perPixel.x, perPixel.y * 1.6 / ACROSS)), time) * step(across, tip);
     } else {
         across = abs(wallCoord.y) / ACROSS;
 
@@ -136,7 +140,7 @@ void main() {
 
         float settle = 1.0 - smoothstep(0.0, edge, across);
         ice = (1.0 - smoothstep(edge * (1.0 - SNOW_SOFT), edge, across)) * mix(0.5, 1.0, settle) * mix(0.75, 1.0, flake) * SNOW_STRENGTH;
-        sparkle = glints(vec2(along, wallCoord.y * 1.2), time) * step(across, edge);
+        sparkle = glints(vec2(along, wallCoord.y * 1.2), length(vec2(perPixel.x, perPixel.y * 1.2)), time) * step(across, edge);
     }
 
     float line = exp(-across * LINE_FALLOFF * ACROSS) * LINE_STRENGTH;

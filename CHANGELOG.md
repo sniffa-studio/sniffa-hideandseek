@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.4
+
+The final christmas edition for the event on 27 December, for Minecraft 26.2.
+
+### Added
+
+- New seeker intro with a video, a phone scene, its own music and a reveal of the seeker.
+- The event map in 3D with real block colours. Hiders open it as well.
+- New abilities: grinch, reinforcement, snow curtain and more, with a mistletoe trap model of its own.
+- Reworked deco models and calm block textures for the event map.
+- Christmas credits after the winner ceremony, gift buttons on the title, disconnect and caught screens.
+- The remaining lantern time and the finale are shown in the round corner.
+
+### Changed
+
+- The border has a finer ice wall, light rays from the ground and a clear dome. The sky has a fuller aurora.
+- Prices, cooldowns and ability texts come from the server, so they can be balanced without a mod update.
+- Own resource packs are switched off during the event and come back afterwards.
+- Props, lanterns, the ice scan and the frost along the border cost far less frame time.
+
+### Fixed
+
+- The game no longer freezes at the start of the intro.
+- The intro video is downloaded again after a failed attempt.
+- Shaders avoid undefined maths that graphics drivers handle differently.
+- Border, snow storm and fog are drawn correctly with the Vulkan backend.
+- Aurora, border and shooting stars no longer shine through blindness.
+
 ## 1.1.0
 
 The christmas edition, for Minecraft 26.2.

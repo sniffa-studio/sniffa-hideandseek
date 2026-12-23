@@ -34,12 +34,14 @@ Ja. Der komplette Quellcode liegt hier offen, jeder kann nachlesen, was die Mod 
 - Auf dem Titelbildschirm schaut sie nach, ob das Event offen ist. Das ist dieselbe Abfrage, die Minecraft für jeden
   Server in deiner Serverliste macht.
 - Der Discord-Knopf öffnet `discord.sniffa.studio` im Browser, erst nachdem du es bestätigt hast.
-- Hast du Iris, schaltet sie die Shader auf dem Event-Server aus und danach wieder an.
-- Sie speichert genau eine Datei: `config/hideandseek.properties`.
+- Das Intro-Video lädt sie von der Adresse, die der Event-Server schickt, und prüft es mit SHA-256.
+- Iris-Shader und eigene Ressourcenpakete schaltet sie auf dem Event-Server aus und danach wieder an.
+- Ihre Einstellungen speichert sie im `config`-Ordner in Dateien, die mit `hideandseek` anfangen. Das Intro-Video und
+  die Karte liegen im Ordner `hideandseek` neben `mods`.
 
 **Was die Mod nicht macht**
 
-- Sie lädt nichts aus dem Internet nach und startet keine Programme.
+- Sie lädt außer dem Intro-Video nichts aus dem Internet nach und startet keine Programme.
 - Sie liest keine anderen Dateien, keine Passwörter, keine Accounts.
 - Sie schickt nur dem Event-Server etwas, über deine normale Minecraft-Verbindung. Auf anderen Servern schickt sie
   nichts.
@@ -65,4 +67,5 @@ Auf [discord.sniffa.studio](https://discord.sniffa.studio) hilft dir das Team we
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE). Das Icon und die Logos von Sniffa und Marguhl sind ausgenommen und dürfen nicht ohne
-Erlaubnis verwendet werden.
+Erlaubnis verwendet werden. Auch die eingebauten Deko-Modelle und Deko-Texturen von Dritten stehen nicht unter
+der MIT-Lizenz und dürfen nicht weiterverwendet werden.

@@ -27,12 +27,13 @@ float hash(float n) {
     return fract(sin(n * 12.9898) * 43758.5453);
 }
 
-float stroke(float distance, float width) {
-    float aa = max(fwidth(distance), 1.0e-4);
+float stroke(float distance, float width, float perPixel) {
+    float aa = max(perPixel, 1.0e-4);
     return 1.0 - smoothstep(width, width + aa, abs(distance));
 }
 
 void main() {
+    vec2 perPixel = fwidth(frameCoord);
     float boot = TextureMat[0][0];
     float pulse = TextureMat[0][1];
     float around = TextureMat[0][2];
@@ -55,20 +56,20 @@ void main() {
     float side = around * 0.25;
     float cornerDistance = abs(fract(x / side + 0.5) - 0.5) * side;
 
-    float base = stroke(frameCoord.y - PIXEL * 0.5, PIXEL * 0.5) * BASE_STRENGTH;
+    float base = stroke(frameCoord.y - PIXEL * 0.5, PIXEL * 0.5, perPixel.y) * BASE_STRENGTH;
     float glow = exp(-v * GLOW_FALLOFF) * GLOW_STRENGTH;
-    float scan = stroke(fract(frameCoord.y * SCAN_PER_BLOCK - seconds * SCAN_SPEED) - 0.5, 0.12) * SCAN_STRENGTH * (1.0 - v);
+    float scan = stroke(fract(frameCoord.y * SCAN_PER_BLOCK - seconds * SCAN_SPEED) - 0.5, 0.12, perPixel.y * SCAN_PER_BLOCK) * SCAN_STRENGTH * (1.0 - v);
     float sweepAt = fract(x / around - seconds * SWEEP_SPEED);
     float sweepDistance = min(sweepAt, 1.0 - sweepAt) * around;
     float sweep = exp(-sweepDistance * 1.6) * SWEEP_STRENGTH * (1.0 - v * 0.6);
 
     float column = floor(x / DASH_SPACING);
     float rise = fract(hash(column) + seconds * (0.4 + 0.5 * hash(column + 7.0)));
-    float dash = stroke(fract(x / DASH_SPACING) - 0.5, PIXEL / DASH_SPACING * 0.35)
-        * stroke(v - rise, 0.12) * (1.0 - rise) * DASH_STRENGTH;
+    float dash = stroke(fract(x / DASH_SPACING) - 0.5, PIXEL / DASH_SPACING * 0.35, perPixel.x / DASH_SPACING)
+        * stroke(v - rise, 0.12, perPixel.y / height) * (1.0 - rise) * DASH_STRENGTH;
 
-    float corner = stroke(cornerDistance, PIXEL * 0.6) * CORNER_STRENGTH * (1.0 - v * 0.7);
-    float growing = stroke(min(fromStart, fromHalf) - reach, 0.004) * BOOT_EDGE * (1.0 - step(1.0, boot));
+    float corner = stroke(cornerDistance, PIXEL * 0.6, perPixel.x) * CORNER_STRENGTH * (1.0 - v * 0.7);
+    float growing = stroke(min(fromStart, fromHalf) - reach, 0.004, perPixel.x / around) * BOOT_EDGE * (1.0 - step(1.0, boot));
 
     float flicker = 0.94 + 0.06 * sin(seconds * 31.0 + x * 2.0);
     float light = (base + glow + scan + sweep + dash + corner + growing) * flicker * (1.0 + pulse * 0.8);
