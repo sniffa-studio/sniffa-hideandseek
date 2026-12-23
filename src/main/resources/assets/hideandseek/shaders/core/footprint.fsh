@@ -6,12 +6,16 @@
 in vec2 footUv;
 in float footFlip;
 in float footFade;
+in float footFresh;
 
 out vec4 fragColor;
 
 const vec3 RIM = vec3(0.9, 0.97, 1.0);
 const vec3 HOLLOW = vec3(0.42, 0.62, 0.86);
 const vec3 HALO = vec3(0.55, 0.8, 1.0);
+const vec3 FRESH_CORE = vec3(1.0, 0.95, 0.78);
+const vec3 FRESH_HALO = vec3(1.0, 0.78, 0.36);
+const float FRESH_GLOW = 0.55;
 const float TREAD = 9.0;
 const float GLOW = 0.28;
 const float STRENGTH = 0.92;
@@ -45,7 +49,7 @@ void main() {
     float shape = min(front, heel);
 
     float inside = 1.0 - smoothstep(0.85, 1.0, shape);
-    float halo = (1.0 - smoothstep(1.0, 1.9, shape)) * GLOW;
+    float halo = (1.0 - smoothstep(1.0, mix(1.9, 2.6, footFresh), shape)) * mix(GLOW, FRESH_GLOW, footFresh);
     float tread = 0.8 + 0.2 * step(0.5, fract(p.y * TREAD + 0.25 * step(0.4, p.y)));
     float rim = smoothstep(0.45, 0.95, shape) * inside;
     float lip = rim * (0.6 + 0.4 * smoothstep(0.2, 0.9, p.y));
@@ -61,5 +65,7 @@ void main() {
 
     vec3 colour = mix(HOLLOW, RIM, lip);
     colour = mix(colour, HALO, 1.0 - inside);
+    vec3 freshColour = mix(FRESH_CORE, FRESH_HALO, 1.0 - inside);
+    colour = mix(colour, freshColour, footFresh);
     fragColor = vec4(colour, clamp(alpha, 0.0, 1.0));
 }

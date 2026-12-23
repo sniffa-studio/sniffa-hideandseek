@@ -45,7 +45,7 @@ void main() {
 
     vec2 fromCentre = (texCoord - 0.5) * 2.0;
     float spread = length(fromCentre);
-    float around = atan(fromCentre.y, fromCentre.x);
+    float around = spread > 1.0e-5 ? atan(fromCentre.y, fromCentre.x) : 0.0;
 
     float flame = sin(around * FLAME_TONGUES + seconds * FLAME_SPEED) * 0.6
                 + sin(around * FLAME_ECHO_TONGUES - seconds * FLAME_SPEED * 1.3) * 0.4;
