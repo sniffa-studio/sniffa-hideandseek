@@ -29,6 +29,10 @@ object VideoFrames {
     private var shown = -1
     private var texture: DynamicTexture? = null
 
+    init {
+        ImageIO.setUseCache(false)
+    }
+
     fun rewind() {
         shown = -1
         requested.set(-1)
@@ -38,6 +42,10 @@ object VideoFrames {
     fun clear() {
         ready.getAndSet(null)?.image?.close()
         rewind()
+        if (texture != null) {
+            texture = null
+            Minecraft.getInstance().textureManager.release(TEXTURE)
+        }
     }
 
     fun show(current: VideoClip, index: Int) {

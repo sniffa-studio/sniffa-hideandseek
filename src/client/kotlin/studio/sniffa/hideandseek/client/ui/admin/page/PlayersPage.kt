@@ -29,10 +29,7 @@ class PlayersPage(private val kit: Kit) {
                 hint.text(net.minecraft.network.chat.Component.literal(
                     if (running) "Dazuholen macht ihn sofort zum Sucher." else "Sucher startet die Runde mit ihm."))
                 list.clearChildren()
-                rows.forEach {
-                    list.child(kit.rule())
-                    list.child(row(it, running))
-                }
+                list.children(rows.flatMap { listOf(kit.rule(), row(it, running)) })
                 if (rows.isEmpty()) list.child(kit.text("Niemand online.", Palette.DETAIL))
             }
         }

@@ -160,7 +160,7 @@ void main() {
 
     float cloud = clouds(wallCoord, around, seconds, wind);
     float puffs = smoothstep(0.42, 0.78, cloud) * CLOUD_STRENGTH * density;
-    float shade = smoothstep(0.55, 0.25, cloud) * SHADOW_STRENGTH;
+    float shade = (1.0 - smoothstep(0.25, 0.55, cloud)) * SHADOW_STRENGTH;
 
     float driven = streaks(wallCoord, around, wind, STREAK_NEAR_CELL, STREAK_NEAR_WIND, STREAK_SHARE * density, perPixel) * near
                  + streaks(wallCoord + vec2(17.0, 3.0), around, wind, STREAK_FAR_CELL, STREAK_FAR_WIND, STREAK_SHARE, perPixel) * 0.6;

@@ -21,12 +21,12 @@ import studio.sniffa.hideandseek.client.render.Samplers
 
 object PostPasses {
 
-    private fun pipeline(name: String, fragment: String, samplers: List<String>): RenderPipeline {
+    private fun pipeline(name: String, fragment: String, samplers: List<String>, vertex: String = "winterpost"): RenderPipeline {
         val layout = BindGroupLayout.builder()
         samplers.forEach { layout.withSampler(it) }
         return RenderPipeline.builder()
             .withLocation(HideAndSeek.id("pipeline/$name"))
-            .withVertexShader(HideAndSeek.id("core/winterpost"))
+            .withVertexShader(HideAndSeek.id("core/$vertex"))
             .withFragmentShader(HideAndSeek.id("core/$fragment"))
             .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
             .withBindGroupLayout(layout.build())
@@ -42,6 +42,7 @@ object PostPasses {
     val COMPOSITE = pipeline(
         "winter_composite", "wintercomposite",
         listOf("SceneSampler", "DepthSampler", "NearGlowSampler", "WideGlowSampler", "FocusSampler"),
+        "wintercomposite",
     )
 
     private var quad: GpuBuffer? = null

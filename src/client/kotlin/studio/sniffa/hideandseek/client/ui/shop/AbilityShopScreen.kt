@@ -38,6 +38,7 @@ class AbilityShopScreen : BaseOwoScreen<FlowLayout>() {
         OwoUIAdapter.create(this, UIContainers::verticalFlow)
 
     override fun build(root: FlowLayout) {
+        HeldKeys.begin()
         metrics = WheelMetrics.forViewport(width, height, Spacing.BELOW_WHEEL)
         val built = AbilityWheel(abilities, metrics)
         wheel = built

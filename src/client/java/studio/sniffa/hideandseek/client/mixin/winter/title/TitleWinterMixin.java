@@ -31,6 +31,7 @@ public abstract class TitleWinterMixin {
 
     @Redirect(
             method = "extractRenderState",
+            require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/components/LogoRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IF)V"
@@ -43,6 +44,7 @@ public abstract class TitleWinterMixin {
 
     @Redirect(
             method = "extractRenderState",
+            require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/components/SplashRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;ILnet/minecraft/client/gui/Font;F)V"
@@ -53,6 +55,7 @@ public abstract class TitleWinterMixin {
 
     @Redirect(
             method = "extractRenderState",
+            require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"

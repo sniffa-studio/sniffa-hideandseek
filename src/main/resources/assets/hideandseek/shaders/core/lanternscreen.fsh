@@ -11,7 +11,7 @@ out vec4 fragColor;
 
 const float AXIS_SNAP = 0.8;
 
-bool zeroToOne;
+bool zeroToOne = false;
 
 vec3 positionAt(vec2 uv, float depth) {
     float z = zeroToOne ? depth : depth * 2.0 - 1.0;

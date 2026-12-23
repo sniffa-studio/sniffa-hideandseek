@@ -15,11 +15,13 @@ import org.joml.Vector4f
 import java.util.UUID
 import kotlin.math.cos
 import kotlin.math.sin
+import studio.sniffa.hideandseek.client.winter.post.WinterPost
 
 object Lanterns {
 
     private const val RANGE = 16f
     private const val MOST_LIT = 8
+    private const val MOST_LIT_SLOW = 3
     private const val FADE_IN_MILLIS = 400L
     private const val FADE_OUT_MILLIS = 900L
     private const val LIFT_GAIN = 1.5f
@@ -106,7 +108,7 @@ object Lanterns {
         val nearest = glows.entries
             .mapNotNull { (id, glow) -> level.getPlayerByUUID(id)?.let { it to glow } }
             .sortedBy { (player, _) -> player.distanceToSqr(eye) }
-            .take(MOST_LIT)
+            .take(if (WinterPost.quality == WinterPost.Quality.HIGH) MOST_LIT else MOST_LIT_SLOW)
         for ((player, glow) in nearest) {
             val fade = strength(glow, now)
             if (fade <= 0.01f) continue

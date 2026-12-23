@@ -136,7 +136,7 @@ void main() {
     reflection = mix(sky, reflection, found);
 
     float facing = max(dot(-toPoint, normal), 0.0);
-    float fresnel = 0.06 + 0.94 * pow(1.0 - facing, 5.0);
+    float fresnel = 0.06 + 0.94 * pow(max(1.0 - facing, 0.0), 5.0);
 
     float steep = max(-toPoint.y, 0.22);
     vec2 sink = toPoint.xz / steep;

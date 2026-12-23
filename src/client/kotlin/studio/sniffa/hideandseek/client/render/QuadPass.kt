@@ -34,6 +34,7 @@ object QuadPass {
         bind: (RenderPass) -> Unit = {},
     ) {
         val indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS)
+        val indexBuffer = indices.getBuffer(indexCount)
         val pass = if (depth == null) {
             encoder.createRenderPass({ label }, target, Optional.empty())
         } else {
@@ -44,7 +45,7 @@ object QuadPass {
             RenderSystem.bindDefaultUniforms(it)
             it.setUniform(UNIFORMS, uniforms)
             bind(it)
-            it.setIndexBuffer(indices.getBuffer(indexCount), indices.type())
+            it.setIndexBuffer(indexBuffer, indices.type())
             it.setVertexBuffer(0, vertices)
             it.drawIndexed(indexCount, 1, 0, 0, 0)
         }

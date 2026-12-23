@@ -68,10 +68,11 @@ object VoucherPop {
         val value = popped.card.title
         val rest = " · $TEAM" + if (popped.practice) " (Debug)" else ""
         val width = font.width(value) + font.width(rest)
+        val detailScale = minOf(DETAIL_SCALE, (graphics.guiWidth() - 16f) / width)
         val alpha = ((fade * 255f).toInt().coerceIn(0, 255)) shl 24
         graphics.pose().pushMatrix()
         graphics.pose().translate(centreX, centreY)
-        graphics.pose().scale(DETAIL_SCALE, DETAIL_SCALE)
+        graphics.pose().scale(detailScale, detailScale)
         val x = -width / 2
         graphics.text(font, value, x, 5, alpha or (ShineText.SHINE_GOLD and 0xFFFFFF), true)
         graphics.text(font, rest, x + font.width(value), 5, alpha or (Palette.TEXT and 0xFFFFFF), true)

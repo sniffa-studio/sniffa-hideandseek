@@ -44,10 +44,7 @@ class VoicePage(private val kit: Kit) {
                 else -> "Niemand ist stumm"
             }))
             list.clearChildren()
-            rows.forEach {
-                list.child(kit.rule())
-                list.child(row(it))
-            }
+            list.children(rows.flatMap { listOf(kit.rule(), row(it)) })
             if (rows.isEmpty()) list.child(kit.text("Niemand online.", Palette.DETAIL))
         }
         return kit.page().apply {

@@ -25,6 +25,7 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.render.QuadPass
+import studio.sniffa.hideandseek.client.winter.post.WinterPost
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.cbrt
 import kotlin.math.cos
@@ -45,6 +46,8 @@ object SnowClouds {
     private const val EDGE_SHARE = 0.35f
     private const val DRIFT = 0.02
     private const val HIDE_SHARE = 0.8
+    private const val INSIDE_EVERY = 5
+    private const val SLOW_EVERY = 2
 
     private class Puff(val dx: Double, val dy: Double, val dz: Double, val size: Float, val seed: Float, val light: Float, val phase: Double)
 
@@ -114,6 +117,14 @@ object SnowClouds {
         return dx * dx + dy * dy + dz * dz < reach * reach
     }
 
+    private fun covering(cloud: Cloud, x: Double, y: Double, z: Double): Float {
+        val dx = x - cloud.x
+        val dy = (y - cloud.y) / 0.7
+        val dz = z - cloud.z
+        val depth = 1.0 - sqrt(dx * dx + dy * dy + dz * dz) / cloud.radius
+        return (depth / EDGE_SHARE).coerceIn(0.0, 1.0).toFloat()
+    }
+
     private fun strength(cloud: Cloud, now: Long): Float {
         val grow = ((now - cloud.bornAt).toFloat() / GROW_MILLIS).coerceIn(0f, 1f)
         val thin = ((cloud.endsAt - now).toFloat() / THIN_MILLIS).coerceIn(0f, 1f)
@@ -151,7 +162,13 @@ object SnowClouds {
         for (cloud in clouds) {
             val strength = strength(cloud, now)
             val grow = 0.45f + 0.55f * strength
-            for (puff in cloud.puffs) {
+            val every = when {
+                covering(cloud, camera.x, camera.y, camera.z) * strength >= 1f -> INSIDE_EVERY
+                WinterPost.quality != WinterPost.Quality.HIGH -> SLOW_EVERY
+                else -> 1
+            }
+            for (index in cloud.puffs.indices step every) {
+                val puff = cloud.puffs[index]
                 val sway = sin(seconds * 0.6 + puff.phase) * SWAY
                 val x = (cloud.x + puff.dx * grow + sway - camera.x).toFloat()
                 val y = (cloud.y + puff.dy * grow + sway * 0.4 - camera.y).toFloat()
@@ -206,13 +223,7 @@ object SnowClouds {
         val now = System.currentTimeMillis()
         var thickest = 0f
         for (cloud in clouds) {
-            val dx = eye.x - cloud.x
-            val dy = (eye.y - cloud.y) / 0.7
-            val dz = eye.z - cloud.z
-            val depth = 1.0 - sqrt(dx * dx + dy * dy + dz * dz) / cloud.radius
-            if (depth <= 0.0) continue
-            val inside = (depth / EDGE_SHARE).coerceIn(0.0, 1.0).toFloat()
-            thickest = maxOf(thickest, inside * strength(cloud, now))
+            thickest = maxOf(thickest, covering(cloud, eye.x, eye.y, eye.z) * strength(cloud, now))
         }
         if (thickest <= 0f) return
         val alpha = (thickest * INSIDE_ALPHA * 255f).toInt().coerceIn(0, 255)

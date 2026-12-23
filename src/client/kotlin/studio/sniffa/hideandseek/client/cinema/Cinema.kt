@@ -21,6 +21,8 @@ import studio.sniffa.hideandseek.net.payload.round.MomentPayload
 
 object Cinema {
 
+    private const val SCENE_ARRIVES_MILLIS = 5_000L
+
     @Volatile
     private var film: Film? = null
 
@@ -43,11 +45,13 @@ object Cinema {
 
     @JvmStatic
     fun sceneBars() {
+        sceneSeen = false
         film = RoundFilms.sceneBars()
     }
 
     @JvmStatic
     fun sceneReveal(spot: Vec3, yaw: Float, seeker: String, millis: Long) {
+        sceneSeen = false
         film = RoundFilms.sceneReveal(spot, yaw, seeker, millis)
     }
 
@@ -59,11 +63,17 @@ object Cinema {
         film = RoundFilms.moment(payload)
     }
 
+    private var sceneSeen = false
+
     private fun running(): Film? {
         val playing = film ?: return null
-        if (playing.scene && !SeekerScene.filming()) {
-            film = null
-            return null
+        if (playing.scene) {
+            if (SeekerScene.filming()) {
+                sceneSeen = true
+            } else if (sceneSeen || System.currentTimeMillis() - playing.startedAt > SCENE_ARRIVES_MILLIS) {
+                film = null
+                return null
+            }
         }
         if (System.currentTimeMillis() - playing.startedAt > playing.length) {
             film = null

@@ -8,6 +8,8 @@ import org.lwjgl.glfw.GLFW
 
 object HeldKeys {
 
+    private val held = HashMap<KeyMapping, Boolean>()
+
     fun down(mapping: KeyMapping): Boolean {
         val key = KeyMappingHelper.getBoundKeyOf(mapping)
         if (key == InputConstants.UNKNOWN) return false
@@ -18,10 +20,24 @@ object HeldKeys {
         }
     }
 
+    fun begin() {
+        val options = Minecraft.getInstance().options
+        held[options.keyShift] = down(options.keyShift)
+        held[options.keySprint] = down(options.keySprint)
+    }
+
     fun walk() {
         val options = Minecraft.getInstance().options
-        for (mapping in listOf(options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keyShift, options.keySprint)) {
+        press(options.keyShift, options.toggleCrouch().get())
+        press(options.keySprint, options.toggleSprint().get())
+        for (mapping in listOf(options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump)) {
             mapping.setDown(down(mapping))
         }
+    }
+
+    private fun press(mapping: KeyMapping, toggles: Boolean) {
+        val now = down(mapping)
+        if (held.put(mapping, now) == now && toggles) return
+        mapping.setDown(now)
     }
 }

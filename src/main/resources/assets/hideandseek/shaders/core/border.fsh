@@ -412,7 +412,7 @@ void main() {
     float flash = revealed > 0.0 ? exp(-revealed * REVEAL_FLASH) * REVEAL_FLASH_STRENGTH : 0.0;
 
     float facing = abs(dot(normalize(viewPos), sphereNormal));
-    float rim = pow(1.0 - facing, RIM_POWER) * RIM_STRENGTH;
+    float rim = pow(max(1.0 - facing, 0.0), RIM_POWER) * RIM_STRENGTH;
     vec3 tilt = vec3(fract(seed * 17.31), fract(seed * 41.73), fract(seed * 97.17)) - 0.5;
     vec3 facetNormal = normalize(normalize(sphereNormal) + tilt * FACET_TILT);
     vec3 mirrored = reflect(normalize(viewPos), facetNormal);

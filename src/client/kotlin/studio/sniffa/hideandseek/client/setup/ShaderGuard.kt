@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import org.slf4j.LoggerFactory
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.setup.memory.GuardMemory
 
 object ShaderGuard {
 
@@ -27,7 +28,13 @@ object ShaderGuard {
 
     private var ticks = 0
 
+    private val memory = GuardMemory("shaders")
+
     fun install() {
+        ClientLifecycleEvents.CLIENT_STARTED.register {
+            turnedOff = memory.left() != null
+            restore()
+        }
         ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { leave() } }
         ClientLifecycleEvents.CLIENT_STOPPING.register { leave() }
         ClientTickEvents.END_CLIENT_TICK.register { recheck() }
@@ -48,6 +55,7 @@ object ShaderGuard {
     private fun switchOff(message: String) {
         if (!shadersOn() || !switchShaders(false)) return
         turnedOff = true
+        memory.keep(listOf("on"))
         LOGGER.info("Turned shaders off for the event.")
         Minecraft.getInstance().player?.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.YELLOW))
     }
@@ -61,7 +69,9 @@ object ShaderGuard {
     private fun restore() {
         if (!turnedOff) return
         turnedOff = false
-        if (switchShaders(true)) LOGGER.info("Turned shaders back on.")
+        if (!switchShaders(true)) return
+        memory.forget()
+        LOGGER.info("Turned shaders back on.")
     }
 
     private fun config(): Any? = try {

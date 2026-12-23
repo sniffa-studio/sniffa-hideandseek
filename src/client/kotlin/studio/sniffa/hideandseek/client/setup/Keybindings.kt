@@ -38,15 +38,15 @@ object Keybindings {
         )
 
         cycleWinter = KeyMappingHelper.registerKeyMapping(
-            KeyMapping("key.hideandseek.winter_fx", GLFW.GLFW_KEY_N, CATEGORY)
+            KeyMapping("key.hideandseek.fog", GLFW.GLFW_KEY_K, CATEGORY)
         )
 
         openMap = KeyMappingHelper.registerKeyMapping(
-            KeyMapping("key.hideandseek.open_map", GLFW.GLFW_KEY_M, CATEGORY)
+            KeyMapping("key.hideandseek.map", GLFW.GLFW_KEY_J, CATEGORY)
         )
 
         openAdmin = KeyMappingHelper.registerKeyMapping(
-            KeyMapping("key.hideandseek.open_admin", GLFW.GLFW_KEY_H, CATEGORY)
+            KeyMapping("key.hideandseek.admin", GLFW.GLFW_KEY_U, CATEGORY)
         )
 
         ClientTickEvents.END_CLIENT_TICK.register { client ->

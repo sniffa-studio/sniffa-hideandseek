@@ -24,9 +24,9 @@ object VideoAudio {
 
     fun start(current: VideoClip, elapsed: Long) {
         val bytes = current.audio ?: return
-        pendingAudio = SkippingAudioStream(JOrbisAudioStream(ByteArrayInputStream(bytes)), elapsed.coerceAtLeast(0L))
         val instance = VideoSound()
         sound = instance
+        pendingAudio = runCatching { SkippingAudioStream(JOrbisAudioStream(ByteArrayInputStream(bytes)), elapsed.coerceAtLeast(0L)) }.getOrNull() ?: return
         Minecraft.getInstance().soundManager.play(instance)
     }
 

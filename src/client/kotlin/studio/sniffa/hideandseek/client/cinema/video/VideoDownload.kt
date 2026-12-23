@@ -14,10 +14,14 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.time.Duration
 import java.util.HexFormat
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 object VideoDownload {
+
+    private const val LONGEST_MINUTES = 10L
 
     private val LOGGER = LoggerFactory.getLogger("hideandseek-video")
 
@@ -58,6 +62,7 @@ object VideoDownload {
                 val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
                 if (response.statusCode() != 200) return
                 val total = response.headers().firstValueAsLong("content-length").orElse(payload.sizeKb * 1024L).coerceAtLeast(1L)
+                CompletableFuture.delayedExecutor(LONGEST_MINUTES, TimeUnit.MINUTES).execute { runCatching { response.body().close() } }
                 response.body().use { input ->
                     Files.newOutputStream(part).use { output ->
                         val buffer = ByteArray(64 * 1024)

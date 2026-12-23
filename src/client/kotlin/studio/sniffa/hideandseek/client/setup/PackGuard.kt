@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import org.slf4j.LoggerFactory
 import studio.sniffa.hideandseek.HideAndSeek
+import studio.sniffa.hideandseek.client.setup.memory.GuardMemory
 
 object PackGuard {
 
@@ -25,6 +26,8 @@ object PackGuard {
     @Volatile
     private var told = false
 
+    private val memory = GuardMemory("packs")
+
     private var applied: List<String>? = null
 
     private var switches = 0
@@ -34,6 +37,10 @@ object PackGuard {
     private var ticks = 0
 
     fun install() {
+        ClientLifecycleEvents.CLIENT_STARTED.register {
+            before = memory.left()
+            leave(reload = true)
+        }
         ClientPlayConnectionEvents.DISCONNECT.register { _, client -> client.execute { leave(reload = true) } }
         ClientLifecycleEvents.CLIENT_STOPPING.register { leave(reload = false) }
         ClientTickEvents.END_CLIENT_TICK.register { recheck() }
@@ -68,7 +75,10 @@ object PackGuard {
             return
         }
         switches++
-        if (before == null) before = selected
+        if (before == null) {
+            before = selected
+            memory.keep(selected)
+        }
         repository.setSelected(selected - own.toSet())
         client.options.updateResourcePacks(repository)
         applied = repository.selectedIds.toList()
@@ -99,6 +109,7 @@ object PackGuard {
             client.options.resourcePacks.addAll(repository.selectedIds)
             client.options.save()
         }
+        memory.forget()
         LOGGER.info("Turned the player's resource packs back on.")
     }
 }

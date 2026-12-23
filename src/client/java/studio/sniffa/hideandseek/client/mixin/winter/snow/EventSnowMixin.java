@@ -18,6 +18,7 @@ public abstract class EventSnowMixin {
 
     @Redirect(
             method = "extractRenderState",
+            require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getRainLevel(F)F")
     )
     private float hideandseek$alwaysSnowing(ClientLevel level, float partialTicks) {
@@ -27,6 +28,7 @@ public abstract class EventSnowMixin {
 
     @Redirect(
             method = "extractRenderState",
+            require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;")
     )
     private Biome.Precipitation hideandseek$snowEverywhere(ClientLevel level, BlockPos pos) {
