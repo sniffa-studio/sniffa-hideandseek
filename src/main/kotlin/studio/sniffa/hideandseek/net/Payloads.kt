@@ -43,6 +43,7 @@ import studio.sniffa.hideandseek.net.payload.seeker.track.HotColdPayload
 import studio.sniffa.hideandseek.net.payload.seeker.track.TracksPayload
 import studio.sniffa.hideandseek.net.payload.session.HandshakePayload
 import studio.sniffa.hideandseek.net.payload.session.ModsPayload
+import studio.sniffa.hideandseek.net.payload.session.VersionPayload
 import studio.sniffa.hideandseek.net.payload.shop.CooldownPayload
 import studio.sniffa.hideandseek.net.payload.shop.PricesPayload
 import studio.sniffa.hideandseek.net.payload.shop.PurchaseRequestPayload
@@ -65,6 +66,7 @@ object Payloads {
         toServer(MapTeleportPayload.TYPE, MapTeleportPayload.CODEC)
         toServer(ZonePickPayload.TYPE, ZonePickPayload.CODEC)
 
+        toClient(VersionPayload.TYPE, VersionPayload.CODEC)
         toClient(BorderPayload.TYPE, BorderPayload.CODEC)
         toClient(RoundStatePayload.TYPE, RoundStatePayload.CODEC)
         toClient(ClockPayload.TYPE, ClockPayload.CODEC)
