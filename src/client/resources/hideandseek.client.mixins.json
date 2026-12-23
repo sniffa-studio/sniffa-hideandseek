@@ -5,6 +5,7 @@
 	"client": [
 		"crew.EntityGlowMixin",
 		"winter.title.TitleWinterMixin",
+		"winter.title.WaitingRoomMixin",
 		"winter.snow.EventSnowMixin",
 		"hud.BossBelowHudMixin",
 		"hud.CaughtExitMixin",
