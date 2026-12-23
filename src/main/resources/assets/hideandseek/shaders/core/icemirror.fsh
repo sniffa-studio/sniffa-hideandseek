@@ -61,7 +61,7 @@ float cellEdge(vec2 p) {
 
 vec3 project(vec3 point, bool zeroToOne) {
     vec4 clip = viewProjection * vec4(point, 1.0);
-    vec3 ndc = clip.xyz / clip.w;
+    vec3 ndc = clip.xyz / (abs(clip.w) > 1.0e-6 ? clip.w : 1.0e-6);
     float depth = zeroToOne ? ndc.z : ndc.z * 0.5 + 0.5;
     return vec3(ndc.xy * 0.5 + 0.5, depth);
 }
@@ -76,7 +76,7 @@ void main() {
     float seconds = GameTime * 1200.0;
 
     vec2 screen = gl_FragCoord.xy / vec2(textureSize(DepthSampler, 0));
-    float sceneDepth = texture(DepthSampler, screen).r;
+    float sceneDepth = textureLod(DepthSampler, screen, 0.0).r;
     if (sceneDepth > gl_FragCoord.z + 0.00002) {
         discard;
     }
@@ -103,14 +103,14 @@ void main() {
         if (!onScreen(probe.xy)) {
             break;
         }
-        float there = texture(DepthSampler, probe.xy).r;
+        float there = textureLod(DepthSampler, probe.xy, 0.0).r;
         if (there > probe.z && there - probe.z < 0.02 * max(probe.z, 0.001) + 0.0004) {
             float low = travel - stepLength;
             float high = travel;
             for (int r = 0; r < REFINE; r++) {
                 float middle = 0.5 * (low + high);
                 vec3 refined = project(relative + mirrored * middle, zeroToOne);
-                if (texture(DepthSampler, refined.xy).r > refined.z) {
+                if (textureLod(DepthSampler, refined.xy, 0.0).r > refined.z) {
                     high = middle;
                     probe = refined;
                 } else {
@@ -119,7 +119,7 @@ void main() {
             }
             float edge = min(min(probe.x, 1.0 - probe.x), min(probe.y, 1.0 - probe.y));
             found = smoothstep(0.0, 0.08, edge) * (1.0 - smoothstep(0.6, 1.0, travel / 60.0));
-            reflection = texture(SceneSampler, probe.xy).rgb;
+            reflection = textureLod(SceneSampler, probe.xy, 0.0).rgb;
             break;
         }
         stepLength *= 1.0 + GROWTH;
@@ -130,8 +130,8 @@ void main() {
     vec3 skyDay = mix(vec3(0.75, 0.84, 0.95), vec3(0.42, 0.6, 0.9), clamp(mirrored.y * 1.6, 0.0, 1.0));
     vec3 sky = mix(skyDay, skyNight, night);
     vec3 farProbe = project(relative + mirrored * 400.0, zeroToOne);
-    if (onScreen(farProbe.xy) && texture(DepthSampler, farProbe.xy).r <= 0.0) {
-        sky = texture(SceneSampler, farProbe.xy).rgb;
+    if (onScreen(farProbe.xy) && textureLod(DepthSampler, farProbe.xy, 0.0).r <= 0.0) {
+        sky = textureLod(SceneSampler, farProbe.xy, 0.0).rgb;
     }
     reflection = mix(sky, reflection, found);
 
@@ -164,7 +164,7 @@ void main() {
 
     vec2 sparkleCell = floor(ground / SPARKLE_CELLS);
     float sparkleSeed = hash(sparkleCell);
-    float twinkle = step(1.0 - SPARKLE_SHARE, sparkleSeed) * pow(0.5 + 0.5 * sin(seconds * (2.0 + sparkleSeed * 5.0) + sparkleSeed * 40.0), 8.0);
+    float twinkle = step(1.0 - SPARKLE_SHARE, sparkleSeed) * pow(max(0.5 + 0.5 * sin(seconds * (2.0 + sparkleSeed * 5.0) + sparkleSeed * 40.0), 0.0), 8.0);
     twinkle *= (1.0 - smoothstep(4.0, 20.0, distanceToEye)) * fresnel * 2.5;
 
     vec3 surface = mix(body, reflection, mirror);

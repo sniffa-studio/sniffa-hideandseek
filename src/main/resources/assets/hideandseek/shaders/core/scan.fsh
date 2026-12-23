@@ -84,13 +84,18 @@ const float HIT_COLUMN_FILL = 0.1;
 const float HIT_BEHIND_WALL = 0.35;
 const float HIT_FLAT_LIMIT = 0.12;
 
+vec3 safeNormal(vec3 value, vec3 fallback) {
+    float size = dot(value, value);
+    return size > 1.0e-30 && size < 1.0e30 ? value * inversesqrt(size) : fallback;
+}
+
 float hitPulse(vec3 towards, float toSurface, vec3 up, vec4 hit) {
     float age = hit.w;
     if (age < 0.0 || age > HIT_SECONDS) {
         return 0.0;
     }
     float t = age / HIT_SECONDS;
-    float fade = pow(1.0 - t, 1.2);
+    float fade = pow(max(1.0 - t, 0.0), 1.2);
     vec3 feet = hit.xyz;
 
     float rise = 1.0 - (1.0 - t) * (1.0 - t);
@@ -139,7 +144,7 @@ void main() {
     float ndcDepth = TextureMat[1].y > 0.5 ? depth : depth * 2.0 - 1.0;
     vec4 clip = vec4(texCoord * 2.0 - 1.0, ndcDepth, 1.0);
     vec4 view = InverseProjection * clip;
-    view /= view.w;
+    view /= abs(view.w) > 1.0e-7 ? view.w : 1.0e-7;
 
     vec3 centre = ModelOffset;
     float surfaceDistance = distance(view.xyz, centre);
@@ -152,13 +157,13 @@ void main() {
 
     float perPixel = length(vec2(dFdx(surfaceDistance), dFdy(surfaceDistance)));
 
-    vec3 normal = normalize(cross(acrossX, acrossY));
-    vec3 fromPing = normalize(view.xyz - centre);
+    vec3 normal = safeNormal(cross(acrossX, acrossY), vec3(0.0, 0.0, 1.0));
+    vec3 fromPing = safeNormal(view.xyz - centre, vec3(0.0, 0.0, 1.0));
     float facing = FACING_FLOOR + (1.0 - FACING_FLOOR) * abs(dot(normal, fromPing));
 
     bool hasSurface = depth > 0.0;
 
-    vec3 towards = normalize(view.xyz);
+    vec3 towards = safeNormal(view.xyz, vec3(0.0, 0.0, -1.0));
     float toSurface = hasSurface ? length(view.xyz) : 1.0e9;
 
     float leading = TextureMat[0].x;
@@ -200,7 +205,7 @@ void main() {
             float wake = exp(-trail / (TAIL_LENGTH * width)) * TAIL_STRENGTH;
 
             float period = TRAIN_GAP * width;
-            float train = pow(0.5 + 0.5 * cos(TAU * trail / period), TRAIN_SHARPNESS)
+            float train = pow(max(0.5 + 0.5 * cos(TAU * trail / period), 0.0), TRAIN_SHARPNESS)
                 * exp(-trail / (TRAIN_FADE * width)) * step(0.5 * period, trail)
                 * (1.0 - smoothstep(0.25 * period, 0.5 * period, perPixel)) * TRAIN_LIGHT;
 

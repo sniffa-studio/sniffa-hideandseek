@@ -299,7 +299,7 @@ float cracks(vec2 point, float around, float perPixel) {
         float fade = 1.0 - ripple.z / CRACK_SECONDS;
 
         float seed = borderHash(ripple.xy);
-        float angle = atan(delta.y, delta.x) / TAU * CRACK_ARMS + seed * 7.0;
+        float angle = (reach > 1.0e-5 ? atan(delta.y, delta.x) : 0.0) / TAU * CRACK_ARMS + seed * 7.0;
         float wobble = 0.04 * sin(reach * 6.0 + seed * 20.0);
         float off = 0.5 - abs(fract(angle + wobble) - 0.5);
         float apart = reach * sin(off * TAU / CRACK_ARMS);
@@ -317,6 +317,9 @@ float cracks(vec2 point, float around, float perPixel) {
 }
 
 void main() {
+    vec3 p = shardPos / SHARD_CELLS;
+    float perPixel = max(length(dFdx(p)), length(dFdy(p)));
+
     float distanceToEye = length(viewPos);
     float visible = 1.0 - smoothstep(VISIBLE_FROM, VISIBLE_TO, distanceToEye);
     if (visible <= 0.0) {
@@ -336,15 +339,12 @@ void main() {
     float shrinking = step(TextureMat[0][3], -0.5);
     float creep = shrinking * CREEP_SHRINK;
 
-    vec3 p = shardPos / SHARD_CELLS;
-
     vec3 fromSite;
     vec3 edgeNormal;
     vec4 shard = shards(p, time, creep, fromSite, edgeNormal);
     float toEdge = shard.x;
     float seed = shard.y;
 
-    float perPixel = max(length(dFdx(p)), length(dFdy(p)));
     float pixelsToEdge = toEdge / max(perPixel, 1.0e-6);
 
     float cellsPerPixel = perPixel * SHARD_CELLS;
@@ -368,6 +368,7 @@ void main() {
     float frostField = frostNoise(shardPos / FROST_CELLS);
     float nearEdge = 1.0 - smoothstep(0.0, FROST_EDGE, toEdge);
     float frostAmount = clamp(nearEdge * 0.5 * drawn + below + HOT_FROST * hot, 0.0, 1.0) * mix(0.55, 1.0, nearEdge * drawn);
+    frostAmount = max(frostAmount, 1.0e-3);
     float frost = smoothstep(1.0 - frostAmount, 1.0 - frostAmount * 0.4, frostField) * FROST_STRENGTH * legible;
 
     float seedMilky = borderHash(vec2(seed * 57.3, 3.7));

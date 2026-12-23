@@ -13,14 +13,19 @@ const float AXIS_SNAP = 0.8;
 
 bool zeroToOne = false;
 
+vec3 safeNormal(vec3 value, vec3 fallback) {
+    float size = dot(value, value);
+    return size > 1.0e-30 && size < 1.0e30 ? value * inversesqrt(size) : fallback;
+}
+
 vec3 positionAt(vec2 uv, float depth) {
     float z = zeroToOne ? depth : depth * 2.0 - 1.0;
     vec4 world = unproject * vec4(uv * 2.0 - 1.0, z, 1.0);
-    return world.xyz / world.w;
+    return world.xyz / (abs(world.w) > 1.0e-7 ? world.w : 1.0e-7);
 }
 
 vec3 positionAt(vec2 uv) {
-    return positionAt(uv, texture(DepthSampler, uv).r);
+    return positionAt(uv, textureLod(DepthSampler, uv, 0.0).r);
 }
 
 vec3 surfaceNormal(vec2 uv, vec2 texel, vec3 centre) {
@@ -30,7 +35,7 @@ vec3 surfaceNormal(vec2 uv, vec2 texel, vec3 centre) {
     vec3 up = positionAt(uv + vec2(0.0, texel.y));
     vec3 across = length(right - centre) < length(centre - left) ? right - centre : centre - left;
     vec3 upward = length(up - centre) < length(centre - down) ? up - centre : centre - down;
-    vec3 normal = normalize(cross(across, upward));
+    vec3 normal = safeNormal(cross(across, upward), safeNormal(-centre, vec3(0.0, 1.0, 0.0)));
     if (dot(normal, -centre) < 0.0) {
         normal = -normal;
     }
@@ -56,7 +61,7 @@ void main() {
 
     vec2 size = vec2(textureSize(DepthSampler, 0));
     vec2 uv = gl_FragCoord.xy / size;
-    float depth = texture(DepthSampler, uv).r;
+    float depth = textureLod(DepthSampler, uv, 0.0).r;
     if (depth <= 0.0 || depth >= 1.0) {
         discard;
     }
