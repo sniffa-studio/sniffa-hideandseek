@@ -16,6 +16,7 @@ import studio.sniffa.hideandseek.client.border.mesh.BorderMesh
 import studio.sniffa.hideandseek.client.border.mesh.BorderSeam
 import studio.sniffa.hideandseek.client.border.zone.DangerZone
 import studio.sniffa.hideandseek.client.render.QuadPass
+import studio.sniffa.hideandseek.client.winter.sky.Sight
 
 object BorderRenderer {
 
@@ -58,6 +59,8 @@ object BorderRenderer {
         BorderEffects.install()
 
         LevelRenderEvents.END_MAIN.register(LevelRenderEvents.EndMain {
+            val sight = Sight.clear()
+            if (sight <= 0f) return@EndMain
             val camera = Minecraft.getInstance().gameRenderer.mainCamera().position()
 
             val ring = BorderZone.current()
@@ -66,7 +69,7 @@ object BorderRenderer {
                 aurora?.close()
                 aurora = null
             } else {
-                drawAurora(ring, camera)
+                drawAurora(ring, camera, sight)
                 draw(roundBorder, BorderPipeline.RING, ring, BorderZone.tint(), camera) {
                     BorderEffects.uniforms(ring, it.columns, camera)
                 }
@@ -109,7 +112,7 @@ object BorderRenderer {
         pass(pipeline, current.vertices, current.indexCount, ring, tint, camera, values, current.scaleFor(ring) ?: 1.0)
     }
 
-    private fun drawAurora(ring: BorderZone.Ring, camera: Vec3) {
+    private fun drawAurora(ring: BorderZone.Ring, camera: Vec3, sight: Float) {
         val current = aurora?.takeIf { it.scaleFor(ring) != null } ?: run {
             aurora?.close()
             AuroraMesh.build(ring).also { aurora = it }
@@ -117,15 +120,15 @@ object BorderRenderer {
         val values = Matrix4f().zero()
         values.m23(BorderMesh.DOME_BASE.toFloat())
         values.m03(current.size.toFloat())
-        pass(BorderPipeline.AURORA, current.vertices, current.indexCount, ring, auroraTint(), camera, values, current.scaleFor(ring) ?: 1.0)
+        pass(BorderPipeline.AURORA, current.vertices, current.indexCount, ring, auroraTint(sight), camera, values, current.scaleFor(ring) ?: 1.0)
     }
 
-    private fun auroraTint(): Int {
+    private fun auroraTint(sight: Float): Int {
         val client = Minecraft.getInstance()
         val partial = client.deltaTracker.getGameTimeDeltaPartialTick(false)
         val stars = client.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partial)
         val night = (stars * AURORA_NIGHT_GAIN).coerceIn(0f, 1f)
-        val level = (255f * (AURORA_DAY + (1f - AURORA_DAY) * night)).toInt()
+        val level = (255f * (AURORA_DAY + (1f - AURORA_DAY) * night) * sight).toInt()
         return ARGB.color(255, level, level, level)
     }
 
