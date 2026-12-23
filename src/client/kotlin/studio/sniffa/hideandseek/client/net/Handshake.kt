@@ -10,6 +10,7 @@ import studio.sniffa.hideandseek.HideAndSeek
 import studio.sniffa.hideandseek.client.setup.ShaderGuard
 import studio.sniffa.hideandseek.net.payload.session.HandshakePayload
 import studio.sniffa.hideandseek.net.payload.session.ModsPayload
+import studio.sniffa.hideandseek.net.payload.session.VersionPayload
 import studio.sniffa.hideandseek.protocol.Protocol
 
 object Handshake {
@@ -32,6 +33,8 @@ object Handshake {
         get() = state == State.REGISTERED
 
     fun install() {
+        ClientPlayNetworking.registerGlobalReceiver(VersionPayload.TYPE) { _, _ -> }
+
         ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
             state = State.SERVER_UNAWARE
             eventAddress = null

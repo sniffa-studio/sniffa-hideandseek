@@ -6,6 +6,7 @@
 
 - Waiting room in front of the gate with your own place number and the time until it opens. Early players get in first.
 - A place in the line is kept for three minutes after a disconnect.
+- The mod tells its version while connecting, so outdated versions are turned away before they wait.
 
 ### Changed
 
