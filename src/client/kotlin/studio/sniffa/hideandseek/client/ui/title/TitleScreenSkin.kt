@@ -70,7 +70,7 @@ object TitleScreenSkin {
         val buttons = Screens.getWidgets(screen)
 
         val anchorX = screen.width / 2 - FULL_WIDTH / 2
-        val anchorY = screen.height / 4 + 48
+        val anchorY = WinterScene.buttonsTop(screen.height)
         var options: AbstractWidget? = null
         var quit: AbstractWidget? = null
         val replays = mutableListOf<AbstractWidget>()
@@ -128,7 +128,7 @@ object TitleScreenSkin {
         )
     }
 
-    private fun quitTop(screen: Screen): Int = screen.height / 4 + 48 + 2 * (ROW_HEIGHT + ROW_GAP)
+    private fun quitTop(screen: Screen): Int = WinterScene.buttonsTop(screen.height) + 2 * (ROW_HEIGHT + ROW_GAP)
 
     private fun note(graphics: GuiGraphicsExtractor, screen: Screen) {
         val days = ChronoUnit.DAYS.between(LocalDate.now(), EVENT_DAY)

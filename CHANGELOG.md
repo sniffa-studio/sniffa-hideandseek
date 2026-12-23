@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.5
+
+### Added
+
+- Waiting room in front of the gate with your own place number and the time until it opens. Early players get in first.
+- A place in the line is kept for three minutes after a disconnect.
+- The mod tells its version while connecting, so outdated versions are turned away before they wait.
+
+### Changed
+
+- New wide logo on the title screen, in the waiting room and in the credits.
+
 ## 1.2.4
 
 The final christmas edition for the event on 27 December, for Minecraft 26.2.
