@@ -96,7 +96,7 @@ object HiderAbilities {
         displayName = "Schutzengel",
         description = "Nur einmal pro Runde: Schlägt dich der Sucher, bist du nicht gefangen. Dein Engel schubst dich weg und du rennst 2 Sekunden schneller.",
         side = Side.HIDER,
-        cost = 15,
+        cost = 25,
         cooldownSeconds = 300,
         icon = Items.TOTEM_OF_UNDYING,
         plannedModel = "Engel mit Heiligenschein",
