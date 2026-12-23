@@ -224,9 +224,9 @@ class CreditsScreen(private val entries: List<CreditsPayload.Entry>) : Screen(Co
 
     private companion object {
         val LOGO: Identifier = HideAndSeek.id("textures/ui/xmas/logo.png")
-        const val LOGO_W = 1200
-        const val LOGO_H = 330
-        const val LOGO_SHOWN_W = 220
+        const val LOGO_W = 1600
+        const val LOGO_H = 274
+        const val LOGO_SHOWN_W = 280
 
         const val NIGHT_TOP = 0xFF060B1C.toInt()
         const val NIGHT_LOW = 0xFF1A2347.toInt()

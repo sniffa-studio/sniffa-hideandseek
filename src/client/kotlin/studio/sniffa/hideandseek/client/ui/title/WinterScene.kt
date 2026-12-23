@@ -22,9 +22,9 @@ object WinterScene {
 
     private val LOGO: Identifier = HideAndSeek.id("textures/ui/xmas/logo.png")
 
-    private const val LOGO_W = 1200
-    private const val LOGO_H = 330
-    private const val LOGO_SHOWN_W = 280
+    private const val LOGO_W = 1600
+    private const val LOGO_H = 274
+    private const val LOGO_SHOWN_W = 320
     private const val LOGO_GAP = 10
     private const val LOGO_EDGE = 20
 
@@ -53,11 +53,16 @@ object WinterScene {
 
     @JvmStatic
     fun logo(graphics: GuiGraphicsExtractor, width: Int, height: Int, alpha: Float) {
+        logoAbove(graphics, width, buttonsTop(height), alpha)
+    }
+
+    fun buttonsTop(height: Int): Int = height / 4 + 48
+
+    fun logoAbove(graphics: GuiGraphicsExtractor, width: Int, bottom: Int, alpha: Float) {
         val w = minOf(LOGO_SHOWN_W, width - LOGO_EDGE * 2)
         val h = w * LOGO_H / LOGO_W
-        val buttonsTop = height / 4 + 48
         val x = (width - w) / 2
-        val y = maxOf(4, buttonsTop - h - LOGO_GAP)
+        val y = maxOf(4, bottom - h - LOGO_GAP)
         val colour = ((alpha.coerceIn(0f, 1f) * 255).toInt() shl 24) or 0xFFFFFF
         graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0f, 0f, w, h, LOGO_W, LOGO_H, LOGO_W, LOGO_H, colour)
     }
