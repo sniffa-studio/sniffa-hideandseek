@@ -52,7 +52,7 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
         screenLive.clear()
         val panelWidth = min(AdminStyle.PANEL_WIDTH, width - AdminStyle.MARGIN * 2)
         val panelHeight = min(AdminStyle.PANEL_HEIGHT, height - AdminStyle.MARGIN * 2)
-        footer = screenKit.text(AdminStyle.HINT, Palette.MUTED)
+        footer = screenKit.text(Keybindings.adminHint(), Palette.MUTED)
         root.apply {
             surface(Surface.flat(AdminStyle.BACKDROP))
             alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER)
@@ -187,7 +187,7 @@ class AdminScreen : BaseOwoScreen<FlowLayout>(Component.literal("Admin")) {
         pageLive.flush()
         if (flashAt != 0L && System.currentTimeMillis() - flashAt > AdminStyle.FLASH_MILLIS) {
             flashAt = 0L
-            footer.text(Component.literal(AdminStyle.HINT))
+            footer.text(Component.literal(Keybindings.adminHint()))
             footer.color(Color.ofArgb(Palette.MUTED))
         }
         if (++ticks % AdminStyle.REFRESH_TICKS == 0) {

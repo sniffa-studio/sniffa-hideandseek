@@ -87,6 +87,8 @@ object Keybindings {
 
     fun adminKey(event: KeyEvent): Boolean = openAdmin.matches(event)
 
+    fun adminHint(): String = "${openAdmin.translatedKeyMessage.string} oder Esc schließt"
+
     fun shopHeld(): Boolean = HeldKeys.down(openShop)
 
     fun shopKey(): Component = openShop.translatedKeyMessage

@@ -2,7 +2,6 @@ package studio.sniffa.hideandseek.client.ui.admin
 
 object AdminStyle {
     const val TITLE = "Admin"
-    const val HINT = "H oder Esc schließt"
 
     const val PANEL_WIDTH = 580
     const val PANEL_HEIGHT = 340

@@ -23,7 +23,7 @@ object ActionPages {
         child(kit.section("Zugang", "Wer reinkommt und wo gewartet wird.", listOf(
             Action("Gate öffnen", "neue dürfen rein", "hsgate open"),
             Action("Gate schließen", "nur wer drin war", "hsgate close"),
-            Action("Markt an", "Warten am Markt, Radius 80", "hsmarkt an 80"),
+            Action("Markt an", "Warten am Markt", "hsmarkt an"),
             Action("Markt aus", "kein Warten am Markt", "hsmarkt aus", Tone.QUIET),
             Action("Vorschau an", "Map ansehen, Markt aus", "hspreview an"),
             Action("Vorschau aus", "Markt wieder wie vorher", "hspreview aus"),
