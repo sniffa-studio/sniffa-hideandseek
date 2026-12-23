@@ -62,7 +62,7 @@ class FlowPage(private val kit: Kit, private val open: (String) -> Unit) {
                 }
             }, press = { kit.run("hspreview aus", "Vorschau aus") }),
             Step("Markt an", "An", mark = { if (state()?.market == true) Mark.DONE else Mark.OPEN },
-                press = { kit.run("hsmarkt an 80", "Markt an") }),
+                press = { kit.run("hsmarkt an", "Markt an") }),
             Step("Gate öffnen", "Öffnen", mark = { if (state()?.gateOpen == true || RoundState.running) Mark.DONE else Mark.OPEN },
                 press = { kit.run("hsgate open", "Gate offen") }),
             Step("Sucher wählen und starten", "Spieler", mark = { if (RoundState.running) Mark.DONE else Mark.OPEN },
